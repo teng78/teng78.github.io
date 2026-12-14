@@ -1,5 +1,17 @@
-(() => {
+(async () => {
   'use strict'
+  try {
+    const r = await fetch('library.json')
+    if (!r.ok) throw Error('内容载入失败')
+    const data = await r.json()
+    if (!Array.isArray(data.gallery) || !Array.isArray(data.posts)) throw Error('清单格式错误')
+    site.gallery = data.gallery
+    site.posts = data.posts
+  } catch {
+    site.gallery = []
+    site.posts = []
+    site.loadError = true
+  }
   const $ = (s, el = document) => el.querySelector(s)
   const $$ = (s, el = document) => [...el.querySelectorAll(s)]
   const icon = name => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`
@@ -12,10 +24,9 @@
   const home = $('#homepage'), inner = $('.inner'), page = $('#page'), viewer = $('#viewer')
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const defaultTitle = document.title
-  let cleanup, viewVersion = 0, selected = '全部', items = site.gallery, currentImage = 0
+  let viewVersion = 0, selected = '全部', items = site.gallery, currentImage = 0
   $('#year').textContent = new Date().getFullYear()
   const links = p => [
-    p.app === 'palette' ? `<a class="button" href="#palette">打开配色工具 ${icon('arrow')}</a>` : '',
     p.source ? external(p.source, icon('github') + ' 查看 GitHub', 'button') : '',
     p.url ? external(p.url, esc(p.action || '打开网站') + icon('out'), p.source ? 'button secondary' : 'button') : ''
   ].join('')
@@ -59,22 +70,58 @@
     const name = esc(g.credit || site.name)
     return (g.sample ? '示例 · ' : '') + (g.url ? external(g.url, name + icon('out'), 'author') : name)
   }
+  const albumRoot = $('#gallery .photos')
+  const albumFilters = $('#gallery .filters')
+  const albumName = g => g.album?.trim() || g.type || '未分类'
+  const albums = new Map()
+  albumRoot.className = 'albums'
+
   function gallery(type) {
     selected = type
-    items = site.gallery.filter(g => type === '全部' || g.type === type)
-    $('.photos').innerHTML = items.map(g => `<figure>
+    items = []
+    albums.clear()
+    for (const g of site.gallery) {
+      if (type !== '全部' && g.type !== type) continue
+      const name = albumName(g)
+      if (!albums.has(name)) albums.set(name, [])
+      albums.get(name).push(g)
+    }
+    albumFilters.hidden = !site.gallery.length
+    if (!albums.size) {
+      albumRoot.innerHTML = '<p class="album-empty">还没有公开的影像。</p>'
+      return
+    }
+    const covers = [...albums].map(([name, group]) => {
+      const prints = group.slice(0, 3).map(g =>
+        `<img loading="lazy" src="${url(g.thumb || g.src)}" alt="">`).join('')
+      return `<button class="album-folder" type="button" data-album="${esc(name)}">
+        <span class="album-cover" aria-hidden="true">${prints}</span>
+        <span class="album-label"><strong>${esc(name)}</strong>
+          <span>${group.length} 张 ${icon('arrow')}</span></span>
+      </button>`
+    })
+    albumRoot.innerHTML = '<div class="album-index">' + covers.join('') + '</div>'
+  }
+  function openAlbum(name) {
+    items = albums.get(name)
+    const prints = items.map(g => `<figure>
       <a class="print" href="#photo/${encodeURIComponent(g.id)}" aria-label="查看大图，${esc(g.title)}">
-        <img loading="lazy" src="${url(g.src)}" alt="${esc(g.alt || g.title)}">
-      </a><figcaption><strong>${esc(g.title)}</strong><span>${credit(g)}</span></figcaption></figure>`).join('')
-    $('.photos').classList.toggle('subset', type !== '全部')
+        <img loading="lazy" src="${url(g.thumb || g.src)}" alt="${esc(g.alt || g.title)}">
+      </a><figcaption><strong>${esc(g.title)}</strong><span>${credit(g)}</span></figcaption></figure>`)
+    albumRoot.innerHTML = `<div class="album-bar">
+      <button type="button" class="text-link album-back">${icon('arrow')} 所有相册</button>
+      <h3>${esc(name)}</h3><span>${items.length} 张</span>
+      </div><div class="album-grid">${prints.join('')}</div>`
   }
   function showImage(id) {
     if (!items.some(g => g.id === id)) {
+      const match = site.gallery.find(g => g.id === id)
+      if (!match) { location.replace('#gallery'); return }
       gallery('全部')
-      filters($('#gallery .filters'), site.gallery, selected, gallery)
+      filters(albumFilters, site.gallery, selected, gallery)
+      openAlbum(albumName(match))
     }
     currentImage = items.findIndex(g => g.id === id)
-    if (currentImage < 0) { location.replace('#gallery'); return }
     const g = items[currentImage], img = $('img',viewer)
     document.title = g.title + ' · L 的影像'
     img.alt = g.alt || g.title
@@ -92,7 +139,22 @@
     if (history.state?.fromGallery) history.back()
     else location.replace('#gallery')
   }
-  $('.photos').addEventListener('click', e => {
+  albumRoot.addEventListener('click', e => {
+    const folder = e.target.closest('.album-folder')
+    if (folder) {
+      openAlbum(folder.dataset.album)
+      $('.album-back', albumRoot).focus({preventScroll:true})
+      $('#gallery').scrollIntoView({behavior:motion.matches ? 'instant' : 'smooth'})
+      return
+    }
+    if (e.target.closest('.album-back')) {
+      const name = albumName(items[0])
+      gallery(selected)
+      const opener = $$('.album-folder', albumRoot).find(b => b.dataset.album === name)
+      opener.focus({preventScroll:true})
+      opener.scrollIntoView({block:'nearest',behavior:'instant'})
+      return
+    }
     const a = e.target.closest('.print')
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
     e.preventDefault()
@@ -116,8 +178,9 @@
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.changedTouches[0].clientY - start.clientY) * 1.7) step(dx < 0 ? 1 : -1)
     start = null
   }, {passive:true})
-  filters($('#gallery .filters'), site.gallery, selected, gallery)
+  filters(albumFilters, site.gallery, selected, gallery)
   gallery(selected)
+
 
   $('.reading').innerHTML = site.posts.map(p => `<a href="#post/${encodeURIComponent(p.id)}" class="entry">
     <time datetime="${esc(p.date)}">${esc(p.date).replaceAll('-', '.')}</time>
@@ -148,6 +211,12 @@
       $('button',prose).onclick = () => readPost(p, version)
     } finally { prose.removeAttribute('aria-busy') }
   }
+  if (site.loadError) {
+    for (const target of [$('.reading'), $('#gallery .filters')]) {
+      target.innerHTML = '<p>内容加载失败。<button class="text-link">重新加载</button></p>'
+      $('button', target).onclick = () => location.reload()
+    }
+  }
   function active(section) {
     for (const a of $$('nav a')) {
       if (a.hash === '#' + section) a.setAttribute('aria-current','location')
@@ -165,11 +234,10 @@
     try { id = decodeURIComponent(id || '') } catch { id = '' }
     const wasPhoto = viewer.open
     if (wasPhoto && name !== 'photo') viewer.close()
-    cleanup?.()
-    cleanup = undefined
     viewVersion++
     const post = name === 'post' && site.posts.find(p => p.id === id)
-    const detail = Boolean(post || name === 'projects' || name === 'palette')
+    if (name === 'post' && !post) name = 'posts'
+    const detail = Boolean(post || name === 'projects')
     const fromInner = home.hidden
     inner.hidden = !detail
     home.hidden = detail
@@ -180,10 +248,9 @@
       active(post ? 'posts' : 'works')
       $('.back').href = post ? '#posts' : '#works'
       $('.back span').textContent = post ? '返回随笔' : '返回作品'
-      document.title = (post ? post.title : name === 'palette' ? '照片配色' : '全部作品') + ' · L'
+      document.title = (post ? post.title : '全部作品') + ' · L'
       if (post) readPost(post, viewVersion)
-      else if (name === 'projects') projects()
-      else cleanup = mountPalette(page)
+      else projects()
       window.scrollTo({top:0, behavior:'instant'})
       if (!initial) { const h = $('h1',page); h.tabIndex = -1; h.focus({preventScroll:true}) }
     } else if (name === 'photo') {

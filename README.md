@@ -1,6 +1,6 @@
 # L 的个人网站
 
-[打开网站](https://teng78.github.io/) · [全部作品](https://teng78.github.io/#projects) · [影像](https://teng78.github.io/#gallery) · [随笔](https://teng78.github.io/#posts) · [照片配色](https://teng78.github.io/#palette)
+[打开网站](https://teng78.github.io/) · [全部作品](https://teng78.github.io/#projects) · [影像](https://teng78.github.io/#gallery) · [随笔](https://teng78.github.io/#posts)
 
 网站使用静态 HTML、CSS 和 JavaScript。GitHub Pages 从 `main` 分支的 `/docs` 目录自动发布。内容修改提交后，可以在 [Actions](https://github.com/teng78/teng78.github.io/actions) 查看发布进度。
 
@@ -29,7 +29,7 @@
 
 ### 添加摄影或 AI 油画
 
-[上传图片到 assets](https://github.com/teng78/teng78.github.io/upload/main/docs/assets)，再往 `gallery` 添加记录。建议用英文文件名，导出长边约 1600 像素的 JPG 或 WebP。发布前检查 EXIF、定位和肖像授权。照片配色工具也会自动读入这些图片。
+[上传图片到 assets](https://github.com/teng78/teng78.github.io/upload/main/docs/assets)，再往 `gallery` 添加记录。建议用英文文件名，导出长边约 1600 像素的 JPG 或 WebP。发布前检查 EXIF、定位和肖像授权。
 
 ```js
 {
@@ -62,11 +62,11 @@
 
 ## 本机预览
 
-在仓库根目录运行 `python -m http.server 8000 --bind 127.0.0.1 --directory docs`，然后在浏览器打开 [本机预览](http://127.0.0.1:8000/)。文章加载和图片取色需要 HTTP 环境。站点没有后台账号，选入照片配色的本地图片不会发到服务器。
+在仓库根目录运行 `python -m http.server 8000 --bind 127.0.0.1 --directory docs`，然后在浏览器打开 [本机预览](http://127.0.0.1:8000/)。文章加载和图片取色需要 HTTP 环境。
 
 ## 内容和素材
 
-- 图算法、作业提交检查和计算机系统课程项目分别来自 [oop-graph-algorithms](https://github.com/teng78/oop-graph-algorithms)、[SubmitReady](https://github.com/teng78/SubmitReady)、[PA-ICS2026](https://github.com/teng78/PA-ICS2026)。首篇随笔节选自[项目复盘原文](https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md)。
+- 图算法、作业提交检查和计算机系统课程项目分别来自 [oop-graph-algorithms](https://github.com/teng78/oop-graph-algorithms)、[SubmitReady](https://github.com/teng78/SubmitReady)、[PA-ICS2026](https://github.com/teng78/PA-ICS2026)。[《语言的诅咒》](https://teng78.github.io/#post/language-curse) 为 L 的首篇随笔。
 - 摄影示例由 [Cesar Andriola](https://unsplash.com/photos/XZ1LKbyRtRI)、[Sora Sagano](https://unsplash.com/photos/8gPd0AWSjtA) 和 [MAK](https://unsplash.com/photos/05YHB0Kj3iA) 拍摄，遵循 [Unsplash License](https://unsplash.com/license)。
 - 海边插画、标题笔迹、海鸥、项目封面和画廊的两幅 AI 油画示例使用 OpenAI 图像生成制作。图算法封面是项目插画，代码和算法说明见仓库。
 - 本地字体为 Noto Sans SC 和 Noto Serif SC 的字形子集，缺字使用系统中文字体。许可见 [OFL-sans.txt](docs/assets/OFL-sans.txt) 和 [OFL.txt](docs/assets/OFL.txt)。

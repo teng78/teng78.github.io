@@ -149,3 +149,7 @@ html:has(dialog[open]){overflow:hidden}
 .circle:focus-visible,#viewer a:focus-visible{outline-color:white}
 .circle:hover{background:#29434c}
 .close{right:3vw;top:4vh}.next{right:3vw}.previous{left:3vw}
+
+.project.small.plain .copy{justify-content:center}
+.project.small.plain .actions{margin-top:0}
+.project.small.plain{background:#f1f9f8}

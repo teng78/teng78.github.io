@@ -1,0 +1,166 @@
+{
+  "gallery": [
+    {
+      "id": "green-01",
+      "title": "风吹过白桦",
+      "album": "绿调厚涂装饰油画 · 九景",
+      "type": "AI 油画",
+      "src": "media/green-01.webp",
+      "thumb": "media/green-01-sm.webp",
+      "credit": "L",
+      "alt": "两株白桦从金色草丛中斜伸，橙黄树叶飘向墨绿的天空",
+      "digest": "23c359dff79e3494e17f3d880e82a4adc1065aed9f963b78d3c7db02f1db55ff"
+    },
+    {
+      "id": "green-02",
+      "title": "末班摩天轮",
+      "album": "绿调厚涂装饰油画 · 九景",
+      "type": "AI 油画",
+      "src": "media/green-02.webp",
+      "thumb": "media/green-02-sm.webp",
+      "credit": "L",
+      "alt": "深绿色暮色里，白色摩天轮立在开着野花的草坡上",
+      "digest": "4fafe4912e271eed23b4450dc849fcfdaef83e4fbc1e3df0f25aae43558087c4"
+    },
+    {
+      "id": "green-03",
+      "title": "停在海风里",
+      "album": "绿调厚涂装饰油画 · 九景",
+      "type": "AI 油画",
+      "src": "media/green-03.webp",
+      "thumb": "media/green-03-sm.webp",
+      "credit": "L",
+      "alt": "一辆白色轿车停在面向大海的草坡上",
+      "digest": "707d0664ad43ee36385831c23388bb2ae1ff8f030bc279fa1b151350cb6faeee"
+    },
+    {
+      "id": "green-04",
+      "title": "流星与雪峰",
+      "album": "绿调厚涂装饰油画 · 九景",
+      "type": "AI 油画",
+      "src": "media/green-04.webp",
+      "thumb": "media/green-04-sm.webp",
+      "credit": "L",
+      "alt": "带着橙红尾迹的流星掠过白雪覆盖的山峰",
+      "digest": "1e385a35c7cd36cf8b19e57b8fc793efa6dfd12c0d571908de36650efe28b4e6"
+    },
+    {
+      "id": "green-05",
+      "title": "日落过桥",
+      "album": "绿调厚涂装饰油画 · 九景",
+      "type": "AI 油画",
+      "src": "media/green-05.webp",
+      "thumb": "media/green-05-sm.webp",
+      "credit": "L",
+      "alt": "巨大的红日沉到跨海大桥的桥索之间，海面映着晚霞",
+      "digest": "7aeaa53e1c73b2358285e29f876d2316696ebdaa13876ccca0fc5658bf3e4b52"
+    },
+    {
+      "id": "green-06",
+      "title": "海的切面",
+      "album": "绿调厚涂装饰油画 · 九景",
+      "type": "AI 油画",
+      "src": "media/green-06.webp",
+      "thumb": "media/green-06-sm.webp",
+      "credit": "L",
+      "alt": "一面方正的深绿海水立在浪头，白浪从边角卷落",
+      "digest": "d55b2ef355f853763bef3b42f136257cd0944bde2a86c06880c6d7090ba8438c"
+    },
+    {
+      "id": "green-07",
+      "title": "峡谷尽头",
+      "album": "绿调厚涂装饰油画 · 九景",
+      "type": "AI 油画",
+      "src": "media/green-07.webp",
+      "thumb": "media/green-07-sm.webp",
+      "credit": "L",
+      "alt": "峭壁间垂下一道瀑布，峡谷尽头的白色建筑被阳光点亮",
+      "digest": "e2f040c504b09cd144fd8ff3efb87049ae0a200581362958d7bdc755d354dbd8"
+    },
+    {
+      "id": "green-08",
+      "title": "雪原慢车",
+      "album": "绿调厚涂装饰油画 · 九景",
+      "type": "AI 油画",
+      "src": "media/green-08.webp",
+      "thumb": "media/green-08-sm.webp",
+      "credit": "L",
+      "alt": "红色车头牵引着一列火车穿过松林下的雪原",
+      "digest": "2b12bd235d8585353bc8512af6da496caec2497fed465ee365cbb59bbfc18604"
+    },
+    {
+      "id": "green-09",
+      "title": "海崖上的房子",
+      "album": "绿调厚涂装饰油画 · 九景",
+      "type": "AI 油画",
+      "src": "media/green-09.webp",
+      "thumb": "media/green-09-sm.webp",
+      "credit": "L",
+      "alt": "白墙小屋坐落在海崖边，远处峭壁的一角被夕阳照亮",
+      "digest": "7540ae342b108033fe1fc2045adee2925b0eeb3af949728e2dcccd9808bb8149"
+    },
+    {
+      "id": "sea",
+      "title": "海风",
+      "type": "摄影",
+      "src": "assets/sea.jpg",
+      "alt": "爱琴海畔的一棵树和远处两艘白帆船",
+      "credit": "Cesar Andriola · Unsplash",
+      "url": "https://unsplash.com/photos/XZ1LKbyRtRI",
+      "sample": true,
+      "album": "摄影示例"
+    },
+    {
+      "id": "hills",
+      "title": "风经过山坡",
+      "type": "AI 油画",
+      "src": "assets/hills.webp",
+      "alt": "白色积云下的绿色山坡，野花向阳开放",
+      "credit": "OpenAI 图像生成",
+      "sample": true,
+      "album": "AI 油画示例"
+    },
+    {
+      "id": "tokyo",
+      "title": "东京入夜",
+      "type": "摄影",
+      "src": "assets/tokyo.jpg",
+      "alt": "东京湾的晚霞与亮灯的东京塔",
+      "credit": "Sora Sagano · Unsplash",
+      "url": "https://unsplash.com/photos/8gPd0AWSjtA",
+      "sample": true,
+      "album": "摄影示例"
+    },
+    {
+      "id": "cat",
+      "title": "海边午睡",
+      "type": "AI 油画",
+      "src": "assets/summer-cat.webp",
+      "alt": "临海的蓝窗前，一只白猫在绿叶下睡觉",
+      "credit": "OpenAI 图像生成",
+      "sample": true,
+      "album": "AI 油画示例"
+    },
+    {
+      "id": "leaf",
+      "title": "叶隙",
+      "type": "摄影",
+      "src": "assets/leaf.jpg",
+      "alt": "从树下望向透过绿叶的阳光和蓝天",
+      "credit": "MAK · Unsplash",
+      "url": "https://unsplash.com/photos/05YHB0Kj3iA",
+      "sample": true,
+      "album": "摄影示例"
+    }
+  ],
+  "posts": [
+    {
+      "id": "language-curse",
+      "title": "语言的诅咒",
+      "date": "2026-12-14",
+      "intro": "前些年在布拉格的一家旧酒馆里，我遇到过一个翻译家。",
+      "file": "posts/language-curse.md",
+      "digest": "cfb5932406759b59a24c9a0c23afccc8ae67a34bc66e4c404b4c677fe6ae7cb7"
+    }
+  ]
+}
