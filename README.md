@@ -21,7 +21,9 @@
 
 ## 维护项目和课程
 
-编辑 [docs/content.js](docs/content.js)。`projects` 的前三项出现在首页，`source` 是仓库链接，`url` 是可选的站点或资料入口，`action` 为链接文字。项目页单独突出 `id` 为 `ics` 的 PA。`courses` 维护课程页的主题、简介、知识点与链接。添加自制课程网站时可将纯静态文件放到 `docs/apps/英文短名/`，用相对路径链接。需要服务器的应用只在这里填写已经部署好的公开网址。
+编辑 [docs/content.js](docs/content.js)。`projects` 的前三项出现在首页，`source` 是仓库链接，`url` 是可选的站点或资料入口，`action` 为链接文字。项目页单独突出 `id` 为 `ics` 的 PA。
+
+`courses` 目前只展示[图论实验室](https://teng78.github.io/graph-lab/)。课程网站独立部署，点课程页的插图或「进入图论实验室」即可在新标签页打开。新增课程时填写 `title`、`description`、`topics` 和 `links`，第一条链接使用已上线的公开网址。`name`、`question` 和 `illustration` 可选。仅 `graph-lab` 使用群岛图的路径动画。
 
 影像和随笔的清单为 [docs/library.json](docs/library.json)。正文在 `docs/posts`，用户图片在 `docs/media`。保留已有 ID 即可沿用文章和大图分享链接。页面路由和展示逻辑见 `docs/app.js` 与 `docs/sections.js`。管理界面位于 `docs/manage`，本机入口为 `manage.mjs`。
 
@@ -45,8 +47,8 @@ npm run test:browser
 
 ## 作品与素材
 
-- [PA-ICS2026](https://github.com/teng78/PA-ICS2026)、[oop-graph-algorithms](https://github.com/teng78/oop-graph-algorithms)、[SubmitReady](https://github.com/teng78/SubmitReady) 为展出的项目。课程页分别链接[南京大学实验讲义](https://nju-projectn.github.io/ics-pa-gitbook/ics2026/)、[PA 复盘](https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md)与图算法资料。
+- [PA-ICS2026](https://github.com/teng78/PA-ICS2026)、[oop-graph-algorithms](https://github.com/teng78/oop-graph-algorithms)、[SubmitReady](https://github.com/teng78/SubmitReady) 为展出的项目。[PA 复盘](https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md)可从 GitHub 项目页进入。
 - [《语言的诅咒》](https://teng78.github.io/#post/language-curse) 是 L 的第一篇随笔。[绿调厚涂装饰油画 · 九景](https://teng78.github.io/#paintings) 为 L 提供的 AI 油画作品。个人头像由站主提供。
 - 摄影示例来自 [Cesar Andriola](https://unsplash.com/photos/XZ1LKbyRtRI)、[Sora Sagano](https://unsplash.com/photos/8gPd0AWSjtA) 和 [MAK](https://unsplash.com/photos/05YHB0Kj3iA)，遵循 [Unsplash License](https://unsplash.com/license)。
-- 海景、标题笔迹、海鸥、图算法与工具插画、两幅油画示例使用 OpenAI 图像生成制作。芯片与邮票是站点 SVG 插画。
+- 海景、标题笔迹、海鸥、图算法与工具插画、图论课程插画、两幅油画示例使用 OpenAI 图像生成制作。芯片与邮票是站点 SVG 插画。
 - Noto Sans SC 与 Noto Serif SC 的许可见 [OFL-sans.txt](docs/assets/OFL-sans.txt) 和 [OFL.txt](docs/assets/OFL.txt)。

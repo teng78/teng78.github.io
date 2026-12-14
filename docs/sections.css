@@ -55,18 +55,126 @@ body.theme-works{--ink:#e2f4ff;--accent:#61f5de;--muted:#a0b7c8;--deep:#80fff1;-
 .repo-grid article{padding:clamp(24px,2.6vw,44px);display:flex;flex-direction:column;align-items:start}
 .repo-grid .actions{margin-top:auto;padding-top:1.6em}
 /* Course notebook */
-.theme-courses{background:#f4f2e8;background-image:radial-gradient(#44513730 .9px,transparent 1px);background-size:15px 15px;--ink:#203d37;--accent:#297866;--muted:#465d54;--line:#bec7b3;color:var(--ink)}
-.course-page h1{font-size:clamp(35px,4vw,63px);margin-bottom:.6em}
-.notebook{display:grid;grid-template-columns:1fr 1fr;position:relative;background:#fffef9;box-shadow:0 15px 45px #544b3014,0 5px #ebe8d9,0 7px #c6c7b7;border:1px solid #d5d4c3;border-radius:14px;overflow:hidden}
-.notebook:after{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:#deddd1;box-shadow:0 5px 25px 5px #78714925}
-.notebook article{display:flex;flex-direction:column;align-items:flex-start;padding:clamp(26px,4vw,78px);min-height:24em}
-.subject{color:#1f614b;font-weight:600;border-bottom:3px double #659487;padding-bottom:.18em;margin-bottom:2em}
-.notebook h2{font-size:clamp(27px,2.65vw,46px)}
-.notebook p{margin:1.25em 0;line-height:1.9;color:#465a52}
-.syllabus{width:100%;margin-bottom:2.2em}
-.syllabus span{display:block;border-bottom:1px solid #d6dfd6;padding:.44em 0;font-size:.94em}
-.syllabus span:before{display:inline-block;content:"";margin-right:.7em;width:.58em;height:.58em;border:1px solid #598175;border-radius:2px}
-.course-links{margin-top:auto;display:flex;gap:0 1.4em;flex-wrap:wrap;font-size:.88em}
+.theme-courses {
+  --ink:#203d37;--accent:#297866;--deep:#1f614b;--muted:#465d54;--line:#bec7b3;
+  color:var(--ink);background:#f4f2e8 url(assets/paper-grain.svg);
+}
+.theme-courses .inner {margin-top:clamp(14px,1.4vw,26px)}
+.course-heading {
+  display:flex;align-items:center;justify-content:space-between;
+  margin:0 .35em clamp(26px,2.1vw,36px);
+}
+.course-heading h1 {
+  position:relative;isolation:isolate;white-space:nowrap;
+  font:600 clamp(42px,4.2vw,72px)/1.2 Reading,"Songti SC",serif;letter-spacing:.06em;
+}
+.course-heading h1::after {
+  content:"";position:absolute;inset:54% -5% -15%;z-index:-1;
+  background:url(assets/stroke.svg) center/100% 100% no-repeat;
+}
+.course-heading img {width:36%;height:auto}
+/* One book per course. The two facing pages share one external link. */
+.course-book {
+  position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  border-radius:14px;background:#fffef9 url(assets/paper-grain.svg);
+  box-shadow:0 18px 40px #57472929,0 6px 14px #5747291c;
+}
+.course-book + .course-book {margin-top:3em}
+.course-book::before {
+  content:"";position:absolute;z-index:-1;inset:-4px -7px -13px;
+  border:1px solid var(--ink);border-radius:17px;
+  background:var(--deep) url(assets/paper-grain.svg);
+}
+.course-book figure,.course-copy {
+  min-width:0;display:flex;flex-direction:column;justify-content:center;
+  background:#fffef9 url(assets/paper-grain.svg);
+  border:1px solid #d5d4c3;border-radius:12px 4px 4px 12px;
+  box-shadow:0 3px 1px #ebe8d9,0 4px 1px #bebaa6,0 7px 1px #ebe8d9,0 8px 2px #544b3040;
+}
+.course-book figure {
+  position:relative;align-items:center;gap:clamp(24px,2.7vw,52px);padding:3em 4%;
+  background-image:linear-gradient(#3876600e 1px,transparent 1px),linear-gradient(90deg,#3876600e 1px,transparent 1px),url(assets/paper-grain.svg);
+  background-size:24px 24px,24px 24px,auto;
+}
+.course-book figure::after {
+  content:"";position:absolute;inset:0 -7% 0 auto;width:14%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,#544b3012 33%,#544b3036 48%,#544b3061 50%,#544b3026 54%,#544b300a 77%,transparent);
+}
+.graph-formula {
+  display:flex;align-items:center;gap:.65em;color:var(--deep);
+  font:italic clamp(23px,2.15vw,38px)/1.2 Georgia,serif;
+}
+.graph-formula::before,.graph-formula::after {
+  content:"";width:1.7em;height:1px;background:#739989;
+}
+.course-figure {width:100%;position:relative;mix-blend-mode:multiply}
+.course-art {width:100%;height:auto}
+.course-figure svg {position:absolute;inset:0;width:100%;height:100%}
+.course-figure path {
+  fill:none;stroke:#ff8716;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .75s cubic-bezier(.33,1,.68,1);
+}
+.course-book:is(:hover,:focus-within) .course-figure path {stroke-dashoffset:0}
+.course-book figcaption {
+  font:470 clamp(17px,1.43vw,24px)/1.6 Reading,"Songti SC",serif;
+  text-align:center;letter-spacing:.04em;text-wrap:balance;
+}
+.course-copy {border-radius:4px 12px 12px 4px;padding:clamp(48px,4.75vw,88px) 10%}
+.course-copy:only-child {grid-column:1/-1;border-radius:12px}
+.course-copy::before {
+  content:"";position:absolute;right:5%;top:-4px;width:clamp(20px,2vw,32px);height:clamp(36px,3.45vw,60px);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);
+  background:var(--accent) url(assets/paper-grain.svg);
+}
+.course-copy header {display:flex;align-items:baseline;flex-wrap:wrap;gap:.4em 1.1em}
+.course-copy h2 {font:470 clamp(34px,3.45vw,60px)/1.25 Reading,"Songti SC",serif;letter-spacing:.04em;-webkit-text-stroke:.023em}
+.course-copy header span {
+  color:var(--deep);font:italic clamp(22px,2vw,34px)/1.25 Georgia,serif;
+  background:url(assets/stroke.svg) center bottom/100% 55% no-repeat;
+}
+.course-copy p {font-size:clamp(16px,1.22vw,20px);margin:1.15em 0 1.5em;line-height:1.95;color:var(--muted);text-wrap:pretty}
+.syllabus {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;
+  font-size:clamp(15px,1.13vw,18px);padding:0;margin:0 0 2em;border-top:1px solid #d6dfd6;
+}
+.syllabus li {padding:.58em 0;border-bottom:1px solid #d6dfd6;display:flex;align-items:center;gap:.6em}
+.syllabus li::before {
+  content:"";width:.82em;height:.82em;flex-shrink:0;
+  background:var(--accent);clip-path:polygon(0 50%,43% 39%,54% 0,61% 40%,100% 50%,61% 60%,48% 100%,39% 60%);
+}
+.course-links {display:flex;gap:.8em 1em;flex-wrap:wrap;font-size:clamp(16px,1.18vw,20px)}
+.course-links a:first-child {
+  min-height:46px;justify-content:center;gap:.85em;
+  padding:.85em 1.45em;background:var(--deep);color:#fffef9;border-radius:5px;
+  transition:background-color .22s;
+}
+.course-links a:only-child::after {content:"";position:absolute;inset:0;border-radius:12px}
+.course-links a:first-child:hover {background:var(--ink);text-decoration:none}
+.course-book .course-links a:first-child:focus-visible {outline-color:var(--deep)}
+@media(hover:none) {
+  .course-figure path {stroke-dashoffset:0}
+}
+@media(min-width:761px) and (max-width:1100px){
+  .theme-courses .inner {width:90vw}
+  .course-copy {padding-inline:7%}
+}
+@media(max-width:760px){
+  .course-heading {margin-inline:0;margin-bottom:1.4em}
+  .course-heading h1 {font-size:clamp(32px,9vw,45px)}
+  .course-heading img {width:40%}
+  .course-book {display:block}
+  .course-book figure {padding:1.8em 5% 1.3em;border-bottom:none;border-radius:12px 12px 0 0;gap:.85em;box-shadow:none}
+  .course-book figure::after,.graph-formula {display:none}
+  .course-figure {max-width:475px}
+  .course-book figcaption {font-size:clamp(15px,4vw,19px)}
+  .course-copy {border-radius:0 0 12px 12px;padding:1.5em 6%}
+  .course-copy::before {height:28px;width:17px;right:7%}
+  .course-copy h2 {font-size:clamp(28px,7.4vw,38px)}
+  .course-copy header {gap:.2em .7em}
+  .course-copy header span {font-size:clamp(19px,4.8vw,23px)}
+  .course-copy p {font-size:15px;margin:.8em 0 1em;line-height:1.82}
+  .syllabus {margin-bottom:1.35em;font-size:14px}
+}
 /* Reading */
 .theme-posts{background:#f7f5ee;--ink:#302820;--accent:#923e2e;--deep:#8b362b;--muted:#67584e;--line:#c9bca8;color:var(--ink)}
 .theme-posts .journal,.theme-posts .inner{width:min(86vw,900px);margin-inline:auto}
@@ -100,7 +208,6 @@ body.theme-works{--ink:#e2f4ff;--accent:#61f5de;--muted:#a0b7c8;--deep:#80fff1;-
   .mast,.subpage .mast{left:5%;width:90%}
   .repo-grid{grid-template-columns:1fr}
   .repository .actions{gap:.55em}
-  .notebook article{padding:2em}
 }
 @media(max-width:760px){
   .mast,.subpage .mast{height:62px;min-height:0!important}
@@ -121,14 +228,11 @@ body.theme-works{--ink:#e2f4ff;--accent:#61f5de;--muted:#a0b7c8;--deep:#80fff1;-
   .plain.project:before{height:auto;aspect-ratio:2.18}
   .repo-title{gap:.45em;margin-bottom:1.1em}
   .repo-title h1{font-size:clamp(26px,7vw,36px)}
-  .chip,.notebook,.repo-grid{grid-template-columns:1fr}
+  .chip,.repo-grid{grid-template-columns:1fr}
   .chip-copy,.repo-grid article{padding:1.35em}
   .chip img{grid-row:1;max-height:230px}
   .repository .button{font-size:14px;padding:.55em .77em}
   .repo-title .text-link{font-size:14px}
-  .notebook:after{display:none}.notebook article+article{border-top:1px dashed #b4b5a9}
-  .notebook article{padding:1.5em}
-  .course-links{font-size:15px}
   .cardletter{grid-template-columns:1fr;margin-top:1.6em;transform:none}
   .postmark{display:none}.cardletter .portrait{width:min(76%,280px);justify-self:center;margin-top:28px;transform:rotate(-2deg)}
   footer .signature{flex-basis:100%;justify-content:space-between}

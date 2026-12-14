@@ -3,17 +3,35 @@ function renderSection(root, route, site, {icon, esc, external, links}) {
   const pa = site.projects.find(p => p.id === 'ics')
   const others = site.projects.filter(p => p.id !== 'ics')
   if (route === 'courses') {
+    const figure = c => {
+      if (!c.illustration) return ''
+      const graph = c.id === 'graph-lab'
+      const alt = graph ? '八个顶点连接群岛，沿上方两个岛屿走三条边就能到达灯塔' : ''
+      return `<figure>
+        ${graph ? '<span class="graph-formula" aria-hidden="true">G = (V, E)</span>' : ''}
+        <div class="course-figure">
+          <img class="course-art" src="${esc(c.illustration)}" width="1350" height="500" alt="${alt}">
+          ${graph ? `<svg viewBox="0 0 1350 500" aria-hidden="true">
+            <path pathLength="1" d="M147 273 383 120 765 119 1178 251"/>
+          </svg>` : ''}
+        </div>
+        ${c.question ? `<figcaption>${esc(c.question)}</figcaption>` : ''}
+      </figure>`
+    }
     root.innerHTML = `<div class="course-page">
-      <h1>课程网站</h1>
-      <div class="notebook">
-        ${site.courses.map(c => `<article>
-          <div class="subject">${esc(c.subject)}</div>
-          <h2>${esc(c.title)}</h2>
-          <p>${esc(c.description)}</p>
-          <div class="syllabus">${c.topics.map(t=>`<span>${esc(t)}</span>`).join('')}</div>
-          <div class="course-links">${c.links.map(l=>external(l.url,esc(l.title)+icon('out'))).join('')}</div>
-        </article>`).join('')}
+      <div class="course-heading">
+        <h1>课程网站</h1>
+        <img src="assets/paper-flight.svg" width="440" height="86" alt="">
       </div>
+      ${site.courses.map(c => `<article class="course-book">
+        ${figure(c)}
+        <div class="course-copy">
+          <header><h2>${esc(c.title)}</h2>${c.name ? `<span lang="en">${esc(c.name)}</span>` : ''}</header>
+          <p>${esc(c.description)}</p>
+          <ul class="syllabus">${c.topics.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+          <div class="course-links">${c.links.map(l=>external(l.url,esc(l.title)+icon('out'))).join('')}</div>
+        </div>
+      </article>`).join('')}
     </div>`
     return
   }
@@ -23,7 +41,7 @@ function renderSection(root, route, site, {icon, esc, external, links}) {
       <div class="chip-copy"><h2>${esc(pa.title)}</h2>
         <p>${esc(pa.description)}</p>
         <ul class="systems"><li>C</li><li>RISC-V 32</li><li>NEMU</li></ul>
-        <div class="actions">${links(pa)}<a class="button secondary" href="#courses">课程资料 ${icon('arrow')}</a></div>
+        <div class="actions">${links(pa)}${pa.review ? external(pa.review,'项目复盘 '+icon('out'),'button secondary') : ''}</div>
       </div>
       <img src="assets/processor.svg" alt="以芯片为主题的 RISC-V 32 系统项目插画">
     </article>` : ''}

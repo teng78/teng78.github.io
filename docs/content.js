@@ -35,29 +35,21 @@ const site = {
       "type": "课程项目",
       "intro": "从一条指令到分时多任务",
       "description": "沿着 ICS PA 教材，在课程框架中逐步实现 RISC-V 32 教学计算机系统。",
-      "source": "https://github.com/teng78/PA-ICS2026"
+      "source": "https://github.com/teng78/PA-ICS2026",
+      "review": "https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md"
     }
   ],
   "courses": [
     {
-      "subject":"计算机系统基础",
-      "title":"ICS PA 2026",
-      "description":"从执行一条指令，到让多个程序轮流运行。对照南京大学的实验讲义，阅读我的代码和实验复盘。",
-      "topics":["指令执行","异常与系统调用","虚拟内存","分时多任务"],
+      "id":"graph-lab",
+      "title":"图论实验室",
+      "name":"GraphLab",
+      "illustration":"assets/course-graph.webp",
+      "question":"从左岸到灯塔，最少要走几条边？",
+      "description":"这是我为《图论与算法》做的复习网站。跟着动画一步步找出最短路径，再对照 Python 代码，看看算法如何选择下一条边。",
+      "topics":["定理与证明","算法动画","复习卡与错题本","往年试卷精讲"],
       "links":[
-        {"title":"南大实验讲义","url":"https://nju-projectn.github.io/ics-pa-gitbook/ics2026/"},
-        {"title":"我的 PA 仓库","url":"https://github.com/teng78/PA-ICS2026"},
-        {"title":"项目复盘","url":"https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md"}
-      ]
-    },
-    {
-      "subject":"图论与算法",
-      "title":"图算法课程资料",
-      "description":"跟着教材前十章查找算法，了解输入格式，再从 Python 示例中看算法如何处理一张图。",
-      "topics":["最短路径","最大流","图匹配","图着色"],
-      "links":[
-        {"title":"算法索引","url":"https://github.com/teng78/oop-graph-algorithms/blob/main/docs/algorithms.md"},
-        {"title":"代码与示例","url":"https://github.com/teng78/oop-graph-algorithms"}
+        {"title":"进入图论实验室","url":"https://teng78.github.io/graph-lab/"}
       ]
     }
   ]

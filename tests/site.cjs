@@ -24,7 +24,14 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       await nav('works')
       assert(await p.locator('#page a[href$="/PA-ICS2026"]').count())
       await nav('courses')
-      assert(await p.locator('#page a[href*="ics-pa-gitbook"]').count())
+      const course = p.locator('.course-page a')
+      assert.equal(await course.count(),1)
+      assert.equal(await course.getAttribute('href'),'https://teng78.github.io/graph-lab/')
+      assert.equal(await course.getAttribute('target'),'_blank')
+      const illustrations = p.locator('.course-art')
+      assert.equal(await illustrations.count(),await p.evaluate(()=>site.courses.filter(c=>c.illustration).length))
+      await illustrations.evaluateAll(images=>Promise.all(images.map(img=>img.decode())))
+      await fit()
       await nav('gallery')
       if(await p.locator('.album-folder').count()){
         await p.locator('.album-folder').first().click()
@@ -32,6 +39,7 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       }
       await nav('paintings')
       await p.locator('.album-folder').filter({hasText:'九景'}).click()
+      await p.locator('.album-back').waitFor()
       assert.equal(await p.locator('.album-grid img').count(),9)
       await fit()
       await p.locator('.album-grid a.print').first().click()
