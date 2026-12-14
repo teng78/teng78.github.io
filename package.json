@@ -1,0 +1,13 @@
+{
+  "name": "teng78.github.io",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "manage": "node manage.mjs",
+    "test": "node --test tests/publish.test.mjs",
+    "test:browser": "node tests/site.cjs && node tests/editor.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}

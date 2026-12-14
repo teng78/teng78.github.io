@@ -1,0 +1,90 @@
+.draft-panel {
+  color: var(--ink);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.draft-panel [hidden], .draft-panel p:empty { display: none }
+.draft-panel p { margin: 0 }
+.draft-panel button, .draft-panel summary { cursor: pointer; font-weight: 600 }
+.draft-panel button {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 8px 18px; border-radius: 10px;
+  border: 1px solid var(--accent); color: var(--accent); background: white;
+}
+.draft-panel button:hover { background: #e4f5f3 }
+.draft-panel :is(button, input, textarea, select, summary):focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 3px;
+}
+.draft-panel button:disabled { opacity: .55; cursor: wait }
+.draft-drop {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  padding: 24px 16px; gap: 15px 22px; background: #f4fafb;
+  border: 1px dashed #84b8bc; border-radius: 14px; text-align: center;
+}
+.draft-drop.draft-hover { background: #ddf5ef; border-color: var(--accent) }
+.draft-drop p span { white-space: nowrap }
+.draft-tools { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap }
+.draft-tools button:first-child { background: var(--accent); color: white }
+.draft-tools button:first-child:hover { background: #04565e }
+.draft-panel .draft-drop p, .draft-panel .draft-state {
+  font-size: 14px; color: var(--muted);
+}
+.draft-panel .draft-state, .draft-panel .draft-error { margin: 16px 0 8px }
+.draft-panel .draft-error { color: #983b2b; font-size: 14px; white-space: pre-wrap }
+.draft-settings, .draft-fields {
+  display: grid; align-items: start; gap: 14px 18px;
+  grid-template-columns: 1fr 1.2fr .7fr .7fr; margin: 20px 0;
+}
+.draft-settings:not(:has(.draft-new:not([hidden]))) { grid-template-columns: 1.5fr 1fr 1fr }
+.draft-panel label {
+  display: grid; gap: 6px; font-size: 14px; font-weight: 600;
+  color: var(--muted); min-width: 0;
+}
+.draft-panel :is(select, input, textarea) {
+  appearance: auto;
+  padding: 9px 12px; color: var(--ink); caret-color: var(--accent);
+  border: 1px solid #93afb3; border-radius: 8px; background-color: white;
+  font: inherit; font-size: 16px; font-weight: 400; min-width: 0; width: 100%;
+  min-height: 44px;
+}
+.draft-panel :is(input, textarea)::placeholder { color: #5d7479; opacity: 1 }
+.draft-panel textarea { resize: vertical; line-height: 1.75; min-height: 148px }
+.draft-panel .draft-remove {
+  color: #923d32; background: transparent; border: 0; font-size: 14px;
+  padding-inline: 10px; justify-self: end; align-self: start;
+}
+.draft-panel .draft-remove:hover { background: #fef2ef }
+.draft-image, .draft-post { border-top: 1px solid var(--line) }
+.draft-image {
+  display: grid; align-items: center; grid-template-columns: 120px minmax(0,1fr) auto;
+  gap: 18px; padding: 18px 0;
+}
+.draft-image img {
+  display: block; width: 100%; height: 148px; object-fit: contain;
+  border-radius: 8px; background: #f4f8f8;
+}
+.draft-image > div { display: grid; gap: 10px }
+.draft-post { position: relative; padding: 8px 0 }
+.draft-post > .draft-remove { position: absolute; top: 8px; right: 0 }
+.draft-post summary { padding: 10px 0; min-height: 44px; color: var(--accent) }
+.draft-post > details > summary { margin-right: 65px; color: var(--ink) }
+.draft-fields { grid-template-columns: minmax(0, 1fr) 180px; margin: 10px 0 }
+.draft-fields > :nth-child(n+3) { grid-column: 1 / -1 }
+.draft-preview > div {
+  white-space: pre-wrap; line-height: 1.95; max-height: 22em; overflow: auto;
+  padding: 14px 20px; background: #f6fafb; border-radius: 8px;
+}
+@media (max-width: 740px) {
+  .draft-panel .draft-settings { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important }
+  .draft-panel .draft-settings:not(:has(.draft-new:not([hidden]))) label:first-child { grid-column: 1/-1 }
+  .draft-image { grid-template-columns: 80px minmax(0,1fr); gap: 12px; padding-block: 12px }
+  .draft-image img { height: 88px; align-self: start }
+  .draft-image .draft-remove { grid-row: 1; grid-column: 1; align-self: end; justify-self: center }
+  .draft-image > div { grid-column: 2; grid-row: 1 }
+  .draft-image img { grid-column: 1; grid-row: 1 }
+}
+@media (max-width: 520px) {
+  .draft-fields { grid-template-columns: minmax(0, 1fr); gap: 10px }
+  .draft-drop { padding: 18px 12px; gap: 10px }
+  .draft-tools button { padding-inline: 14px }
+}

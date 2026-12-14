@@ -37,5 +37,28 @@ const site = {
       "description": "沿着 ICS PA 教材，在课程框架中逐步实现 RISC-V 32 教学计算机系统。",
       "source": "https://github.com/teng78/PA-ICS2026"
     }
+  ],
+  "courses": [
+    {
+      "subject":"计算机系统基础",
+      "title":"ICS PA 2026",
+      "description":"从执行一条指令，到让多个程序轮流运行。对照南京大学的实验讲义，阅读我的代码和实验复盘。",
+      "topics":["指令执行","异常与系统调用","虚拟内存","分时多任务"],
+      "links":[
+        {"title":"南大实验讲义","url":"https://nju-projectn.github.io/ics-pa-gitbook/ics2026/"},
+        {"title":"我的 PA 仓库","url":"https://github.com/teng78/PA-ICS2026"},
+        {"title":"项目复盘","url":"https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md"}
+      ]
+    },
+    {
+      "subject":"图论与算法",
+      "title":"图算法课程资料",
+      "description":"跟着教材前十章查找算法，了解输入格式，再从 Python 示例中看算法如何处理一张图。",
+      "topics":["最短路径","最大流","图匹配","图着色"],
+      "links":[
+        {"title":"算法索引","url":"https://github.com/teng78/oop-graph-algorithms/blob/main/docs/algorithms.md"},
+        {"title":"代码与示例","url":"https://github.com/teng78/oop-graph-algorithms"}
+      ]
+    }
   ]
 };

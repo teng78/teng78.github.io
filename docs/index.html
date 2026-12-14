@@ -17,7 +17,10 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="responsive.css">
   <link rel="stylesheet" href="albums.css">
+  <link rel="stylesheet" href="sections.css">
+  <link rel="stylesheet" href="exhibitions.css">
   <script defer src="content.js"></script>
+  <script defer src="sections.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -36,11 +39,12 @@
     <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
     <symbol id="graph" viewBox="0 0 48 48"><path d="m10 34 13-12 13-13M23 22l14 12" fill="none" stroke="#256884" stroke-width="2.8"/><g fill="#11a4ca" stroke="#005f87" stroke-width="2"><circle cx="10" cy="34" r="4.5"/><circle cx="23" cy="22" r="3.7"/><circle cx="36" cy="9" r="4.5"/><circle cx="37" cy="34" r="4.5"/></g></symbol>
   </svg>
-  <a class="skip" href="#works">跳至作品</a>
+  <a class="skip" href="#works">跳至项目</a>
   <header class="mast">
-    <a href="#home" class="logo" aria-label="L 的首页"><svg aria-hidden="true"><use href="#wave"/></svg></a>
-    <nav aria-label="主导航">
-      <a href="#home" aria-current="location">首页</a><a href="#works">作品</a><a href="#gallery">影像</a><a href="#posts">随笔</a><a href="#about">关于</a>
+    <a href="#home" class="logo" aria-label="L 的首页"><img src="assets/avatar.jpg" alt="" width="46" height="46"><svg aria-hidden="true"><use href="#wave"/></svg></a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="navigation"><span>目录</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <nav aria-label="主导航" id="navigation">
+      <a href="#home" aria-current="page">首页</a><a href="#works">GitHub 项目</a><a href="#courses">课程网站</a><a href="#gallery">摄影</a><a href="#paintings">油画</a><a href="#personal">个人精选</a><a href="#posts">随笔</a><a href="#about">关于</a>
     </nav>
     <a href="https://github.com/teng78" class="git" target="_blank" rel="noopener" aria-label="L 的 GitHub"><svg aria-hidden="true"><use href="#github"/></svg></a>
   </header>
@@ -55,40 +59,46 @@
         <div class="light" aria-hidden="true"></div>
         <h1><img fetchpriority="high" src="assets/lettering.webp" alt="你好，我是 L" width="2172" height="724"></h1>
         <p>写代码，拍照片，偶尔写点随笔。</p>
-        <a class="browse" href="#works">浏览作品 <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+        <a class="browse" href="#featured-works">浏览作品 <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
       </section>
       <div class="wrap">
-        <section id="works" class="section">
+        <section id="featured-works" class="section">
           <div class="heading">
             <h2>精选作品</h2>
-            <a href="#projects" class="text-link">全部作品 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+            <a href="#works" class="text-link">全部作品 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
           </div>
           <div id="featured"></div>
           <noscript><p>用 Python 实现《图论与算法》中的最短路、最大流和匹配算法。<a href="https://github.com/teng78/oop-graph-algorithms">在 GitHub 查看图算法库</a></p></noscript>
         </section>
-        <section id="gallery" class="section">
-          <div class="heading"><h2>影像</h2><div class="filters" role="group" aria-label="按媒介筛选"></div></div>
-          <div class="photos"></div>
-        </section>
-        <section id="posts" class="section">
-          <div class="heading"><h2>随笔</h2></div>
-          <div class="reading"></div>
-        </section>
-        <section id="about" class="section">
-          <div class="heading"><h2>关于我</h2></div>
-          <div class="about-copy">
-            <p>你好，我是 L。我喜欢把课本里的想法写成程序，也会为日常遇到的小麻烦做些工具。离开屏幕的时候，喜欢用相机记下光线和颜色。</p>
-            <a class="text-link" href="https://github.com/teng78" target="_blank" rel="noopener"><svg class="icon"><use href="#github"/></svg> GitHub <svg class="icon"><use href="#out"/></svg></a>
+        <section id="highlights" class="section">
+          <div class="heading"><h2>精选影像</h2>
+            <div class="more-photos"><a href="#personal" class="text-link">个人精选 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a><a href="#gallery" class="text-link">摄影 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a><a href="#paintings" class="text-link">油画 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a></div>
           </div>
+          <div class="selection"></div>
         </section>
       </div>
     </div>
+    <section id="gallery" class="section media-page" hidden>
+      <div class="heading"><h2>摄影</h2><a class="manage-link" href="manage/#gallery">管理影像</a><div class="filters" hidden></div></div>
+      <div class="photos"></div>
+    </section>
+    <section id="posts" class="section" hidden>
+      <div class="journal"><div class="journal-head"><h1>随笔</h1><a class="manage-link" href="manage/#posts">管理随笔</a></div><div class="reading"></div></div>
+    </section>
+    <section id="about" hidden>
+      <div class="cardletter"><img class="portrait" src="assets/avatar.jpg" width="1080" height="1080" alt="L 的黑白头像，侧脸面向一只蝴蝶"><div class="postmark" aria-hidden="true"><svg><use href="#wave"/></svg></div>
+        <div><h1>你好，我是 L。</h1><p>我喜欢把课本里的想法写成程序，也会为日常遇到的小麻烦做些工具。</p><p>在这里，我也收集照片和画，偶尔写点随笔。</p>
+        <div class="contact"><a class="text-link" href="mailto:17852058303@163.com">17852058303@163.com</a>
+        <button type="button" class="qq text-link" aria-label="复制 QQ 号 3514049871" aria-live="polite">QQ 3514049871</button>
+        <a class="text-link" href="https://github.com/teng78" target="_blank" rel="noopener"><svg class="icon"><use href="#github"/></svg> GitHub <svg class="icon"><use href="#out"/></svg></a></div></div>
+      </div>
+    </section>
     <div class="inner wrap" hidden>
-      <a class="back text-link" href="#works"><svg class="icon prev"><use href="#arrow"/></svg><span>返回作品</span></a>
+      <a class="back text-link" href="#posts"><svg class="icon prev"><use href="#arrow"/></svg><span>返回随笔</span></a>
       <div id="page"></div>
     </div>
   </main>
-  <footer><div class="wrap"><span>© <span id="year"></span> L</span><a href="#home" class="text-link">回到顶部 <svg class="icon prev"><use href="#down"/></svg></a></div></footer>
+  <footer><div class="wrap"><div class="signature"><span>© <span id="year"></span> L</span><a href="mailto:17852058303@163.com">17852058303@163.com</a><button type="button" class="qq" aria-label="复制 QQ 号 3514049871" aria-live="polite">QQ 3514049871</button></div><a href="manage/" class="manage-link">内容管理</a><a href="#home" class="text-link">返回首页 <svg class="icon prev"><use href="#down"/></svg></a></div></footer>
   <dialog id="viewer" aria-label="大图浏览">
     <button class="close circle" aria-label="关闭大图"><svg class="icon"><use href="#close"/></svg></button>
     <button class="previous circle" aria-label="上一张"><svg class="icon prev"><use href="#arrow"/></svg></button>

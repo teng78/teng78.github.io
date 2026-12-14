@@ -4,3 +4,6 @@ docs/assets/*.webp.json
 .DS_Store
 Thumbs.db
 node_modules/
+/local/
+/AGENTS.md
+/开始使用.md

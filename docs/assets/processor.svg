@@ -1,0 +1,20 @@
+<svg viewBox="0 0 600 370" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="surface" x2="1" y2="1"><stop stop-color="#204956"/><stop offset=".48" stop-color="#0f303e"/><stop offset="1" stop-color="#102737"/></linearGradient>
+  <linearGradient id="side"><stop stop-color="#033449"/><stop offset=".5" stop-color="#21c5c5"/><stop offset=".51" stop-color="#07515e"/><stop offset="1" stop-color="#0c253b"/></linearGradient>
+  <g id="wire" fill="none" stroke="#29828c" stroke-width="1.5"><path d="M-90 124v22l-60 60v20"/><circle cx="-150" cy="226" r="4"/><path d="M-70 124v19l-57 57v29"/><circle cx="-127" cy="229" r="4"/><path d="M-50 124v16l-54 54v38"/><circle cx="-104" cy="232" r="4"/><path d="M-30 124v13l-51 51v47"/><circle cx="-81" cy="235" r="4"/><path d="M-10 124v10l-48 48v56"/><circle cx="-58" cy="238" r="4"/><path d="M10 124v13l45 45v65"/><circle cx="55" cy="247" r="4"/><path d="M30 124v16l42 42v74"/><circle cx="72" cy="256" r="4"/><path d="M50 124v19l39 39v83"/><circle cx="89" cy="265" r="4"/><path d="M70 124v22l36 36v92"/><circle cx="106" cy="274" r="4"/><path d="M90 124v25l33 33v101"/><circle cx="123" cy="283" r="4"/></g>
+  <g id="pins" stroke="#b9fff8" stroke-width="7"><path d="M-92 104v17"/><path d="M-76 104v17"/><path d="M-60 104v17"/><path d="M-44 104v17"/><path d="M-28 104v17"/><path d="M-12 104v17"/><path d="M4 104v17"/><path d="M20 104v17"/><path d="M36 104v17"/><path d="M52 104v17"/><path d="M68 104v17"/><path d="M84 104v17"/></g>
+  <g id="plane"><rect x="-111" y="-111" width="222" height="222" rx="12" fill="url(#surface)" stroke="#52e5de" stroke-width="2"/></g>
+ </defs>
+ <g transform="translate(305 222) scale(1.17 .63) rotate(-45)"><use href="#wire" transform="rotate(0)"/><use href="#wire" transform="rotate(90)"/><use href="#wire" transform="rotate(180)"/><use href="#wire" transform="rotate(270)"/></g>
+ <g transform="translate(305 212) scale(1.17 .63) rotate(-45)"><use href="#pins" transform="rotate(0)"/><use href="#pins" transform="rotate(90)"/><use href="#pins" transform="rotate(180)"/><use href="#pins" transform="rotate(270)"/><use href="#plane"/></g>
+ <g transform="translate(305 198) scale(1.17 .63) rotate(-45)"><use href="#plane"/></g>
+ <g transform="translate(305 177) scale(1.17 .63) rotate(-45)"><use href="#pins" transform="rotate(0)"/><use href="#pins" transform="rotate(90)"/><use href="#pins" transform="rotate(180)"/><use href="#pins" transform="rotate(270)"/><use href="#plane"/></g>
+ <path d="M141 143v20l164 90 164-90v-20" fill="url(#side)" stroke="#1bcacc"/>
+ <g transform="translate(305 143) scale(1.17 .63) rotate(-45)">
+  <use href="#plane"/><rect x="-101" y="-101" width="202" height="202" rx="6" fill="none" stroke="#308c9d" stroke-width="1.5"/>
+  <path d="M-92 89h20l-20-20Z" fill="#76fbdb"/>
+  <text x="0" y="-3" text-anchor="middle" fill="#92fce5" font-family="monospace" font-weight="bold" font-size="37">RV32</text>
+  <text x="0" y="28" text-anchor="middle" fill="#7cced0" font-size="14" letter-spacing="3" font-family="monospace">ICS PA 2026</text>
+ </g>
+</svg>

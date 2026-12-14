@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; img-src 'self' data: blob: https://raw.githubusercontent.com https://teng78.github.io; connect-src 'self' https://api.github.com; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>内容管理 · L</title>
+<link rel="icon" href="../assets/mark.svg">
+<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="import.css">
+<script type="module" src="admin.js"></script>
+</head>
+<body>
+<header><div class="bar"><a class="brand" href="https://teng78.github.io/" rel="noopener"><img src="../assets/mark.svg" alt="L">返回网站</a>
+<div class="online" hidden><span id="who"></span><button id="signout">退出</button></div></div></header>
+<main>
+<section id="signin">
+<h1>内容管理</h1>
+<p>在自己的电脑上，双击项目里的 <b>Manage.cmd</b>，就能用已登录的 GitHub 账号打开管理页。</p>
+<form autocomplete="off" id="auth">
+<label for="credential">在其他设备上登录</label>
+<div class="auth-fields"><input type="password" id="credential" required autocomplete="off" placeholder="GitHub 细粒度访问令牌" spellcheck="false"><button class="primary">登录</button></div>
+<p>令牌仅在本页内存中使用，直接发往 GitHub，刷新即失效。请勿在公共设备上登录。</p>
+<details><summary>如何设置最小权限</summary>
+<p>在 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub 创建细粒度令牌</a>，仅选择 <b>teng78.github.io</b> 仓库，将 Contents 设为 Read and write，选择较短的有效期。请勿把令牌发送给他人。</p></details>
+</form>
+<p class="fail" id="login-error" role="alert"></p>
+</section>
+<section id="console" hidden>
+<div class="title"><h1>内容管理</h1><button id="refresh">重新载入</button></div>
+<nav aria-label="内容类型"><button data-kind="gallery">影像</button><button data-kind="posts">随笔</button></nav>
+<div id="list-panel">
+<div class="toolbar"><select id="medium" aria-label="影像类型"><option value="">全部影像</option><option value="gallery">摄影</option><option value="paintings">油画</option><option value="personal">个人精选</option></select><select aria-label="按相册查看" id="album"></select><input id="find" type="search" placeholder="搜索标题" aria-label="搜索标题"><button id="add" class="primary">添加影像</button></div>
+<div class="tools"><label><input id="all" type="checkbox">全选当前结果</label><span id="total"></span>
+<div><button id="move" disabled>移至相册</button><button id="remove" class="danger" disabled>删除</button></div>
+</div>
+<div id="entries"></div>
+</div>
+<div id="composer" hidden><h2></h2><div id="draft"></div>
+<div class="submit"><button id="cancel">取消</button><button id="save" class="primary" disabled>发布</button></div>
+</div>
+<p id="notice" role="status"></p>
+<p class="fail" id="issue" role="alert"></p>
+<p class="help">保存后自动提交到公开仓库。网站更新需要一点时间，进度可在 <a href="https://github.com/teng78/teng78.github.io/actions" target="_blank" rel="noopener">GitHub Actions</a> 查看。</p>
+</section>
+</main>
+<dialog aria-labelledby="confirm-title">
+<form id="confirm"><h2 id="confirm-title"></h2><p id="warning"></p>
+<div id="destination" hidden><label>目标分类<select id="target-type"><option value="">保持原分类</option><option>个人精选</option><option>摄影</option><option>AI 油画</option><option>油画</option></select></label><label>选择或输入新相册名称<input id="target" list="options" maxlength="60"><datalist id="options"></datalist></label></div>
+<ul id="checklist"></ul>
+<div class="end"><button id="keep" type="button">取消</button><button class="primary" type="submit" id="commit">确认发布</button></div></form>
+</dialog>
+</body>
+</html>
