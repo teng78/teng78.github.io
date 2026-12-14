@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 53" preserveAspectRatio="none">
+<defs><linearGradient id="g" x1="0" x2="1"><stop stop-color="#a4e2c9"/><stop offset="1" stop-color="#e6f7ec" stop-opacity=".12"/></linearGradient><filter id="f" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".18 .65" numOctaves="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7"/></filter></defs>
+<path fill="url(#g)" filter="url(#f)" d="M2 32Q8 25 16 23L9 23Q38 5 120 4L165 16 150 19 166 23 148 26 161 28Q115 30 56 45L61 41 17 49 24 43 8 46 15 40 1 39 5 36Z"/></svg>

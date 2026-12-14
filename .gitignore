@@ -1,0 +1,6 @@
+# Local design records and previews
+docs/assets/*.webp.json
+.impeccable/surfaces/
+.DS_Store
+Thumbs.db
+node_modules/
