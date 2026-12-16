@@ -10,7 +10,9 @@
 
 在新电脑上需先安装 Node.js 22 或更新版及 GitHub CLI，并通过 `gh auth login` 登录站主账号。其他平台可运行 `node manage.mjs`。日常管理无需安装 npm 依赖。
 
-Windows 可选用 `Connect.cmd`，确认后仅为当前用户注册 `teng78-blog` 链接。此后点博客的「管理照片 → 打开本机相册」就可以打开本机管理器，浏览器可能提示确认打开应用。从地图选城市进入会预填城市。链接只能选择栏目与城市，不能直接执行发布或删除。此方式启动的管理器在闲置 45 分钟后退出。取消关联时在项目根目录运行 `powershell.exe -NoProfile -File .\tools\owner-link.ps1 -Remove`。
+在[摄影管理](https://teng78.github.io/manage/#gallery)、油画管理或个人精选管理中点「打开本机相册」，可直接用系统文件窗口选图，无需关联电脑。选图后会在当前标签页预览，刷新即清空。在同一页完成「站主在线登录」，所选图片会自动进入对应分类的草稿，确认发布后才会上传。若要免填令牌，请先打开本机管理器，在那里选图。
+
+Windows 可选用 `Connect.cmd`，确认后仅为当前用户注册 `teng78-blog` 链接。此后点博客的「管理照片 → 打开本机管理器」就可以打开本机管理器，浏览器可能提示确认打开应用。从地图选城市进入会预填城市。链接只能选择栏目与城市，不能直接执行发布或删除。此方式启动的管理器在闲置 45 分钟后退出。取消关联时在项目根目录运行 `powershell.exe -NoProfile -File .\tools\owner-link.ps1 -Remove`。
 
 也可使用[在线管理](https://teng78.github.io/manage/)，仅给 `teng78.github.io` 这个仓库创建短期 GitHub 细粒度令牌，授予 Contents 读写权限。令牌只用于本页会话并直接发给 GitHub。请勿保存到源码、截图或聊天里。访客无需登录即可正常浏览。
 

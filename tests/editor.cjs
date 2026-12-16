@@ -194,15 +194,66 @@ async function test(browser,width) {
   await click('.delete-photo')
   await accept(1)
   assert.deepEqual(library,original)
-  // City deep links only prefill a draft after a normal sign-in (mock network).
+  // The public picker must open a real file chooser before any login or upload.
+  let reads = 0
+  const previousUpdates = updates.length
   await page.route('https://api.github.com/repos/teng78/teng78.github.io**',route=>{
     const req = route.request()
     assert.equal(req.method(),'GET')
+    reads++
     const url = new URL(req.url())
     const json = url.pathname.includes('/contents/') ? {type:'file',encoding:'base64',content:Buffer.from(JSON.stringify(original)).toString('base64')}
       : url.pathname.includes('/git/ref/') ? {object:{sha:'a'.repeat(40)}} : {permissions:{push:true}}
     return route.fulfill({json})
   })
+  async function choose(files,name='打开本机相册') {
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.getByRole('button',{name,exact:true}).click()
+    ])
+    assert(chooser.isMultiple())
+    await chooser.setFiles(files)
+  }
+  await page.goto(origin+'/manage/#gallery')
+  await page.reload()
+  assert.equal(await page.innerText('#section-name'),'摄影管理')
+  assert.equal(await page.getAttribute('#desktop','href'),'teng78-blog://manage/gallery')
+  await choose([])
+  assert(await page.locator('#credential').isHidden())
+  await choose([{name:'invalid.txt',mimeType:'text/plain',buffer:Buffer.from('test')}])
+  assert.match(await page.innerText('#pick-error'),/请选择 JPG/)
+  await choose([picture])
+  await choose([],'重新选图')
+  assert.equal(await page.locator('#picked img').count(),1)
+  await click('#clear-pick')
+  assert.equal(await page.locator('#picked img').count(),0)
+  await choose([picture,path.join(docs,'assets','leaf.jpg')])
+  await page.locator('#credential').waitFor()
+  assert.equal(await page.locator('#picked img').count(),2)
+  await page.locator('#picked img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())))
+  assert(await page.locator('#console').isHidden())
+  assert.equal(reads,0)
+  await fit()
+  await page.fill('#credential','bad')
+  await click('#auth button')
+  assert.match(await page.innerText('#login-error'),/令牌/)
+  assert.equal(await page.locator('#picked img').count(),2)
+  await page.fill('#credential','fixture_ONLY')
+  await click('#auth button')
+  await page.locator('#save:enabled').waitFor()
+  assert.equal(await page.inputValue('.draft-type'),'摄影')
+  assert.deepEqual(await page.locator('.draft-title').evaluateAll(fields=>fields.map(f=>f.value)),['sea','leaf'])
+  assert.equal(await page.locator('#picked img').count(),0)
+  assert.equal(updates.length,previousUpdates)
+  await fit()
+  page.once('dialog',d=>d.accept())
+  await click('#cancel')
+  await page.goto(origin+'/manage/#posts')
+  await page.reload()
+  await page.locator('#desktop').waitFor()
+  assert.equal(await page.innerText('#desktop'),'打开本机随笔')
+  assert(await page.locator('#pick').isHidden())
+  // City deep links only prefill a draft after a normal sign-in (mock network).
   await page.goto(origin+'/manage/#personal?city='+encodeURIComponent('南京'))
   await page.reload()
   await page.locator('#desktop').waitFor()

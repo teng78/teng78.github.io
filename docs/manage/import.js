@@ -2,6 +2,15 @@ import {createPinPicker} from './pin.js?v=d8b4095baf'
 
 const MB = 1024 * 1024
 const encoder = new TextEncoder()
+const extensions = ['.jpg','.jpeg','.png','.webp','.avif']
+export const photoAccept = extensions.join(',')
+
+export function checkPhoto(file) {
+  const name = file.name.toLowerCase()
+  if (!extensions.some(ext=>name.endsWith(ext))) {
+    throw new Error('请选择 JPG、PNG、WebP 或 AVIF 图片。')
+  }
+}
 
 function today() {
   const d = new Date()
@@ -30,7 +39,7 @@ async function scale(bitmap, longest, quality) {
 }
 
 async function photoData(file) {
-  if (!/\.(jpe?g|png|webp|avif)$/i.test(file.name)) throw new Error('请选择 JPG、PNG、WebP 或 AVIF 图片。')
+  checkPhoto(file)
   let bitmap
   try { bitmap = await createImageBitmap(file) }
   catch { throw new Error('无法解码该图片，请检查文件。') }
@@ -63,7 +72,7 @@ export function createDraftPanel(container, {kind, library, album, initialType =
       <div class="draft-tools">
         ${photo ? '' : '<button type="button" class="draft-write">写一篇</button>'}
         <button type="button" class="draft-pick">${photo ? '选择图片' : '导入随笔'}</button>
-        <input type="file" hidden multiple accept="${photo ? '.jpg,.jpeg,.png,.webp,.avif' : '.md,.txt'}">
+        <input type="file" hidden multiple accept="${photo ? photoAccept : '.md,.txt'}">
       </div>
       <p>${photo ? '拖放 JPG、PNG、WebP 或 AVIF，自动生成缩略图。' : '拖放 UTF-8 编码的 .md 或 .txt 文件。'}<span>每批最多 30 ${unit}。</span></p>
     </div>

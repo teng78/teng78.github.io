@@ -29,11 +29,15 @@ h1{font-size:clamp(1.85rem,4vw,2.5rem);letter-spacing:.015em}
 h2{font-size:1.32rem;margin-bottom:14px}
 #signin{margin:clamp(36px,10vh,140px) auto;max-width:610px}
 #section-name{font-weight:600}
-#desktop{display:inline-flex;align-items:center;gap:1em;background:var(--deep);color:#fff;padding:.8em 1.5em;margin:1.7em 0 .25em;border-radius:8px;text-decoration:none;font-weight:600}
+.pick-actions,#picked{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px}
+.pick-actions{margin:1.7em 0 .25em}
+#pick{padding:.75em 1.45em;font-weight:600}
+#formats,#pick-status,.local-help{font-size:.9rem;color:var(--muted)}
+#picked:not(:empty){margin-top:20px;gap:8px;color:var(--muted)}
+#picked img{width:min(16%,76px);aspect-ratio:1;object-fit:cover;border-radius:8px;background:#e5efef}
+#desktop{display:inline-flex;align-items:center;gap:.5em;min-height:44px;font-weight:600}
 #desktop::after{content:"↗"}
-#desktop:hover{background:var(--accent)}
-#signin .local-help{font-size:.9rem}
-#remote{border-top:1px solid var(--line);padding-top:1em;margin-top:2em}
+#remote{border-block:1px solid var(--line);padding-block:.65em;margin-top:1.6em}
 #remote>summary{font-size:.92rem;width:fit-content;padding:.5em 0}
 #login-error[data-loading]{background:transparent;color:var(--muted);padding:0}
 #signin p,.help{margin-top:14px;line-height:1.85;color:var(--muted)}

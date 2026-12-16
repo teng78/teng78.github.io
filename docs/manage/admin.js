@@ -1,6 +1,6 @@
 import {desktopLink, selectionFrom} from './entry.js?v=e5ecd9984e'
 import {loadLibrary, publish, tokenRequest} from './store.js?v=0e636bd3e5'
-import {createDraftPanel} from './import.js?v=330cb98e6e'
+import {checkPhoto, createDraftPanel, photoAccept} from './import.js?v=f05b497b1b'
 import {createPinPicker} from './pin.js?v=d8b4095baf'
 
 const $ = s => document.querySelector(s)
@@ -25,9 +25,54 @@ let kind = section === 'posts' ? 'posts' : 'gallery'
 const labels = {personal:'个人精选',gallery:'摄影',paintings:'油画',posts:'随笔'}
 $('#section-name').textContent = initialCity ? '上传到' + initialCity : section ? labels[section] + '管理' : '内容管理'
 $('#desktop').href = desktopLink({section,city:initialCity})
-$('#desktop').textContent = initialCity ? '打开本机上传' : kind==='posts' ? '打开本机随笔' : '打开本机相册'
-if (kind==='posts') $('#purpose').textContent='撰写、导入或删除随笔。只有站主可以更改网站。'
-if (initialCity) $('#purpose').textContent='已选好城市。打开后选择照片，确认发布就能点亮地图。'
+if (kind==='posts') {
+  $('#desktop').textContent='打开本机随笔'
+  $('#purpose').textContent='撰写、导入或删除随笔。只有站主可以更改网站。'
+} else {
+  $('#photo-pick').hidden=false
+  if (initialCity) $('#purpose').textContent='已选好城市。选图后，站主登录并确认发布就能点亮地图。'
+}
+
+// Keep files in this tab until sign-in succeeds. The desktop manager runs in a separate session.
+let pickedFiles = []
+const photos = $('#photos')
+photos.accept = photoAccept
+$('#pick').onclick = () => photos.click()
+function showPicked(files) {
+  pickedFiles = files
+  for (const img of $$('#picked img')) URL.revokeObjectURL(img.src)
+  $('#picked').replaceChildren(...files.slice(0,4).map(file=>{
+    const img = el('img')
+    img.alt = file.name
+    img.src = URL.createObjectURL(file)
+    return img
+  }))
+  if (files.length > 4) $('#picked').append(el('span','+'+(files.length-4)))
+  $('#formats').hidden = !!files.length
+  $('#pick').textContent = files.length ? '重新选图' : '打开本机相册'
+  $('#local-repick').hidden = $('#clear-pick').hidden = !files.length
+  $('#pick-error').textContent = ''
+  $('#pick-status').textContent = files.length ? '已选 ' + files.length + ' 张，尚未上传。在线登录后可继续编辑。' : ''
+}
+photos.onchange = () => {
+  const files = [...photos.files]
+  photos.value = ''
+  if (!files.length) return
+  try {
+    if (files.length > 30) throw new Error('每批最多 30 张，请减少选择后重试。')
+    files.forEach(checkPhoto)
+  } catch (err) {
+    $('#pick-error').textContent = err.message
+    return
+  }
+  showPicked(files)
+  $('#remote').open = true
+}
+$('#clear-pick').onclick = () => {
+  showPicked([])
+  $('#pick').focus()
+}
+
 let request, snapshot, draft, pending
 let busy = false, visible = []
 const selected = new Set()
@@ -54,7 +99,7 @@ const localApi = async (action, data) => {
 }
 function lock(value) {
   busy = value
-  for (const el of $$('#console > :not(p), .online, #auth')) el.inert = value
+  for (const el of $$('#console > :not(p), .online, #launch')) el.inert = value
   panel.setAttribute('aria-busy', String(value))
 }
 function imageSrc(item) {
@@ -182,7 +227,13 @@ async function load() {
     delete $('#login-error').dataset.loading
     lock(false)
   }
-  if (opening && !panel.hidden && initialCity) openDraft(initialCity)
+  if (opening && !panel.hidden && (initialCity || pickedFiles.length)) {
+    openDraft(initialCity)
+    if (pickedFiles.length) {
+      draft.addFiles(pickedFiles)
+      showPicked([])
+    }
+  }
 }
 $('#auth').onsubmit = e => {
   e.preventDefault()
