@@ -30,7 +30,9 @@ Windows 可选用 `Connect.cmd`，确认后仅为当前用户注册 `teng78-blog
 
 编辑 [docs/content.js](docs/content.js)。`projects` 的前三项出现在首页，`source` 是仓库链接，`url` 是可选的站点或资料入口，`action` 为链接文字。项目页单独突出 `id` 为 `ics` 的 PA。
 
-`courses` 目前只展示[图论实验室](https://teng78.github.io/graph-lab/)。课程网站独立部署，点课程页的插图或「进入图论实验室」即可在新标签页打开。新增课程时填写 `title`、`description`、`topics` 和 `links`，第一条链接使用已上线的公开网址。`name`、`question` 和 `illustration` 可选。仅 `graph-lab` 使用群岛图的路径动画。
+`courses` 按顺序展示[计算机系统实验室](https://teng78.github.io/ics-lab/)和[图论实验室](https://teng78.github.io/graph-lab/)。点击书页或主按钮可在新标签页打开课程网站。计算机系统实验室还可以直接进入第 9 章的 [hello 运行过程实验](https://teng78.github.io/ics-lab/#/unit/u-9-5-1)。
+
+新增课程时填写 `id`、`title`、`description`、`topics` 和 `links`。第一条链接填写已上线的课程首页，其余链接可指向具体章节。`name` 是英文名，`illustration` 和 `alt` 是插画与替代文字，`notation` 和 `question` 分别显示在插画的上方和下方。悬停或用键盘聚焦时，`ics-lab` 在电脑屏幕上显示 hello，`graph-lab` 在群岛图上画出路径。
 
 影像和随笔的清单为 [docs/library.json](docs/library.json)。正文在 `docs/posts`，用户图片在 `docs/media`。保留已有 ID 即可沿用文章和大图分享链接。页面路由和展示逻辑见 `docs/app.js` 与 `docs/sections.js`。管理界面位于 `docs/manage`，本机入口为 `manage.mjs`。
 
@@ -61,6 +63,6 @@ npm run test:browser
 - [PA-ICS2026](https://github.com/teng78/PA-ICS2026)、[oop-graph-algorithms](https://github.com/teng78/oop-graph-algorithms)、[SubmitReady](https://github.com/teng78/SubmitReady) 为展出的项目。[PA 复盘](https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md)可从 GitHub 项目页进入。
 - [《语言的诅咒》](https://teng78.github.io/#post/language-curse) 是 L 的第一篇随笔。[绿调厚涂装饰油画 · 九景](https://teng78.github.io/#paintings) 为 L 提供的 AI 油画作品。个人头像由站主提供。
 - 摄影示例来自 [Cesar Andriola](https://unsplash.com/photos/XZ1LKbyRtRI)、[Sora Sagano](https://unsplash.com/photos/8gPd0AWSjtA) 和 [MAK](https://unsplash.com/photos/05YHB0Kj3iA)，遵循 [Unsplash License](https://unsplash.com/license)。
-- 海景、首页标题笔迹、海鸥、图算法与工具插画、图论课程插画、胶片相机、摄影页的暗房工作台、两幅油画示例、金色画框、山湖夜景与灯下笔记本场景使用 OpenAI 图像生成制作。关于页的星轨、灯塔和海面由 `docs/night-sky.js` 在浏览器内绘制。
+- 海景、首页标题笔迹、海鸥、图算法与工具插画、计算机系统与图论课程插画、胶片相机、摄影页的暗房工作台、两幅油画示例、金色画框、山湖夜景与灯下笔记本场景使用 OpenAI 图像生成制作。关于页的星轨、灯塔和海面由 `docs/night-sky.js` 在浏览器内绘制。
 - 旅行示意图与城市参考点使用 [China-GeoData](https://github.com/Supeset/China-GeoData) 和 [Natural Earth](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) 数据。来源和许可说明见 [地图](docs/assets/travel-map.svg) 与 [城市表](docs/assets/cities.js)。坐标用于近似展示照片位置。
 - Noto Sans SC 与 Noto Serif SC 的许可见 [OFL-sans.txt](docs/assets/OFL-sans.txt) 和 [OFL.txt](docs/assets/OFL.txt)。

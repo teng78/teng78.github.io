@@ -43,13 +43,28 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       await nav('works')
       assert(await p.locator('#page a[href$="/PA-ICS2026"]').count())
       await nav('courses')
-      const course = p.locator('.course-page a')
-      assert.equal(await course.count(),1)
-      assert.equal(await course.getAttribute('href'),'https://teng78.github.io/graph-lab/')
-      assert.equal(await course.getAttribute('target'),'_blank')
-      const illustrations = p.locator('.course-art')
-      assert.equal(await illustrations.count(),await p.evaluate(()=>site.courses.filter(c=>c.illustration).length))
-      await illustrations.evaluateAll(images=>Promise.all(images.map(img=>img.decode())))
+      const courses = p.locator('.course-book')
+      assert.equal(await courses.count(),2)
+      const checkCourse = async (title,base,extra=[])=>{
+        const book = courses.filter({has:p.getByRole('heading',{name:title,exact:true})})
+        const art = book.locator('.course-art')
+        await art.evaluate(img=>img.decode())
+        assert(await art.getAttribute('alt'))
+        const links = book.getByRole('link')
+        assert.deepEqual(await links.evaluateAll(els=>els.map(a=>a.href)),[base,...extra])
+        // The whole book opens the course, without covering a second link.
+        for(const el of [art,...await links.all()]){
+          await el.scrollIntoViewIfNeeded()
+          const target = await el.evaluate(el=>{
+            const {left,top,width,height} = el.getBoundingClientRect()
+            const a = document.elementFromPoint(left+width/2,top+height/2)?.closest('a')
+            return [a?.href,a?.target]
+          })
+          assert.deepEqual(target,[await el.getAttribute('href') || base,'_blank'])
+        }
+      }
+      await checkCourse('计算机系统实验室','https://teng78.github.io/ics-lab/',['https://teng78.github.io/ics-lab/#/unit/u-9-5-1'])
+      await checkCourse('图论实验室','https://teng78.github.io/graph-lab/')
       await fit()
       await nav('gallery')
       const roll = p.locator('.film-roll:has(.negatives)').first()

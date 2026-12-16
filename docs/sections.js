@@ -5,13 +5,12 @@ function renderSection(root, route, site, {icon, esc, external, links}) {
   if (route === 'courses') {
     const figure = c => {
       if (!c.illustration) return ''
-      const graph = c.id === 'graph-lab'
-      const alt = graph ? '八个顶点连接群岛，沿上方两个岛屿走三条边就能到达灯塔' : ''
       return `<figure>
-        ${graph ? '<span class="graph-formula" aria-hidden="true">G = (V, E)</span>' : ''}
+        ${c.notation ? `<span class="course-notation" aria-hidden="true">${esc(c.notation)}</span>` : ''}
         <div class="course-figure">
-          <img class="course-art" src="${esc(c.illustration)}" width="1350" height="500" alt="${alt}">
-          ${graph ? `<svg viewBox="0 0 1350 500" aria-hidden="true">
+          <img class="course-art" src="${esc(c.illustration)}" width="1350" height="500" alt="${esc(c.alt)}">
+          ${c.id === 'ics-lab' ? '<span class="terminal-output" aria-hidden="true">hello</span>' : ''}
+          ${c.id === 'graph-lab' ? `<svg viewBox="0 0 1350 500" aria-hidden="true">
             <path pathLength="1" d="M147 273 383 120 765 119 1178 251"/>
           </svg>` : ''}
         </div>
@@ -23,7 +22,7 @@ function renderSection(root, route, site, {icon, esc, external, links}) {
         <h1>课程网站</h1>
         <img src="assets/paper-flight.svg" width="440" height="86" alt="">
       </div>
-      ${site.courses.map(c => `<article class="course-book">
+      ${site.courses.map(c => `<article class="course-book" data-course="${esc(c.id)}">
         ${figure(c)}
         <div class="course-copy">
           <header><h2>${esc(c.title)}</h2>${c.name ? `<span lang="en">${esc(c.name)}</span>` : ''}</header>

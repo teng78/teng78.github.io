@@ -41,10 +41,27 @@ const site = {
   ],
   "courses": [
     {
+      "id":"ics-lab",
+      "title":"计算机系统实验室",
+      "name":"ICS Lab",
+      "illustration":"assets/course-computer.webp",
+      "alt":"海边的老式电脑亮着命令提示符，旁边是处理器和两本书",
+      "notation":"$ ./hello",
+      "question":"按下回车后，hello 是怎么出现的？",
+      "description":"我把《计算机系统：基于 x86+Linux 平台》前九章的非星标内容整理成了 125 个复习单元。沿着 hello 的运行时间线，看看每一步 CPU 在执行谁的指令。",
+      "topics":["考点速览","交互实验","复习卡与错题本","8 套往年卷"],
+      "links":[
+        {"title":"进入 ICS Lab","url":"https://teng78.github.io/ics-lab/"},
+        {"title":"查看 hello 实验","url":"https://teng78.github.io/ics-lab/#/unit/u-9-5-1"}
+      ]
+    },
+    {
       "id":"graph-lab",
       "title":"图论实验室",
       "name":"GraphLab",
       "illustration":"assets/course-graph.webp",
+      "alt":"八个顶点连接群岛，沿上方两个岛屿走三条边就能到达灯塔",
+      "notation":"G = (V, E)",
       "question":"从左岸到灯塔，最少要走几条边？",
       "description":"这是我为《图论与算法》做的复习网站。跟着动画一步步找出最短路径，再对照 Python 代码，看看算法如何选择下一条边。",
       "topics":["定理与证明","算法动画","复习卡与错题本","往年试卷精讲"],
