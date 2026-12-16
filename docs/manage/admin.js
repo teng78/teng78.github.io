@@ -1,5 +1,6 @@
+import {desktopLink, selectionFrom} from './entry.js?v=e5ecd9984e'
 import {loadLibrary, publish, tokenRequest} from './store.js?v=0e636bd3e5'
-import {createDraftPanel} from './import.js?v=bf95a75b24'
+import {createDraftPanel} from './import.js?v=330cb98e6e'
 import {createPinPicker} from './pin.js?v=d8b4095baf'
 
 const $ = s => document.querySelector(s)
@@ -10,14 +11,23 @@ const el = (tag, text) => {
   return node
 }
 const local = location.hostname === '127.0.0.1'
-let ownerKey = local && /^#local=[\w-]{43}$/.test(location.hash) ? location.hash.slice(7) : ''
+const [route, query] = location.hash.slice(1).split('?')
+const session = new URLSearchParams(route)
+let ownerKey = local && /^[\w-]{43}$/.test(session.get('local')) ? session.get('local') : ''
+const {section,city:initialCity} = ownerKey
+  ? selectionFrom(session.get('section'),session.get('city'))
+  : selectionFrom(route,new URLSearchParams(query).get('city'))
+session.delete('local')
 if (ownerKey) history.replaceState(null,'',location.pathname)
 const medium = $('#medium')
-const [section, query] = location.hash.slice(1).split('?')
 medium.value = ['gallery','paintings','personal'].includes(section) ? section : ''
-const cityParam = new URLSearchParams(query).get('city')?.trim()
-const initialCity = section === 'personal' && cityParam && /^[^\u0000-\u001f\u007f]{1,40}$/.test(cityParam) ? cityParam : ''
-let kind = location.hash === '#posts' ? 'posts' : 'gallery'
+let kind = section === 'posts' ? 'posts' : 'gallery'
+const labels = {personal:'个人精选',gallery:'摄影',paintings:'油画',posts:'随笔'}
+$('#section-name').textContent = initialCity ? '上传到' + initialCity : section ? labels[section] + '管理' : '内容管理'
+$('#desktop').href = desktopLink({section,city:initialCity})
+$('#desktop').textContent = initialCity ? '打开本机上传' : kind==='posts' ? '打开本机随笔' : '打开本机相册'
+if (kind==='posts') $('#purpose').textContent='撰写、导入或删除随笔。只有站主可以更改网站。'
+if (initialCity) $('#purpose').textContent='已选好城市。打开后选择照片，确认发布就能点亮地图。'
 let request, snapshot, draft, pending
 let busy = false, visible = []
 const selected = new Set()
@@ -97,20 +107,37 @@ function renderRows() {
     const info = photo ? [item.album,item.type,item.pin?.city,item.taken].filter(Boolean).join(' · ') : item.date
     caption.append(el('b',item.title), el('small',info))
     line.append(caption)
-    return line
+    if (!photo) return line
+    const card = el('div'), del = el('button','删除')
+    card.className = 'photo-row'
+    del.className = 'danger delete-photo'
+    del.type = 'button'
+    del.setAttribute('aria-label','删除「'+item.title+'」')
+    del.onclick = () => ask('delete',[item])
+    card.append(line,del)
+    return card
   }))
-  if (!visible.length) list.append(el('p',q ? '没有匹配的内容。' : photo ? '还没有影像，先添加一张吧。' : '还没有随笔，先写一篇吧。'))
+  if (!visible.length && photo && !q) {
+    const upload = el('button','选择照片，或拖到这里上传')
+    upload.type = 'button'
+    upload.className = 'empty-drop'
+    upload.onclick = () => $('#add').click()
+    list.append(upload)
+  } else if (!visible.length) list.append(el('p',q ? '没有匹配的内容。' : '还没有随笔，先写一篇吧。'))
   selection()
 }
 function renderView(album='') {
   const photo = kind === 'gallery'
+  const current = photo ? medium.value : 'posts'
+  $('.title h1').textContent = labels[current] || '我的相册'
+  $('.brand').href = 'https://teng78.github.io/#' + (current || 'home')
   $('#list-panel').hidden = false
   $('#composer').hidden = true
   $('#find').value = ''
   medium.hidden = $('#album').hidden = $('#move').hidden = !photo
   $('#album').replaceChildren(new Option('全部相册',''),...names().map(n=>new Option(n,n)))
   if (album && names().includes(album)) $('#album').value = album
-  $('#add').textContent = photo ? '添加影像' : '添加随笔'
+  $('#add').textContent = photo ? '上传图片' : '添加随笔'
   for(const b of $$('nav button')) b.setAttribute('aria-pressed', b.dataset.kind === kind)
   renderRows()
 }
@@ -125,13 +152,14 @@ async function load() {
   if (busy) return
   const opening = panel.hidden
   if (!opening) hint('正在读取最新内容…')
-  $('#login-error').textContent = '正在连接 GitHub…'
+  $('#login-error').dataset.loading='true'
+  $('#login-error').textContent = '正在载入最新内容…'
   lock(true)
   try {
     snapshot = ownerKey ? await localApi('load',{}) : await loadLibrary(request)
     signIn.hidden = true
     panel.hidden = $('.online').hidden = false
-    $('#who').textContent = ownerKey ? '本机 · teng78' : 'GitHub 已连接'
+    $('#who').textContent = ownerKey ? '站主管理' : '已登录'
     if (draft) {
       hint('已载入最新版本，草稿已保留。请核对相册或正文后再次确认发布。')
     } else {
@@ -150,7 +178,10 @@ async function load() {
         $('#login-error').append(' ',retry)
       }
     } else hint(msg,true)
-  } finally { lock(false) }
+  } finally {
+    delete $('#login-error').dataset.loading
+    lock(false)
+  }
   if (opening && !panel.hidden && initialCity) openDraft(initialCity)
 }
 $('#auth').onsubmit = e => {
@@ -161,14 +192,18 @@ $('#auth').onsubmit = e => {
   finally {input.value=''}
   load()
 }
-$('#signout').onclick = () => {
+$('#signout').onclick = async () => {
   if (!abandon()) return
+  if (ownerKey) {
+    lock(true)
+    try { await localApi('exit',{}) } catch {}
+    busy=false
+  }
   request=null
   snapshot=null
   ownerKey=''
   previews.clear()
-  location.replace('./')
-  location.reload()
+  location.replace($('.brand').href)
 }
 $('#refresh').onclick = load
 for(const b of $$('nav button')) b.onclick = () => {
@@ -191,7 +226,26 @@ $('#all').onchange = e => {
   }
   selection()
 }
-$('#add').onclick = () => openDraft()
+$('#add').onclick = () => {
+  openDraft()
+  if (kind==='gallery') $('.draft-pick').click()
+}
+const list = $('#list-panel')
+list.ondragover = event => {
+  if (kind!=='gallery' || busy || !event.dataTransfer.types.includes('Files')) return
+  event.preventDefault()
+  list.classList.add('drag-photos')
+}
+list.ondragleave = event => {
+  if (!list.contains(event.relatedTarget)) list.classList.remove('drag-photos')
+}
+list.ondrop = event => {
+  list.classList.remove('drag-photos')
+  event.preventDefault()
+  if (kind!=='gallery' || busy || !event.dataTransfer.files.length) return
+  openDraft()
+  draft.addFiles([...event.dataTransfer.files])
+}
 function openDraft(city = '') {
   hint()
   $('#list-panel').hidden = true
@@ -222,9 +276,9 @@ function ask(action, rows) {
   $('#confirm-title').textContent = marking ? '城市与日期 · ' + rows.length + ' 张'
     : label + ' ' + rows.length + ' ' + unit() + (kind==='gallery' ? '影像' : '随笔')
   $('#warning').textContent = del
-    ? '将从网站和仓库当前版本移除这些内容。原始文件和 Git 历史仍会保留。'
+    ? '这些内容将从网站移除。电脑上的原件不会删除，公开仓库的历史版本仍可能保留副本。'
     : marking ? '所选照片的相册和链接会保留。'
-    : '这些内容将在网站和 GitHub 仓库公开。' + (kind==='gallery' ? '将放入「'+rows[0].album+'」。' : '')
+    : '这些内容将公开发布。' + (kind==='gallery' ? '将放入「'+rows[0].album+'」。' : '')
       + (rows[0]?.pin ? '地图将标记「' + rows[0].pin.city + '」。' : '')
       + (rows[0]?.taken ? '拍摄日期为 ' + rows[0].taken + '。' : '')
   const location = $('#location')
@@ -296,7 +350,7 @@ $('#confirm').onsubmit = async e=>{
     renderView(album)
     const verb = action==='move' ? '移动' : action==='delete' ? '删除' : '新增'
     const update = action==='locate' ? '已更新 '+rows.length+' 张照片的旅行信息' : '已'+verb+' '+rows.length+' '+unit()
-    hint(update+'，GitHub 正在更新网站。')
+    hint(update+'，网站正在同步。')
     $('#notice').scrollIntoView({block:'nearest'})
   } catch(err) {
     hint(err instanceof TypeError ? '连接中断，请重新载入核对结果。' : err.message,true)
@@ -311,4 +365,4 @@ if (window.top !== window.self) {
 } else if(ownerKey) {
   $('#auth').hidden=true
   load()
-}
+} else $('#launch').hidden = false

@@ -7,6 +7,11 @@ import { createServer } from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadLibrary, publish } from './docs/manage/store.js'
+import { parseLaunch } from './docs/manage/entry.js'
+
+const launched = process.argv[2] === '--from-blog'
+const destination = launched ? parseLaunch(process.argv[3]) :
+  {section:process.argv[2] === '--personal' ? 'personal' : ''}
 
 const root = await realpath(fileURLToPath(new URL('./docs/', import.meta.url)))
 const owner = 'teng78'
@@ -22,7 +27,7 @@ const apiErrors = {
   422: 'GitHub 未接受本次修改，请重新载入并核对内容。'
 }
 
-function api(method, endpoint, data) {
+function callApi(method, endpoint, data) {
   return new Promise((resolve, reject) => {
     const args = ['api', '--hostname', 'github.com', '--method', method, endpoint]
     if (data !== undefined) args.push('--input', '-')
@@ -42,6 +47,15 @@ function api(method, endpoint, data) {
     child.stdin?.on('error', () => {})
     child.stdin?.end(data === undefined ? undefined : JSON.stringify(data))
   })
+}
+
+// Retry a dropped connection while reading the library. Never replay a write.
+async function api(method, endpoint, data) {
+  try { return await callApi(method, endpoint, data) }
+  catch (err) {
+    if (method !== 'GET' || err.status !== 502) throw err
+    return callApi(method, endpoint, data)
+  }
 }
 
 const allowed = {
@@ -81,15 +95,23 @@ async function parse(req, limit) {
 }
 
 let busy = false
+let lastUse = Date.now()
 async function ownerAction(req, res) {
   const save = req.url === '/__owner/publish'
-  if (!save && req.url !== '/__owner/load') throw error(404, '没有此操作。')
+  const exit = req.url === '/__owner/exit'
+  if (!save && !exit && req.url !== '/__owner/load') throw error(404, '没有此操作。')
   const supplied = Buffer.from(req.headers['x-owner-key'] || '')
   if (req.headers.origin !== origin || supplied.length !== session.length ||
       !timingSafeEqual(supplied, Buffer.from(session))) {
     throw error(403, '请从本机管理入口重新打开。')
   }
   if (busy) throw error(409, '另一个操作正在进行，请稍后重试。')
+  lastUse = Date.now()
+  if (exit) {
+    json(res, 200, {})
+    server.close()
+    return
+  }
   busy = true
   try {
     const {baseSha, change} = await parse(req, save ? maxBody : 2048)
@@ -153,16 +175,28 @@ const server = createServer(async (req, res) => {
 
 server.listen(0, '127.0.0.1', () => {
   origin = 'http://127.0.0.1:' + server.address().port
-  const link = origin + '/manage/#local=' + session
-  const manual = () => console.log(link)
-  if (process.argv.includes('--no-open')) manual()
+  const params = new URLSearchParams({local:session})
+  if (destination.section) params.set('section',destination.section)
+  if (destination.city) params.set('city',destination.city)
+  const link = origin + '/manage/#' + params
+  if (launched) {
+    setInterval(() => {
+      if (!busy && Date.now() - lastUse > 45 * 60 * 1000) server.close()
+    },60000).unref()
+  }
+  if (!launched && process.argv.includes('--no-open')) console.log(link)
   else {
     const [program, ...args] = process.platform === 'win32'
       ? ['rundll32.exe', 'url.dll,FileProtocolHandler', link]
       : [process.platform === 'darwin' ? 'open' : 'xdg-open', link]
     const browser = spawn(program, args, {windowsHide: true, detached: true, stdio: 'ignore'})
-    browser.once('error', manual)
-    browser.once('exit', code => { if (code) manual() })
+    function failed() {
+      console.error('浏览器打开失败，请检查默认浏览器后重新启动。')
+      server.close()
+      process.exitCode = 1
+    }
+    browser.once('error', failed)
+    browser.once('exit', code => { if (code) failed() })
     browser.unref()
   }
   console.log('本机管理已启动。请勿分享本机地址。按 Ctrl+C 或关闭本窗口即可停止。')

@@ -38,13 +38,13 @@ body.theme-personal:has(.travel-board) .mast {
 .travel-board a:hover,.travel-board button:hover {color:white}
 .atlas-rail {
   position:sticky;top:0;align-self:start;height:var(--screen);padding:2.2em 9% 1.7em;
-  display:flex;flex-direction:column;gap:clamp(25px,7vh,78px);
+  display:flex;flex-direction:column;gap:1.1em;
   background:linear-gradient(145deg,#10213a,#060f1b 78%);border-right:1px solid #a4cbfb1a
 }
 .atlas-name {display:flex;align-items:center;gap:.66em;font:500 clamp(14px,1.03vw,18px)/1.4 Georgia,serif;white-space:nowrap}
 .atlas-name .icon {width:1.95em;height:1.95em;color:#b3d7ff;stroke-width:.9;filter:drop-shadow(0 0 6px #76baff91)}
 .atlas-name small {display:block;margin-top:.36em;letter-spacing:.17em;font:400 12px Harbor,sans-serif;color:var(--muted)}
-.atlas-links {display:grid;gap:.72em}
+.atlas-links {display:grid;gap:.72em;margin-top:clamp(10px,5vh,58px)}
 .atlas-links a {display:flex;align-items:center;gap:1.35em;height:clamp(45px,6vh,60px);padding-inline:1.1em;color:var(--muted);border-radius:10px;letter-spacing:.08em}
 .atlas-links .icon {width:1.28em;height:1.28em}
 .atlas-links a:hover {background:#cce4ff0c}
@@ -55,7 +55,7 @@ body.theme-personal:has(.travel-board) .mast {
 .atlas-links a[aria-current] .icon {color:#add3ff;filter:drop-shadow(0 0 5px #78b0fa)}
 .atlas-signature {margin-top:auto;color:#a1b1c8;font:470 .93em/2 var(--serif);padding:0 .6em}
 .atlas-signature>.icon {color:var(--accent);margin-bottom:1em}
-.atlas-signature a {display:flex;gap:.45em;align-items:center;border-top:1px solid var(--line);margin-top:1.4em;padding-top:1.2em;font:400 var(--small) Harbor,sans-serif}
+.atlas-edit {display:flex;gap:.7em;align-items:center;min-height:44px;padding:.7em .6em;color:var(--muted);border-top:1px solid var(--line);font-size:.94em}
 
 /* Let the landscape fill the space between the map and the year strip. */
 .atlas-stage {
@@ -195,9 +195,10 @@ body.theme-personal:has(.travel-board) .mast {
 }
 @media(max-width:1100px) {
   .travel-board {display:block}
-  .atlas-rail {position:static;height:auto;display:block;padding:.45em 4%;border-bottom:1px solid var(--line)}
+  .atlas-rail {position:static;height:auto;display:flex;flex-direction:row;gap:.4em;padding:.45em 4%;border-bottom:1px solid var(--line)}
   .atlas-name,.atlas-signature {display:none}
-  .atlas-links {display:flex;justify-content:space-around;gap:.25em}
+  .atlas-links {display:flex;flex:3;justify-content:space-around;gap:.25em;margin:0}
+  .atlas-edit {flex:1;justify-content:center;border:0;font-size:1em}
   .atlas-links a {gap:.6em;height:44px}
   .atlas-links a[aria-current] {box-shadow:inset 0 -2px 0 var(--accent);background:linear-gradient(transparent,#588ee62b);border-radius:6px}
   .atlas-stage {min-height:max(650px,calc(var(--screen) - 58px))}
@@ -214,8 +215,8 @@ body.theme-personal:has(.travel-board) .mast {
   .theme-personal:has(.travel-board) .mast {padding:0 4%}
   .travel-board {--small:12px}
   .atlas-rail {padding:.35em 3%}
-  .atlas-links a {gap:.2em;font-size:12px;padding:.35em 0;flex:1;height:54px;flex-direction:column;justify-content:center}
-  .atlas-links .icon {width:18px;height:18px}
+  .atlas-links a,.atlas-edit {gap:.2em;font-size:12px;padding:.35em 0;flex:1;height:54px;flex-direction:column;justify-content:center}
+  .atlas-links .icon,.atlas-edit .icon {width:18px;height:18px}
   .atlas-stage {padding:1.2em 4% 1.75em;gap:1.35em 0;grid-template-columns:1fr min(38%,178px);grid-template-rows:44px auto auto;min-height:0}
   .atlas-heading {max-width:62%}
   .atlas-heading p {font-size:clamp(14px,3.9vw,19px)}

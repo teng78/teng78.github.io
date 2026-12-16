@@ -27,10 +27,18 @@ header{border-bottom:1px solid var(--line);background:white}
 main{margin-block:48px 72px}
 h1{font-size:clamp(1.85rem,4vw,2.5rem);letter-spacing:.015em}
 h2{font-size:1.32rem;margin-bottom:14px}
-#signin{margin:7vh auto;max-width:590px}
+#signin{margin:clamp(36px,10vh,140px) auto;max-width:610px}
+#section-name{font-weight:600}
+#desktop{display:inline-flex;align-items:center;gap:1em;background:var(--deep);color:#fff;padding:.8em 1.5em;margin:1.7em 0 .25em;border-radius:8px;text-decoration:none;font-weight:600}
+#desktop::after{content:"↗"}
+#desktop:hover{background:var(--accent)}
+#signin .local-help{font-size:.9rem}
+#remote{border-top:1px solid var(--line);padding-top:1em;margin-top:2em}
+#remote>summary{font-size:.92rem;width:fit-content;padding:.5em 0}
+#login-error[data-loading]{background:transparent;color:var(--muted);padding:0}
 #signin p,.help{margin-top:14px;line-height:1.85;color:var(--muted)}
 #signin .fail{color:#9d3026}
-#auth{border-top:1px solid var(--line);padding-top:28px;margin-top:28px}
+#auth{margin-top:16px}
 #auth label{font-weight:650}
 .auth-fields{margin-top:12px}
 .auth-fields input,#find,#album{flex:1}
@@ -54,8 +62,14 @@ nav [aria-pressed=true]{color:var(--accent);border-color:currentColor}
 #entries.photos img{display:block;width:100%;aspect-ratio:5/4;object-fit:cover;background:#e5efef}
 #entries.photos input{position:absolute;top:12px;left:12px;background:white;box-shadow:0 0 0 2px white;border-radius:3px}
 #entries.photos span{padding:12px}
+.photo-row{position:relative;min-width:0}
+.photo-row label{height:100%}
+.photo-row .delete-photo{position:absolute;right:7px;top:7px;min-width:48px;min-height:40px;font-size:14px;padding:6px 10px;box-shadow:0 1px 7px #12211e25}
 #entries:not(.photos) label{margin-bottom:10px}
 #entries p{grid-column:1/-1;padding-block:38px;color:var(--muted);text-align:center}
+#entries .empty-drop{grid-column:1/-1;padding:3em 1em;border:1px dashed #83a6a7;border-radius:10px;cursor:pointer;background:#f1f7f6}
+#entries .empty-drop:hover,.drag-photos #entries .empty-drop{background:#dff2ef}
+.drag-photos #entries {outline:2px dashed var(--accent);outline-offset:8px}
 .end,.submit{justify-content:flex-end;margin-top:20px}
 .submit{position:sticky;bottom:0;padding:13px 0;background:#fafcfb;border-top:1px solid var(--line)}
 #notice,.fail{border-radius:8px;margin-top:16px;padding:12px 16px}

@@ -72,6 +72,7 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       await p.waitForSelector('.travel-board .pin-map img')
       assert.deepEqual((await p.locator('.atlas-links a').allTextContents()).map(text=>text.trim()),['地图','时间轴','城市'])
       assert.equal(await p.locator('#gallery .manage-link').getAttribute('href'),'manage/#personal')
+      assert(await p.locator('.atlas-edit[href="manage/#personal"]').isVisible())
       assert.equal(await p.locator('#about video').count(),0)
       await nav('posts')
       const reader = p.locator('#posts .notebook-reader')
@@ -165,7 +166,9 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       assert((await p.locator('#viewer strong').textContent()).includes('流星与雪峰'))
       await p.locator('#viewer .close').click()
       await p.goto(url+'manage/')
-      await p.waitForSelector('input[type=password]')
+      await p.waitForSelector('#desktop')
+      assert(await p.locator('#credential').isHidden())
+      assert(await p.locator('#console').isHidden())
       await p.waitForFunction(()=>typeof document.querySelector('#auth').onsubmit === 'function')
       await fit()
       if(['127.0.0.1','localhost','[::1]'].includes(new URL(url).hostname)){

@@ -8,6 +8,7 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { PassThrough } from 'node:stream'
 import { loadLibrary, publish, tokenRequest } from '../docs/manage/store.js'
+import { desktopLink, parseLaunch, selectionFrom } from '../docs/manage/entry.js'
 
 const tip = 'a'.repeat(40)
 const baseTree = 'b'.repeat(40)
@@ -285,6 +286,19 @@ if (process.argv[2] === '--isolated-server') {
       }
       await assert.rejects(publish(request, tip, change), fail.includes('refs') ? /新版本/ : /mock failure/)
       assert.deepEqual(await loadLibrary(db.request), { sha: tip, library: original })
+    }
+  })
+
+  test('desktop links carry only a category and an optional city, never write instructions', () => {
+    for (const section of ['', 'personal','gallery','paintings','posts']) {
+      const target=selectionFrom(section,'南京')
+      assert.deepEqual(parseLaunch(desktopLink(target)),target)
+      assert.equal(target.city, section==='personal'?'南京':'')
+    }
+    for (const url of ['https://example.org/','teng78-blog://other/personal','teng78-blog://manage/publish',
+      'teng78-blog://manage/gallery?remove=abc','teng78-blog://manage/#local=x',
+      'teng78-blog://manage/personal?city=%0A','teng78-blog://manage/posts?city=abc']) {
+      assert.throws(()=>parseLaunch(url))
     }
   })
 

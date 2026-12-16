@@ -91,7 +91,7 @@ export function createDraftPanel(container, {kind, library, album, initialType =
       select.replaceChildren(new Option('新建相册',''), ...[...names].map(n=>new Option(n,n)))
       if (names.has(album)) select.value = album
       $('.draft-new').hidden = !!select.value
-      newAlbum.placeholder = type.value === '个人精选' ? '例如 旅行、生活日常' : '输入相册名称'
+      newAlbum.placeholder = type.value === '个人精选' ? '默认城市或日常' : '默认分类名'
       location.hidden = type.value !== '个人精选'
       if (!location.hidden && !readTravel) readTravel = createPinPicker(location, library.gallery, [], initialCity)
     }
@@ -230,9 +230,9 @@ export function createDraftPanel(container, {kind, library, album, initialType =
   function getAdditions() {
     if (busy) throw new Error('文件还在处理中，请稍候。')
     if (!rows.length) return []
-    const destination = photo && (select.value || newAlbum.value.trim())
-    if (photo && !destination) fail(newAlbum, '请填写相册名称。')
     const travel = photo && type.value === '个人精选' ? readTravel() : {}
+    const destination = photo && (select.value || newAlbum.value.trim() || travel.pin?.city ||
+      (type.value === '个人精选' ? '日常' : type.value))
     const seen = new Set()
     return rows.map(({item,data},i) => {
       const field = item.querySelector('.draft-title')
@@ -256,6 +256,7 @@ export function createDraftPanel(container, {kind, library, album, initialType =
     })
   }
   return {
+    addFiles,
     getAdditions,
     hasDrafts: () => busy || rows.length > 0,
     destroy() {

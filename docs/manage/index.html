@@ -8,25 +8,31 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; img-src 'self' data: blob: https://raw.githubusercontent.com https://teng78.github.io; connect-src 'self' https://api.github.com; object-src 'none'; form-action 'none'; base-uri 'none'">
 <title>内容管理 · L</title>
 <link rel="icon" href="../assets/mark.svg">
-<link rel="stylesheet" href="admin.css?v=9ffa4a3232">
+<link rel="stylesheet" href="admin.css?v=e80929332a">
 <link rel="stylesheet" href="import.css?v=7e93a0b60b">
 <script defer src="../assets/cities.js?v=e112744543"></script>
-<script type="module" src="admin.js?v=d67af511aa"></script>
+<script type="module" src="admin.js?v=ba5a8c5b07"></script>
 </head>
 <body>
 <header><div class="bar"><a class="brand" href="https://teng78.github.io/" rel="noopener"><img src="../assets/mark.svg" alt="L">返回网站</a>
 <div class="online" hidden><span id="who"></span><button id="signout">退出</button></div></div></header>
 <main>
 <section id="signin">
-<h1>内容管理</h1>
-<p>在自己的电脑上，双击项目里的 <b>Manage.cmd</b>，就能用已登录的 GitHub 账号打开管理页。</p>
+<h1 id="section-name">内容管理</h1>
+<div id="launch" hidden>
+<p id="purpose">上传照片、整理相册或删除图片。只有站主可以更改网站。</p>
+<a id="desktop">打开本机管理</a>
+<p class="local-help">在站主电脑上双击 <b>Manage.cmd</b> 可直接管理。首次使用上方按钮前，请双击 <b>Connect.cmd</b> 关联这台电脑。</p>
+<details id="remote"><summary>在其他设备上登录</summary>
 <form autocomplete="off" id="auth">
-<label for="credential">在其他设备上登录</label>
+<label for="credential">仅限站主</label>
 <div class="auth-fields"><input type="password" id="credential" required autocomplete="off" placeholder="GitHub 细粒度访问令牌" spellcheck="false"><button class="primary">登录</button></div>
 <p>令牌仅在本页内存中使用，直接发往 GitHub，刷新即失效。请勿在公共设备上登录。</p>
 <details><summary>如何设置最小权限</summary>
 <p>在 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub 创建细粒度令牌</a>，仅选择 <b>teng78.github.io</b> 仓库，将 Contents 设为 Read and write，选择较短的有效期。请勿把令牌发送给他人。</p></details>
 </form>
+</details>
+</div>
 <p class="fail" id="login-error" role="alert"></p>
 </section>
 <section id="console" hidden>
@@ -44,7 +50,7 @@
 </div>
 <p id="notice" role="status"></p>
 <p class="fail" id="issue" role="alert"></p>
-<p class="help">保存后自动提交到公开仓库。网站更新需要一点时间，进度可在 <a href="https://github.com/teng78/teng78.github.io/actions" target="_blank" rel="noopener">GitHub Actions</a> 查看。</p>
+<p class="help">确认后自动更新公开网站。照片、城市和日期都对外可见，请先核对隐私信息。</p>
 </section>
 </main>
 <dialog aria-labelledby="confirm-title">

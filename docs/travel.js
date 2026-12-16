@@ -43,7 +43,8 @@ function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
     <div class="atlas-name">${mark('compass')}<span>Map of My Journey<small>我的旅行足迹</small></span></div>
     <div class="atlas-links">${Object.entries(atlasViews).map(([key,label])=>
       `<a href="${href(key)}" ${key === mode ? 'aria-current="page"' : ''}>${mark(key)}${label}</a>`).join('')}</div>
-    <div class="atlas-signature">${mark('star')}山川湖海，<br>都是写给时间的信。<a href="manage/#personal">管理影像 ${icon('out')}</a></div>
+    <div class="atlas-signature">${mark('star')}山川湖海，<br>都是写给时间的信。</div>
+    <a class="atlas-edit" href="manage/#personal" title="上传、删除和整理照片">${mark('camera')}管理照片</a>
   </aside>`
 
   function covers(entries,year) {
