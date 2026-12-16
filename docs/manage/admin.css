@@ -42,7 +42,7 @@ nav button{background:none;font-size:19px;border:0;border-radius:0;padding:9px 3
 nav [aria-pressed=true]{color:var(--accent);border-color:currentColor}
 #add{margin-left:auto}
 .tools{margin:24px 0 18px;flex-wrap:wrap}
-.tools>div{margin-left:auto}
+.tools>div{margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
 #total{color:var(--muted);font-size:.9rem}
 #entries.photos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 16px}
 #entries label{position:relative;display:flex;align-items:center;gap:18px;background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:17px}
@@ -66,6 +66,29 @@ dialog::backdrop{background:#02252bb0}
 #destination{display:block;margin:18px 0}
 #target,#target-type{display:block;width:100%;margin-top:8px}
 #target-type{margin-bottom:12px}
+.pin-editor{margin:16px 0}
+.travel-fields{display:grid;gap:12px 18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.pin-field{display:flex;align-items:flex-end;gap:10px}
+.pin-field label{display:grid;gap:6px;min-width:0;flex:1}
+.pin-city,.pin-taken{width:100%}
+.pin-remove,.date-remove{flex-shrink:0;color:#9d3026}
+.pin-editor p{color:var(--muted);font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.pin-editor p.pin-message{margin-top:7px}
+.pin-details{margin-top:4px}
+.pin-details summary{padding:9px 0;min-height:44px;font-weight:560}
+.pin-editor button.pin-map{
+  position:relative;display:block;padding:0;border:0;width:100%;max-width:560px;
+  background:#0b1a30;cursor:crosshair;margin:3px 0 12px
+}
+.pin-editor button.pin-map:hover:not(:disabled){background:#0b1a30}
+#location .pin-map{max-width:min(100%,34dvh);margin-inline:auto}
+.pin-map img{display:block;width:100%;height:auto;aspect-ratio:6/5}
+.pin-map span{
+  position:absolute;transform:translate(-50%,-50%);pointer-events:none;
+  width:15px;height:15px;background:#ffb443;border:2px solid white;border-radius:50%;
+  box-shadow:0 2px 4px #031321a8
+}
+.draft-panel .pin-details{scroll-margin-bottom:80px}
 #checklist{max-height:32vh;overflow:auto;padding-left:1.25em;margin-top:15px;overflow-wrap:anywhere;color:var(--muted)}
 @media(max-width:830px){#entries.photos{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){

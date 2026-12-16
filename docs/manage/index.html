@@ -8,9 +8,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; img-src 'self' data: blob: https://raw.githubusercontent.com https://teng78.github.io; connect-src 'self' https://api.github.com; object-src 'none'; form-action 'none'; base-uri 'none'">
 <title>内容管理 · L</title>
 <link rel="icon" href="../assets/mark.svg">
-<link rel="stylesheet" href="admin.css">
-<link rel="stylesheet" href="import.css">
-<script type="module" src="admin.js"></script>
+<link rel="stylesheet" href="admin.css?v=9ffa4a3232">
+<link rel="stylesheet" href="import.css?v=7e93a0b60b">
+<script defer src="../assets/cities.js?v=e112744543"></script>
+<script type="module" src="admin.js?v=d67af511aa"></script>
 </head>
 <body>
 <header><div class="bar"><a class="brand" href="https://teng78.github.io/" rel="noopener"><img src="../assets/mark.svg" alt="L">返回网站</a>
@@ -34,7 +35,7 @@
 <div id="list-panel">
 <div class="toolbar"><select id="medium" aria-label="影像类型"><option value="">全部影像</option><option value="gallery">摄影</option><option value="paintings">油画</option><option value="personal">个人精选</option></select><select aria-label="按相册查看" id="album"></select><input id="find" type="search" placeholder="搜索标题" aria-label="搜索标题"><button id="add" class="primary">添加影像</button></div>
 <div class="tools"><label><input id="all" type="checkbox">全选当前结果</label><span id="total"></span>
-<div><button id="move" disabled>移至相册</button><button id="remove" class="danger" disabled>删除</button></div>
+<div><button id="locate" hidden disabled>城市与日期</button><button id="move" disabled>移至相册</button><button id="remove" class="danger" disabled>删除</button></div>
 </div>
 <div id="entries"></div>
 </div>
@@ -48,6 +49,7 @@
 </main>
 <dialog aria-labelledby="confirm-title">
 <form id="confirm"><h2 id="confirm-title"></h2><p id="warning"></p>
+<div id="location" hidden></div>
 <div id="destination" hidden><label>目标分类<select id="target-type"><option value="">保持原分类</option><option>个人精选</option><option>摄影</option><option>AI 油画</option><option>油画</option></select></label><label>选择或输入新相册名称<input id="target" list="options" maxlength="60"><datalist id="options"></datalist></label></div>
 <ul id="checklist"></ul>
 <div class="end"><button id="keep" type="button">取消</button><button class="primary" type="submit" id="commit">确认发布</button></div></form>

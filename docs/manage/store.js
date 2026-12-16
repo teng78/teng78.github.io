@@ -20,6 +20,22 @@ function objectWith(obj, names) {
     Object.keys(obj).every(key => names.includes(key)), '数据格式不正确，请重新选择内容。')
 }
 
+function validatePin(pin, type) {
+  check(type === '个人精选', '只能给个人精选标记城市。')
+  objectWith(pin, ['city','x','y'])
+  check(line(pin.city, '城市名称', 40, true) === pin.city, '城市名称首尾不能有空格。')
+  for (const coordinate of [pin.x, pin.y]) {
+    check(Number.isFinite(coordinate) && coordinate >= 0 && coordinate <= 100 &&
+      Number(coordinate.toFixed(2)) === coordinate, '地图位置无效，请重新标记。')
+  }
+}
+
+function validateTaken(date, type) {
+  check(type === '个人精选', '只能给个人精选设置拍摄日期。')
+  check(typeof date === 'string' && /^(?!0000)\d{4}-\d{2}-\d{2}$/.test(date) &&
+    Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0,10) === date, '拍摄日期无效。')
+}
+
 function shaOf(obj) {
   check(typeof obj?.sha === 'string' && shaPattern.test(obj.sha), 'GitHub 未返回有效版本号，请重新载入内容。')
   return obj.sha
@@ -82,6 +98,8 @@ function validateLibrary(library) {
       if (kind === 'gallery') {
         check(typeof item.src === 'string' && safePhoto.test(item.src) && typeof item.type === 'string', invalid)
         if (item.thumb != null) check(typeof item.thumb === 'string' && safePhoto.test(item.thumb), invalid)
+        if (item.pin !== undefined) validatePin(item.pin, item.type)
+        if (item.taken !== undefined) validateTaken(item.taken, item.type)
       } else {
         check(typeof item.file === 'string' && safePost.test(item.file), invalid)
       }
@@ -172,17 +190,46 @@ function selection(items, ids) {
 
 const imageTypes = ['摄影','AI 油画','油画','个人精选']
 function moveItems(library, move) {
-  objectWith(move, ['ids', 'album', 'type'])
+  const marking = move?.pin !== undefined || move?.taken !== undefined
+  objectWith(move, marking ? ['ids', 'pin', 'taken'] : ['ids', 'album', 'type'])
   if (move.type !== undefined) check(imageTypes.includes(move.type), '请选择有效的影像类型。')
   const selected = selection(library.gallery, move.ids)
   check(selected.size > 0, '请选择要移动的影像。')
+  // Omitted fields are preserved. Only an explicit null removes a pin or date.
+  if (marking) {
+    const {pin, taken} = move
+    if (pin != null) validatePin(pin, '个人精选')
+    if (taken != null) validateTaken(taken, '个人精选')
+    let changed = false
+    const gallery = library.gallery.map(item => {
+      if (!selected.has(item.id)) return item
+      check(item.type === '个人精选', '只能给个人精选设置城市与日期。')
+      const samePin = pin === undefined || (item.pin?.city === pin?.city && item.pin?.x === pin?.x && item.pin?.y === pin?.y)
+      const sameDate = taken === undefined || item.taken === (taken ?? undefined)
+      if (samePin && sameDate) return item
+      changed = true
+      const updated = {...item}
+      if (pin === null) delete updated.pin
+      else if (pin) updated.pin = pin
+      if (taken === null) delete updated.taken
+      else if (taken) updated.taken = taken
+      return updated
+    })
+    check(changed, '所选照片的城市与日期没有变化。')
+    return {files: [], next: {...library, gallery}, message:'更新个人精选的城市与日期'}
+  }
   const album = line(move.album, '相册名称', 60, true)
   let count = 0
   const gallery = library.gallery.map(item => {
     const type = move.type ?? item.type
     if (!selected.has(item.id) || (item.album === album && item.type === type)) return item
     count++
-    return { ...item, type, album }
+    const updated = { ...item, type, album }
+    if (type !== '个人精选') {
+      delete updated.pin
+      delete updated.taken
+    }
+    return updated
   })
   check(count, '选中的影像已在这个相册中。')
   if (move.type === '个人精选') gallery.sort((a,b) => Number(selected.has(b.id)) - Number(selected.has(a.id)))
@@ -209,7 +256,7 @@ async function prepare(library, change) {
   const files = []
   let total = 0
   for (const entry of add) {
-    objectWith(entry, photo ? ['title','type','album','alt','credit','image','thumb'] : ['title','date','intro','body'])
+    objectWith(entry, photo ? ['title','type','album','alt','credit','image','thumb','pin','taken'] : ['title','date','intro','body'])
     const title = line(entry.title, '标题', 120, true)
     let bytes, body
     if (photo) {
@@ -230,11 +277,14 @@ async function prepare(library, change) {
       const type = line(entry.type, '影像分类', 20, true)
       const album = line(entry.album, '相册名称', 60, true)
       check(imageTypes.includes(type), '请选择有效的影像类型。')
+      if (entry.pin !== undefined) validatePin(entry.pin, type)
+      if (entry.taken !== undefined) validateTaken(entry.taken, type)
       const src = 'media/' + id + '.webp'
       const thumb = 'media/' + id + '-sm.webp'
       additions.push({
         id, title, type, album, src, thumb, alt: line(entry.alt, '图片说明', 500) || title,
-        credit: line(entry.credit, '署名', 80) || 'L', digest: hash
+        credit: line(entry.credit, '署名', 80) || 'L', digest: hash,
+        ...(entry.pin ? {pin:entry.pin} : {}), ...(entry.taken ? {taken:entry.taken} : {})
       })
       files.push({ path: src, data: entry.image }, { path: thumb, data: entry.thumb })
     } else {

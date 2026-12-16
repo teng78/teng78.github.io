@@ -168,6 +168,82 @@ if (process.argv[2] === '--isolated-server') {
     await assert.rejects(publish(repository().request,tip,{kind:'gallery',move:{ids:['a'],type:'无效',album:'旅行'}}))
   })
 
+  test('travel pins can be added, shared, changed and removed independently of albums', async () => {
+    const pin = {city:'南京', x:75.56, y:49.3}
+    const photos = [{...art, type:'个人精选', album:'旅行', pin}, {...art, image:white, type:'个人精选', album:'生活'}]
+    const {library} = await publish(repository().request, tip, {kind:'gallery', add:photos})
+    assert.deepEqual(library.gallery[0].pin, pin)
+    assert.equal('pin' in library.gallery[1], false)
+    const ids = library.gallery.slice(0,2).map(g=>g.id)
+    const update = async (snapshot, move) => {
+      const db = repository(snapshot)
+      const result = await publish(db.request,tip,{kind:'gallery', move})
+      assert.deepEqual(db.tree.map(row=>row.path), ['docs/library.json'])
+      assert.deepEqual(await loadLibrary(db.request), result)
+      return result.library
+    }
+    const next = {city:'武汉',x:0,y:100}
+    const placed = await update(library,{ids, pin:next})
+    assert.deepEqual(placed.gallery,library.gallery.map((g,i)=>i<2 ? {...g,pin:next} : g))
+    const unchanged = repository(placed)
+    await assert.rejects(publish(unchanged.request,tip,{kind:'gallery',move:{ids,pin:next}}), /没有变化/)
+    assert.deepEqual(unchanged.writes,[])
+    const renamed = await update(placed,{ids,album:'旅途'})
+    assert(renamed.gallery.slice(0,2).every(g=>g.album==='旅途' && g.pin.city==='武汉'))
+    const cleared = await update(renamed,{ids:[ids[0]], pin:null})
+    assert.equal('pin' in cleared.gallery[0],false)
+    assert.deepEqual(cleared.gallery[1].pin,next)
+    const moved = await update(cleared,{ids,album:'街景',type:'摄影'})
+    assert(moved.gallery.slice(0,2).every(g=>g.type==='摄影' && !('pin' in g)))
+  })
+
+  test('invalid travel pins and mixed edits are rejected before any writes', async () => {
+    const pin = {city:'杭州',x:70.15,y:49}
+    const photo = {...art,type:'个人精选',pin}
+    const invalid = [{...pin,x:-1},{...pin,y:101},{...pin,x:70.126},{...pin,x:'70'}, {...pin,y:NaN},
+      {...pin,city:''},{...pin,city:'杭州\n西湖'}, {...pin,city:'x'.repeat(41)}, {...pin,lat:20}, {x:12,y:10}, null]
+    for (const input of [
+      ...invalid.map(pin=>({add:[{...photo,pin}]})),
+      {add:[{...art,pin}]}, {move:{ids:['a'],pin}}, {move:{ids:['b'],pin:null}},
+      {move:{ids:['a'],album:'混合修改',pin}}, {move:{ids:['a'],pin:{...pin,x:102}}}
+    ]) {
+      const db = repository()
+      await assert.rejects(publish(db.request,tip,{kind:'gallery',...input}))
+      assert.deepEqual(db.writes,[])
+    }
+    const db = repository({...original,gallery:[{...original.gallery[0],type:'个人精选',pin:{...pin,y:-1}}]})
+    await assert.rejects(loadLibrary(db.request), /地图位置/)
+  })
+
+  test('travel dates are optional, independent of city and validated as real calendar days', async () => {
+    const pin = {city:'杭州',x:70.15,y:49}
+    const photo = {...art,type:'个人精选',taken:'2024-02-29',pin}
+    const db = repository()
+    const {library} = await publish(db.request,tip,{kind:'gallery',add:[photo,{...art,type:'个人精选',image:white}]})
+    const ids = library.gallery.slice(0,2).map(row=>row.id)
+    assert.equal(library.gallery[0].taken,'2024-02-29')
+    assert.equal('taken' in library.gallery[1],false)
+    const update = async move=>(await publish(db.request,nextTip,{kind:'gallery',move})).library.gallery
+    const dated = await update({ids,taken:'2025-11-13'})
+    assert.deepEqual(dated.slice(0,2),library.gallery.slice(0,2).map(row=>({...row,taken:'2025-11-13'})))
+    const marked = await update({ids,pin})
+    assert(marked.slice(0,2).every(row=>row.taken==='2025-11-13' && row.pin.city==='杭州'))
+    const cleared = await update({ids:[ids[0]],taken:null})
+    assert.equal('taken' in cleared[0],false)
+    assert.deepEqual(cleared[0].pin,pin)
+    const moved = await update({ids,type:'摄影',album:'静物'})
+    assert(moved.slice(0,2).every(row=>!('pin' in row) && !('taken' in row)))
+    for (const taken of ['2025-02-29','2024-04-31','2025-1-01','0000-01-01','2025-06-01 ','',2024,false]) {
+      const bad = repository(library), upload = repository()
+      await assert.rejects(publish(upload.request,tip,{kind:'gallery',add:[{...photo,taken}]}),/日期/)
+      await assert.rejects(publish(bad.request,tip,{kind:'gallery',move:{ids,taken}}),/日期/)
+      assert.deepEqual(upload.writes,[])
+      assert.deepEqual(bad.writes,[])
+    }
+    await assert.rejects(publish(repository().request,tip,{kind:'gallery',add:[{...art,taken:'2025-01-10'}]}))
+    await assert.rejects(loadLibrary(repository({...library, gallery:[{...library.gallery[0],taken:'2026-02-29'}]}).request),/日期/)
+  })
+
   test('deleting an item keeps shared photos and thumbnails', async () => {
     const db = repository({ ...original, gallery: [original.gallery[0], { ...original.gallery[0], id: 'copy' }] })
     await publish(db.request, tip, { kind: 'gallery', remove: ['copy'] })

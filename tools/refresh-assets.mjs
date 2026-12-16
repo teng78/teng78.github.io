@@ -1,0 +1,19 @@
+// Refresh static URLs before publishing. The site itself needs no build or runtime.
+import {createHash} from 'node:crypto'
+import {readFileSync, writeFileSync} from 'node:fs'
+
+const docs = new URL('../docs/', import.meta.url)
+const version = file => createHash('sha256').update(readFileSync(file)).digest('hex').slice(0,10)
+function refresh(name, pattern) {
+  const file = new URL(name, docs)
+  const before = readFileSync(file,'utf8')
+  const after = before.replace(pattern, (_,prefix,path) => prefix+path+'?v='+version(new URL(path,file)))
+  if (before !== after) writeFileSync(file,after)
+}
+// Update dependencies before fingerprinting their importers.
+for (const name of ['manage/import.js','manage/admin.js']) {
+  refresh(name, /(from ')(\.\/[\w-]+\.js)(?:\?v=[a-f\d]+)?(?=')/g)
+}
+for (const name of ['index.html','manage/index.html']) {
+  refresh(name, /((?:src|href)=")([\w./-]+\.(?:js|css))(?:\?v=[a-f\d]+)?(?=")/g)
+}

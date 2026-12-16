@@ -1,5 +1,6 @@
-import {loadLibrary, publish, tokenRequest} from './store.js'
-import {createDraftPanel} from './import.js'
+import {loadLibrary, publish, tokenRequest} from './store.js?v=0e636bd3e5'
+import {createDraftPanel} from './import.js?v=bf95a75b24'
+import {createPinPicker} from './pin.js?v=d8b4095baf'
 
 const $ = s => document.querySelector(s)
 const $$ = s => [...document.querySelectorAll(s)]
@@ -12,7 +13,10 @@ const local = location.hostname === '127.0.0.1'
 let ownerKey = local && /^#local=[\w-]{43}$/.test(location.hash) ? location.hash.slice(7) : ''
 if (ownerKey) history.replaceState(null,'',location.pathname)
 const medium = $('#medium')
-medium.value = ['#gallery','#paintings','#personal'].includes(location.hash) ? location.hash.slice(1) : ''
+const [section, query] = location.hash.slice(1).split('?')
+medium.value = ['gallery','paintings','personal'].includes(section) ? section : ''
+const cityParam = new URLSearchParams(query).get('city')?.trim()
+const initialCity = section === 'personal' && cityParam && /^[^\u0000-\u001f\u007f]{1,40}$/.test(cityParam) ? cityParam : ''
 let kind = location.hash === '#posts' ? 'posts' : 'gallery'
 let request, snapshot, draft, pending
 let busy = false, visible = []
@@ -54,6 +58,8 @@ function selection() {
   $('#total').textContent = n ? '已选 ' + n + ' ' + unit() : '共 ' + visible.length + ' ' + unit()
   $('#remove').textContent = n ? '删除所选 (' + n + ')' : '删除'
   $('#remove').disabled = $('#move').disabled = !n
+  $('#locate').hidden = kind !== 'gallery' || (n ? !targets().every(row=>row.type==='个人精选') : medium.value !== 'personal')
+  $('#locate').disabled = !n
   $('#all').checked = n > 0 && n === visible.length
   $('#all').indeterminate = n > 0 && n !== visible.length
   $('#all').disabled = !visible.length
@@ -88,7 +94,8 @@ function renderRows() {
       line.append(img)
     }
     const caption = el('span')
-    caption.append(el('b',item.title), el('small', photo ? item.album + ' · ' + item.type : item.date))
+    const info = photo ? [item.album,item.type,item.pin?.city,item.taken].filter(Boolean).join(' · ') : item.date
+    caption.append(el('b',item.title), el('small',info))
     line.append(caption)
     return line
   }))
@@ -144,6 +151,7 @@ async function load() {
       }
     } else hint(msg,true)
   } finally { lock(false) }
+  if (opening && !panel.hidden && initialCity) openDraft(initialCity)
 }
 $('#auth').onsubmit = e => {
   e.preventDefault()
@@ -183,7 +191,8 @@ $('#all').onchange = e => {
   }
   selection()
 }
-$('#add').onclick = () => {
+$('#add').onclick = () => openDraft()
+function openDraft(city = '') {
   hint()
   $('#list-panel').hidden = true
   $('#composer').hidden = false
@@ -193,7 +202,7 @@ $('#add').onclick = () => {
   const album = $('#album').value
   const type = snapshot.library.gallery.find(g=>inScope(g) && g.album===album)?.type ||
     ({paintings:'AI 油画', personal:'个人精选'}[medium.value] || '摄影')
-  draft = createDraftPanel($('#draft'),{kind, library:snapshot.library, album, initialType:type,
+  draft = createDraftPanel($('#draft'),{kind, library:snapshot.library, album, initialType:type, initialCity:city,
     onChange(n,processing) {
       $('#save').disabled = !n || processing
       $('#save').textContent = n ? '发布 ' + n + ' ' + unit() : '确认发布'
@@ -208,34 +217,48 @@ $('#cancel').onclick = () => {
   $('#add').focus()
 }
 function ask(action, rows) {
-  const move = action === 'move', del = action === 'delete'
-  const label = move ? '移动' : del ? '删除' : '发布'
-  $('#confirm-title').textContent = label + ' ' + rows.length + ' ' + unit() + (kind==='gallery' ? '影像' : '随笔')
+  const move = action === 'move', del = action === 'delete', marking = action === 'locate'
+  const label = marking ? '更改' : move ? '移动' : del ? '删除' : '发布'
+  $('#confirm-title').textContent = marking ? '城市与日期 · ' + rows.length + ' 张'
+    : label + ' ' + rows.length + ' ' + unit() + (kind==='gallery' ? '影像' : '随笔')
   $('#warning').textContent = del
     ? '将从网站和仓库当前版本移除这些内容。原始文件和 Git 历史仍会保留。'
-    : move ? '移动后，原来的作品链接仍然有效。移空的相册将自动隐藏。'
+    : marking ? '所选照片的相册和链接会保留。'
     : '这些内容将在网站和 GitHub 仓库公开。' + (kind==='gallery' ? '将放入「'+rows[0].album+'」。' : '')
+      + (rows[0]?.pin ? '地图将标记「' + rows[0].pin.city + '」。' : '')
+      + (rows[0]?.taken ? '拍摄日期为 ' + rows[0].taken + '。' : '')
+  const location = $('#location')
+  location.replaceChildren()
+  location.hidden = !marking
+  const readTravel = marking ? createPinPicker(location, snapshot.library.gallery, rows) : null
   $('#destination').hidden = !move
   $('#target').value = ''
   $('#target').required = move
   const type = $('#target-type')
   type.value = ''
   type.onchange = () => {
+    if (move) $('#warning').textContent = '移动后，原来的作品链接仍然有效。移空的相册将自动隐藏。'
+      + (type.value && type.value !== '个人精选' && rows.some(row=>row.pin || row.taken) ? '移出个人精选会清除城市与拍摄日期。' : '')
     const albums = !type.value ? names() : [...new Set(snapshot.library.gallery.filter(g=>g.type===type.value).map(g=>g.album))]
     $('#options').replaceChildren(...albums.map(n => new Option(n,n)))
   }
   type.onchange()
-  $('#checklist').replaceChildren(...rows.map(row=>el('li',row.title)))
+  $('#checklist').replaceChildren(...rows.map(row=>{
+    const prior = marking ? [row.pin?.city,row.taken].filter(Boolean).join(' · ') : ''
+    return el('li',row.title + (prior ? ' · 原为' + prior : ''))
+  }))
   $('#commit').className = del ? 'danger' : 'primary'
   $('#commit').textContent = '确认'+label
-  pending = {action,rows}
+  pending = {action,rows,readTravel}
   dialog.showModal()
   if (del) $('#keep').focus()
   else if (move) $('#target').focus()
+  else if (marking) $('#location .pin-city').focus()
 }
 const targets = () => visible.filter(row=>selected.has(row.id))
 $('#remove').onclick=()=>ask('delete',targets())
 $('#move').onclick=()=>ask('move',targets())
+$('#locate').onclick=()=>ask('locate',targets())
 $('#save').onclick=()=>{
   try {ask('add', draft.getAdditions())} catch(err){hint(err.message,true)}
 }
@@ -246,7 +269,9 @@ $('#confirm').onsubmit = async e=>{
   const {action,rows} = pending
   const change = {kind,add:[],remove:[]}
   let album = $('#album').value
-  if (action==='move') {
+  if (action==='locate') {
+    try { change.move = {ids:rows.map(r=>r.id),...pending.readTravel()} } catch { return }
+  } else if (action==='move') {
     album = $('#target').value.trim()
     if (!album) { $('#target').focus(); return }
     change.move = {ids:rows.map(r=>r.id),album}
@@ -270,7 +295,8 @@ $('#confirm').onsubmit = async e=>{
     abandon(true)
     renderView(album)
     const verb = action==='move' ? '移动' : action==='delete' ? '删除' : '新增'
-    hint('已'+verb+' '+rows.length+' '+unit()+'，GitHub 正在更新网站。')
+    const update = action==='locate' ? '已更新 '+rows.length+' 张照片的旅行信息' : '已'+verb+' '+rows.length+' '+unit()
+    hint(update+'，GitHub 正在更新网站。')
     $('#notice').scrollIntoView({block:'nearest'})
   } catch(err) {
     hint(err instanceof TypeError ? '连接中断，请重新载入核对结果。' : err.message,true)

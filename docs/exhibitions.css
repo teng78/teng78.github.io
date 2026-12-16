@@ -1,49 +1,9 @@
 /* Photography, paintings and personal albums share the same viewer. */
-body.theme-personal{
-  --ink:#134642;--muted:#48655e;--accent:#ad3e27;--deep:#145a52;--line:#a1c7bc;
-  color:var(--ink);background-color:#e1efe7;
-  background-image:radial-gradient(#2d6f631d .8px,transparent 1px);
-  background-size:14px 14px;
-}
-.theme-personal #gallery.media-page{width:min(85vw,1140px);margin:clamp(25px,4vw,75px) auto 20px;padding:0}
-.theme-personal #gallery .heading h2{font:500 clamp(36px,5vw,68px)/1.3 Reading,serif}
-.theme-personal #gallery .albums{margin-top:clamp(24px,3vw,50px)}
-.postcard{
-  display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;
-  padding:clamp(28px,4vw,62px) 6%;background:#fffdf3;position:relative;
-  box-shadow:0 12px 30px #0d483b17,0 1px 3px #0a2c2615;
-}
-.postcard:before,.postcard:after{
-  content:"";position:absolute;inset:0 0 auto;height:7px;
-  background:repeating-linear-gradient(-45deg,#cf593b 0 14px,transparent 14px 29px,#247769 29px 43px,transparent 43px 58px)
-}
-.postcard:after{top:auto;bottom:0}
-.postcard img{width:100%;transform:rotate(-5deg);filter:drop-shadow(2px 4px 5px #16332d22)}
-.postcard>div{border-left:1px solid #b8cdc3;padding:8% 0 8% 12%}
-.postcard h3{font:500 clamp(24px,2.8vw,42px)/1.5 Reading,serif}
-.postcard p{line-height:1.9;margin-top:1.15em;max-width:19em}
-.theme-personal .postcard .album-empty{min-height:0;padding:0;text-align:left;color:var(--accent)}
-.theme-personal .album-folder .album-cover{--paper:#f9f4dd;box-shadow:0 5px 14px #12392b15}
-.theme-personal .album-folder:nth-child(even) .album-cover{--paper:#ffdccc}
-.theme-personal .print{border:8px solid #fffdf6;box-shadow:0 7px 18px #12413216}
-@media(max-width:700px){
-  .postcard{grid-template-columns:1fr;gap:1em;padding:10% 8%}
-  .postcard img{width:min(95%,330px);margin:auto}
-  .postcard>div{border:0;padding:4% 0}
-  .postcard p{margin-top:.6em}
-}
 body.theme-gallery {
   --ink:#fff2d4; --accent:#ffc866; --deep:#ffda93; --muted:#cfbda1; --line:#694d31;
-  color:var(--ink); background:#1d1712;
+  color:var(--ink); background:#1b1917 url(assets/paper-grain.svg);
 }
-body.theme-paintings {
-  --ink:#151324; --accent:#5110b1; --deep:#151324; --muted:#37304a; --line:#151324;
-  --acid:#e1ff36; --violet:#5219dd; --pink:#ff4aad;
-  color:var(--ink); background:var(--acid);
-}
-body:is(.theme-gallery,.theme-paintings) #gallery.media-page {
-  width:min(87vw,1460px); margin:0 auto; padding:clamp(25px,3vw,54px) 0 2rem;
-}
+#gallery.media-page {scroll-margin-top:100dvh}
 #gallery.media-page .heading{position:relative;isolation:isolate;margin:0;gap:1em;flex-wrap:nowrap}
 #gallery.media-page .heading h2{letter-spacing:0;line-height:1.04}
 #gallery.media-page .heading h2::before,#gallery.media-page .heading h2::after{display:none}
@@ -70,157 +30,232 @@ body:is(.theme-gallery,.theme-paintings) #gallery.media-page {
 #gallery.media-page:has(.album-grid) .heading{margin-bottom:clamp(20px,2.5vw,48px)}
 #gallery.media-page:has(.album-grid) .heading h2{font-size:clamp(40px,5.5vw,86px)}
 
-/* 摄影。胶片两侧的方孔和编号直接沿照片排布。 */
-.theme-gallery .media-page{
-  --film:#0c0a08; --rim:#faa947; --amber:#ffc663;
-  --slots:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Crect x='5' y='1' width='14' height='18' rx='3'/%3E%3C/svg%3E");
+/* 摄影。保留画幅，只有选片用的底片条裁切缩略图。 */
+.theme-gallery .media-page {
+  --film:#0c0a08;--rim:#faa947;
+  --slots:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12'%3E%3Crect x='5' y='1' width='8' height='10' rx='1.4' fill='%23926735'/%3E%3C/svg%3E");
 }
-.theme-gallery .media-page :focus-visible{outline-color:var(--amber)}
-.theme-gallery .media-page .heading h2{
-  font:700 clamp(76px,8.1vw,138px)/1.08 Reading,"STSong","SimSun",serif;
-  color:#ffe49f
+.theme-gallery ::selection{background:var(--accent);color:#1d1712}
+.theme-gallery :focus-visible{outline-color:var(--accent)}
+.theme-gallery .git:hover{color:var(--accent)}
+body.theme-gallery #gallery.media-page{
+  width:min(85.6vw,1390px);padding:clamp(14px,1.5vw,27px) 0 0;
 }
-.theme-gallery .media-page .heading::after{
-  content:"";flex:1;align-self:center;height:14px;border-bottom:1px solid var(--line);
-  background:repeating-linear-gradient(to right,#926735 0 1px,transparent 1px 53px) left bottom/100% 100% no-repeat,
-    repeating-linear-gradient(to right,#755330 0 1px,transparent 1px 10.6px) left bottom/100% 40% no-repeat
+.theme-gallery #gallery.media-page .heading {gap:clamp(18px,3vw,56px);margin-bottom:clamp(28px,2.6vw,48px)}
+.theme-gallery #gallery.media-page .heading h2 {
+  display:flex;align-items:center;gap:.34em;font:470 clamp(58px,5.1vw,86px)/1.1 Reading,"Songti SC",serif;
 }
-.theme-gallery .media-page .manage-link{order:2}
-.theme-gallery .media-page .album-index{display:flex;flex-direction:column;gap:4em;margin-top:clamp(26px,3vw,48px);counter-reset:roll}
-.theme-gallery .media-page .album-folder{counter-increment:roll;outline-offset:10px}
-.theme-gallery .media-page .album-label{order:-1;color:#ffe4af;padding-inline-end:1em}
-.theme-gallery .media-page .album-label strong{
-  align-self:end;max-width:78%;padding:.33em 2em .33em 1em;font-weight:660;
-  background:var(--amber);color:#28170d;font-size:clamp(17px,1.42vw,24px);
-  border-radius:5px 1.15em 0 0;line-height:1.4
+.theme-gallery #gallery.media-page .heading h2::after {
+  display:block;position:static;background:url(assets/photography.svg) no-repeat center/contain;
+  width:3em;height:1.14em;margin-top:.18em;
 }
-.theme-gallery .album-label strong::before{
-  content:counter(roll,decimal-leading-zero);margin-right:.7em;padding-right:.7em;
-  font:700 .88em/1.4 Consolas,monospace;border-right:1px solid currentColor
+.theme-gallery .heading::after {
+  content:"";flex:1;height:14px;opacity:.8;
+  background:linear-gradient(var(--rim),var(--rim)) no-repeat center bottom/3px 100%,
+    repeating-linear-gradient(to right,#926735 0 1px,transparent 1px 60px) center bottom/60px 85% repeat-x,
+    repeating-linear-gradient(to right,#926735 0 1px,transparent 1px 12px) center bottom/12px 42% repeat-x;
 }
-.theme-gallery .media-page .album-label>span{color:var(--amber);font-variant-numeric:tabular-nums}
-.theme-gallery .media-page .album-cover{
-  --edge:clamp(35px,3.8vw,62px);
-  display:flex;container-type:inline-size;gap:clamp(10px,1.45vw,24px);padding:var(--edge) clamp(14px,2vw,34px);
-  background:var(--film);border:1px solid #543a1e;
-  aspect-ratio:2.94;box-shadow:0 14px 28px #0a070542;min-height:0;contain:size
+.theme-gallery #gallery.media-page .manage-link{order:2;color:var(--muted);font-size:clamp(14px,1vw,17px)}
+.theme-gallery .film-roll {
+  display:grid;grid-template-columns:30% minmax(0,1fr);align-items:center;gap:6%;
 }
-.theme-gallery .media-page .album-cover::before{
-  content:"01 02 03";
-  position:absolute;z-index:4;left:2.1%;top:auto;bottom:calc(var(--edge) * .53);
-  right:2.1%;width:auto;height:auto;background:none;color:var(--rim);
-  font:700 clamp(11px,1vw,17px)/1 Consolas,monospace;word-spacing:calc(33.9cqw - 1.65em);
-  white-space:nowrap;pointer-events:none
+.film-roll+.film-roll {margin-top:3em;border-top:1px solid var(--line);padding-top:3.5em}
+.film-controls{min-width:0}
+.film-roll:first-child .film-controls::before,.theme-gallery .heading h2::before,
+.theme-gallery .album-empty::before {
+  content:"";display:block;aspect-ratio:9/4;width:85%;max-width:340px;margin:0 auto clamp(30px,3.1vw,56px);
+  background:url(assets/film-camera.webp) no-repeat center/contain;
+  filter:invert(1) sepia(1) saturate(1.7) brightness(.78);mix-blend-mode:screen;
 }
-.theme-gallery .media-page .album-cover:has(img:only-child)::before{content:"01"}
-.theme-gallery .media-page .album-cover:has(img:nth-child(2):last-child)::before{content:"01 02";word-spacing:calc(50.9cqw - 1.65em)}
-.theme-gallery .media-page .album-cover::after{
-  content:"";position:absolute;z-index:2;inset:calc(var(--edge) * .14) 1.1%;
-  background:#ce9755;pointer-events:none;
-  mask:var(--slots) left top/auto calc(var(--edge)*.32) round no-repeat,
-       var(--slots) left bottom/auto calc(var(--edge)*.32) round no-repeat
+.theme-gallery .album-empty{text-align:center}
+.theme-gallery .film-controls .album-folder {
+  flex-direction:row;align-items:center;justify-content:space-between;gap:.7em;
+  min-height:44px;font:470 clamp(22px,2.05vw,36px)/1.45 Reading,"Songti SC",serif;
 }
-.theme-gallery .media-page .album-cover img{
-  position:static;min-width:0;min-height:0;flex:1 1 0;width:0;height:100%;align-self:stretch;
-  object-fit:cover;object-position:50% 42%;border:0;border-radius:2px;
-  box-shadow:none;transform:none;filter:sepia(.18) saturate(.9);transition:filter .3s
+.film-controls .album-folder strong {font-weight:470;min-width:0;overflow-wrap:anywhere}
+.film-controls .album-folder span {
+  display:inline-flex;align-items:center;flex-shrink:0;gap:.45em;
+  color:var(--accent);font:500 clamp(14px,1.05vw,18px) Harbor,sans-serif;
 }
-.theme-gallery .media-page .album-folder:is(:hover,:focus-visible) img{filter:none}
-.theme-gallery .media-page .album-folder:is(:hover,:focus-visible) strong{background:#ffda87;color:#28170d}
-.theme-gallery .media-page .album-grid{counter-reset:photo;gap:2em 1.4em}
-.theme-gallery .media-page .album-grid figure{
-  counter-increment:photo;background:var(--film);padding:clamp(9px,1.08vw,20px);border:1px solid #49331e
+.film-controls .album-folder .icon{width:1.32em;height:1.32em;stroke-width:1.6;transition:translate .25s}
+.film-controls .album-folder:hover .icon{translate:3px}
+.negatives {
+  --gap:clamp(6px,.72vw,12px);
+  display:flex;gap:var(--gap);padding:clamp(20px,1.6vw,26px) var(--gap);
+  margin:clamp(14px,1.32vw,24px) 0 .65em;
+  background:var(--slots) left top 5px/auto 10px round no-repeat,
+    var(--slots) left bottom 5px/auto 10px round no-repeat var(--film);
+  border-block:1px solid #49331e;
+  overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none;
+  scroll-snap-type:x proximity;scroll-padding-inline:var(--gap);
 }
-.theme-gallery .media-page .album-grid .print{padding:21px 0;position:relative}
-.theme-gallery .media-page .album-grid .print::before{
-  content:"";position:absolute;inset:0;background:#9f7b4a;
-  mask:var(--slots) left top/auto 12px round no-repeat,var(--slots) left bottom/auto 12px round no-repeat
+.negatives button {
+  flex:1 0 calc((100% - 2 * var(--gap))/3);min-width:0;aspect-ratio:1.42;
+  scroll-snap-align:start;position:relative;
 }
-.theme-gallery .media-page .album-grid figcaption strong::before{
-  content:counter(photo,decimal-leading-zero);color:var(--rim);font:500 .87em Consolas,monospace;margin-right:.65em
+.negatives img {width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:50% 35%;opacity:.7;transition:opacity .25s}
+.negatives button:is([aria-pressed=true],:focus-visible,:hover) img {opacity:1}
+.negatives button[aria-pressed=true] {outline:2px solid var(--accent);outline-offset:2px}
+.negatives button:focus-visible {outline:3px solid var(--ink);outline-offset:1px}
+.wind {display:flex;align-items:center;justify-content:space-between;gap:.7em}
+.wind button {
+  display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);
+  border-radius:50%;transition:color .2s,border-color .2s;
 }
-
-/* 油画。两种错位印色、直角画布和不等宽的画册。 */
-.theme-paintings .media-page .heading h2{
-  color:var(--ink);font-size:clamp(104px,11.3vw,185px);font-weight:900;
-  text-shadow:-.038em -.023em #00e4ff,.049em .03em var(--pink)
+.wind button:hover{border-color:currentColor;color:var(--accent)}
+.wind button:first-child .icon{transform:rotate(180deg)}
+.wind .icon{stroke-width:1.6}
+.wind span{color:var(--muted);font:400 clamp(14px,1.15vw,20px) Consolas,monospace;font-variant-numeric:tabular-nums;word-spacing:.32em}
+.wind b {font-weight:500;color:var(--accent)}
+.viewfinder {min-width:0;position:relative}
+.viewfinder .print {
+  position:relative;isolation:isolate;padding:clamp(9px,.95vw,18px);
+  border-radius:0;background:var(--film);
 }
-.theme-paintings .media-page .heading::after{
-  content:"";position:absolute;z-index:-1;left:32%;right:20%;height:36%;
-  background:repeating-linear-gradient(120deg,var(--ink) 0 3px,transparent 3px 10px);
-  transform:rotate(-3deg)
+.viewfinder .print::before,.viewfinder .print::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(currentColor 0 0) top left,linear-gradient(currentColor 0 0) top right,
+    linear-gradient(currentColor 0 0) bottom left,linear-gradient(currentColor 0 0) bottom right;
+  background-size:1px 22px;background-repeat:no-repeat;color:var(--accent);
 }
-.theme-paintings .media-page .album-index{grid-template-columns:1.4fr 1fr;gap:4.7vw 2.8vw;padding:clamp(52px,5.2vw,84px) 0 1em;counter-reset:catalog}
-.theme-paintings .media-page .album-folder{counter-increment:catalog;outline-offset:12px}
-.theme-paintings .media-page .album-folder:nth-child(even){margin-top:-2.8vw}
-.theme-paintings .media-page .album-cover{
-  --mat:var(--violet); --paint:var(--acid); --thread:var(--pink);
-  background:var(--mat);aspect-ratio:1.6;border:2px solid var(--ink)
+.viewfinder .print::after{background-size:22px 1px}
+.viewfinder .print img {aspect-ratio:3/2;object-fit:contain;object-position:center}
+.viewfinder .print:hover img{transform:none}
+.viewfinder figcaption{
+  display:flex;align-items:center;justify-content:space-between;gap:.35em 1em;flex-wrap:wrap;
+  margin-top:.85em;color:var(--muted);font-size:clamp(14px,1.05vw,18px);
 }
-.theme-paintings .media-page .album-folder:nth-child(even) .album-cover{
-  --mat:var(--pink); --paint:var(--ink); --thread:#00e4ff;aspect-ratio:1.04
+.viewfinder strong, .theme-gallery .album-grid figcaption strong {
+  color:var(--ink);font:470 clamp(20px,1.55vw,27px)/1.4 Reading,"Songti SC",serif;
 }
-.theme-paintings .media-page .album-cover::before{
-  content:counter(catalog,decimal-leading-zero);position:absolute;top:-1.25em;left:-2px;
-  height:1.25em;width:28%;background:var(--mat);border:2px solid var(--ink);border-bottom:0;
-  color:var(--paint);font:900 clamp(22px,2.1vw,36px)/1.28 Harbor,sans-serif;
-  padding-left:.5em;letter-spacing:.025em;border-radius:0 1em 0 0
+.viewfinder .print:is(:hover,:focus-visible)+figcaption strong{color:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+  .viewfinder img{animation:develop .46s cubic-bezier(.16,1,.3,1)}
+  @keyframes develop {from {opacity:.65;filter:saturate(.45)}}
 }
-.theme-paintings .media-page .album-cover::after{
-  content:"";position:absolute;z-index:-1;inset:6% 3% 6% 39%;
-  background:radial-gradient(circle,var(--ink) 0 2px,transparent 2.5px) 0 0/10px 10px
+.theme-gallery .album-bar h3{font:470 clamp(22px,2vw,34px)/1.45 Reading,"Songti SC",serif}
+.theme-gallery .album-grid{counter-reset:photo;gap:2.6em 2em;align-items:center}
+.theme-gallery .album-grid figure{counter-increment:photo}
+.theme-gallery .album-grid .print{padding:9px;background:var(--film);border:1px solid #49331e}
+.theme-gallery .album-grid figcaption strong::before{
+  content:counter(photo,decimal-leading-zero);color:var(--rim);font:400 .72em Consolas,monospace;margin-right:.75em
 }
-.theme-paintings .media-page .album-cover img{
-  border:2px solid var(--ink);border-radius:0;box-shadow:none;
-  width:36%;height:79%;left:31%;top:10%;transform:rotate(7deg);object-fit:cover
+.theme-gallery #viewer,.theme-gallery #viewer::backdrop {background:#0c0a08;color:var(--ink)}
+.theme-gallery #viewer :is(span,small){color:var(--muted)}
+.theme-gallery #viewer .circle{color:var(--ink);border-color:var(--line)}
+.theme-gallery #viewer .circle:hover{color:var(--accent);background:#1d1712;border-color:currentColor}
+@media(min-width:761px) and (max-width:1020px){
+  body.theme-gallery #gallery.media-page{width:90vw}
+  .theme-gallery .film-roll{grid-template-columns:33% minmax(0,1fr);gap:4%}
+  .film-roll:first-child .film-controls::before{width:68%;margin-bottom:.85em}
 }
-.theme-paintings .media-page .album-cover img:first-child{
-  width:39%;height:88%;left:30%;top:4%;transform:rotate(-6deg);z-index:2;
-  outline:5px solid var(--thread)
-}
-.theme-paintings .media-page .album-cover img:nth-child(2){left:57%;transform:rotate(9deg)}
-.theme-paintings .media-page .album-cover img:nth-child(3){left:6%;transform:rotate(-13deg)}
-.theme-paintings .media-page .album-cover img:first-child:nth-last-child(2){left:9%;top:20%;width:54%;height:68%}
-.theme-paintings .media-page .album-cover img:nth-child(2):last-child{left:42%;width:48%;height:60%;top:9%}
-.theme-paintings .media-page .album-cover img:only-child{width:70%;left:15%;top:10%;height:80%;transform:rotate(-3deg)}
-.theme-paintings .media-page .album-folder:is(:hover,:focus-visible) .album-cover img:first-child{transform:rotate(-1deg) translateY(-3%)}
-.theme-paintings .media-page .album-folder:is(:hover,:focus-visible) .album-cover img:nth-child(2){transform:rotate(14deg)}
-.theme-paintings .media-page .album-label{margin-top:.7em;gap:.5em}
-.theme-paintings .media-page .album-label strong{font-weight:900;font-size:clamp(20px,2vw,36px);line-height:1.3}
-.theme-paintings .media-page .album-label>span{color:var(--ink);font-weight:650;gap:.65em}
-.theme-paintings .media-page .album-label .icon{width:2.8em;height:2.8em;padding:.58em;background:var(--ink);color:var(--acid);transform:rotate(-30deg);border-radius:50%}
-.theme-paintings .media-page .album-bar{border-width:2px}
-.theme-paintings .media-page .album-grid{gap:2.65em 1.9em}
-.theme-paintings .media-page .album-grid .print{border:2px solid var(--ink)}
-.theme-paintings .media-page .album-grid .print:is(:hover,:focus-visible){outline:4px solid var(--pink)}
-.theme-paintings .media-page .album-grid figcaption{border-bottom:2px solid var(--ink);padding-bottom:.45em}
 @media(max-width:760px){
-  body:is(.theme-gallery,.theme-paintings) #gallery.media-page{width:89vw;padding-top:16px}
-  .theme-gallery .media-page .album-cover{aspect-ratio:2.25;--edge:32px}
-  .theme-gallery .media-page .album-index{gap:2.5em}
-  .theme-gallery .media-page .album-label{padding-right:0}
-  .theme-gallery .media-page .album-label strong{padding:.4em 1em .4em .8em}
-  .theme-gallery .media-page .album-grid{grid-template-columns:1fr;gap:1.5em}
+  body.theme-gallery #gallery.media-page{width:89vw;max-width:570px}
+  .theme-gallery #gallery.media-page .heading h2{font-size:clamp(38px,10.5vw,58px)}
+  .theme-gallery #gallery.media-page .heading{margin-bottom:1.35em;justify-content:space-between;gap:10px}
+  .theme-gallery .heading::after{display:none}
+  body.theme-gallery #gallery.media-page:has(.film-roll){display:flex;flex-direction:column}
+  .theme-gallery #gallery.media-page:has(.film-roll) .heading{display:contents}
+  .theme-gallery #gallery.media-page:has(.film-roll) .heading h2{margin-bottom:.5em;white-space:nowrap;isolation:auto}
+  .theme-gallery #gallery.media-page:has(.film-roll) .heading h2::before{
+    display:block;position:static;order:2;margin:0 0 0 auto;width:30%;height:auto;transform:none;z-index:auto;
+  }
+  .theme-gallery #gallery.media-page:has(.film-roll) .manage-link{align-self:center;margin-top:1.5em}
+  body.theme-gallery:has(.film-roll) footer{margin-top:1.4em}
+  .theme-gallery .film-roll{grid-template-columns:100%;gap:1.35em}
+  .film-roll:first-child .film-controls::before{display:none}
+  .film-controls {display:contents}
+  .film-controls h3{grid-row:1}
+  .viewfinder {grid-row:2}
+  .film-controls .negatives{margin:0}
+  .film-controls .wind{margin-top:-.65em}
+  .theme-gallery .media-page .album-grid{grid-template-columns:1fr;gap:1.8em}
   .theme-gallery .media-page .album-grid figcaption{flex-direction:row}
-  .theme-paintings .media-page .heading h2{font-size:clamp(78px,19vw,112px)}
-  .theme-paintings .media-page .heading::after{left:54%;right:25%;height:24%}
-  .theme-paintings .media-page .album-index{grid-template-columns:1fr;gap:4em}
-  .theme-paintings .media-page .album-folder:nth-child(even){margin-top:0}
-  .theme-paintings .media-page .album-folder:nth-child(even) .album-cover{aspect-ratio:1.36}
-  .theme-paintings .media-page .album-label{gap:.4em}
-  .theme-paintings .media-page .album-label strong{font-size:clamp(16px,4.5vw,24px)}
-  .theme-paintings .media-page .album-label .icon{width:2.35em;height:2.35em}
-  .theme-paintings .media-page .album-grid{gap:1.6em .85em}
-  .theme-paintings .media-page .album-grid .print{border-width:1px}
 }
-@media(max-width:600px){
-  .theme-gallery .media-page .album-cover{
-    aspect-ratio:auto;flex-direction:column;padding:13px 28px;gap:11px;contain:none
-  }
-  .theme-gallery .media-page .album-cover img{width:100%;flex:none;height:auto;aspect-ratio:1.6}
-  .theme-gallery .media-page .album-cover::after{
-    inset:7px 6px;
-    mask:var(--slots) left top/16px 16px no-repeat round,var(--slots) right top/16px 16px no-repeat round
-  }
-  .theme-gallery .media-page .album-cover::before{display:none}
+/* Museum wall. The four rails tile independently so that the relief
+   keeps its proportions on square, horizontal and vertical canvases. */
+body.theme-paintings {
+  --ink:#fff2cf;--muted:#d4c5a4;--deep:#efd19a;--accent:#f8d48c;--line:#877343;
+  background:#142f2a url(assets/paper-grain.svg);color:var(--ink)
+}
+body.theme-paintings::before {
+  content:"";position:fixed;pointer-events:none;inset:0;
+  background:linear-gradient(90deg,#06141169,transparent 15% 85%,#06141169),
+    linear-gradient(#081b19b3,transparent 40%,#081b1945);
+}
+.theme-paintings :is(#main,footer){position:relative}
+.theme-paintings .git:hover{color:var(--accent)}
+.theme-paintings #gallery.media-page{width:min(85.6vw,1370px);margin:clamp(16px,1.65vw,32px) auto 0}
+.theme-paintings #gallery.media-page .heading h2 {
+  font:470 clamp(46px,4.7vw,82px)/1.24 Reading,"Songti SC",serif;letter-spacing:.1em;
+}
+.theme-paintings .heading::after {
+  content:"";height:19px;flex:1;margin-inline:.6em;
+  background:url(assets/ornament.svg) center/112px 19px no-repeat,
+    linear-gradient(90deg,transparent,var(--line) 20%,var(--line) calc(50% - 70px),transparent calc(50% - 70px) calc(50% + 70px),var(--line) calc(50% + 70px),var(--line) 80%,transparent) center/100% 1px no-repeat;
+}
+.theme-paintings #gallery.media-page .manage-link{order:2;color:var(--muted);font-size:clamp(14px,1.03vw,18px)}
+.theme-paintings .salon {position:relative;margin-top:clamp(18px,1.7vw,30px)}
+.theme-paintings .salon+.salon {margin-top:4em;padding-top:2em;border-top:1px solid var(--line)}
+.theme-paintings .salon .album-folder {
+  flex-direction:row;justify-content:space-between;align-items:center;
+  gap:1em;min-height:44px;line-height:1.5;width:auto;max-width:100%;
+}
+.theme-paintings .salon .album-folder strong {
+  font:470 clamp(20px,1.72vw,30px)/1.5 Reading,"Songti SC",serif;letter-spacing:.05em
+}
+.theme-paintings .salon .album-folder span {display:flex;align-items:center;gap:.5em;color:var(--deep);white-space:nowrap;font:400 clamp(14px,1.07vw,18px) Harbor,sans-serif}
+.theme-paintings .salon .album-folder:hover .icon{translate:3px}
+.theme-paintings #gallery.media-page .album-grid {
+  align-items:center;gap:clamp(50px,5vw,85px) 7%;padding:clamp(28px,3.2vw,54px) 1.2% 2em;
+}
+.theme-paintings .album-grid figure {position:relative;isolation:isolate}
+.theme-paintings .album-grid figure::before {
+  content:"";position:absolute;inset:-12% -16% 0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 50% 50% at 50% 50%,#fcd38159, #e3bc7830 57%,transparent);
+}
+.theme-paintings .album-grid .print,.theme-paintings #viewer figure img {
+  --rail:clamp(23px,2.5vw,40px);
+  border:var(--rail) solid #674322;
+  border-image:url(assets/gilt-frame.webp) 104 104 107 103 / 1 / 0 round;
+  background:#301a0a;box-shadow:0 3px 3px #060d0a94,2px 11px 22px #051614b0;
+}
+.theme-paintings .album-grid .print{position:relative;overflow:visible}
+.theme-paintings .album-grid .print::after {
+  content:"";position:absolute;inset:-1px;box-shadow:inset 2px 4px 8px #32170273;pointer-events:none
+}
+.theme-paintings .album-grid .print img {height:auto;aspect-ratio:auto 3/4}
+.theme-paintings .album-grid figcaption{
+  flex-direction:column;align-items:center;gap:.25em;text-align:center;
+  padding-top:clamp(18px,1.7vw,30px);line-height:1.5
+}
+.theme-paintings .album-grid figcaption strong {
+  display:block;font:470 clamp(19px,1.56vw,28px)/1.5 Reading,"Songti SC",serif;letter-spacing:.08em;
+}
+.theme-paintings .album-grid figcaption span {font-size:clamp(14px,1vw,17px)}
+.theme-paintings .album-grid .print:is(:hover,:focus-visible) {translate:0 -4px}
+.theme-paintings #viewer,.theme-paintings #viewer::backdrop {background:#081b19 url(assets/paper-grain.svg);color:var(--ink)}
+.theme-paintings #viewer figure img{--rail:clamp(16px,3vw,44px);width:auto;object-fit:contain}
+.theme-paintings #viewer :is(span,small){color:var(--muted)}
+.theme-paintings #viewer .circle{color:var(--ink);border-color:var(--line)}
+.theme-paintings #viewer .circle:hover{color:var(--accent);background:#142f2a;border-color:currentColor}
+@media(max-width:950px){
+  .theme-paintings #gallery.media-page{width:90vw}
+  .theme-paintings #gallery.media-page .album-grid{column-gap:5%}
+  .theme-paintings .album-grid .print{--rail:2.6vw}
+}
+@media(max-width:760px){
+  .theme-paintings #gallery.media-page .album-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 7%}
+  .theme-paintings .album-grid .print{--rail:4vw}
+  .theme-paintings .album-grid figure::before{inset:-10% -11% 0}
+  .theme-paintings .heading::after{margin-inline:0;background-size:contain,0}
+  .theme-paintings #gallery.media-page .heading h2{font-size:40px}
+  .theme-paintings #gallery .album-folder{gap:.6em;width:100%}
+  .theme-paintings .salon .album-folder strong{font-size:clamp(18px,4.4vw,23px);letter-spacing:.02em}
+  .theme-paintings #viewer figure img{max-width:94%}
+}
+@media(max-width:540px){
+  .theme-paintings #gallery.media-page .album-grid{grid-template-columns:100%;padding-inline:6%}
+  .theme-paintings .album-grid .print{--rail:8vw}
+  .theme-paintings .album-grid figure::before{inset:-11% -12% 0}
 }

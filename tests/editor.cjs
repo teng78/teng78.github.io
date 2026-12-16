@@ -34,7 +34,13 @@ async function test(browser,width) {
         assert.equal(baseSha,version())
         const {kind,add,remove,move} = change
         const kept = library[kind].filter(r=>!remove.includes(r.id))
-        if (move) for (const r of kept) if (move.ids.includes(r.id)) r.album = move.album
+        if (move) for (const r of kept) if (move.ids.includes(r.id)) {
+          if (move.album) r.album = move.album
+          if (move.pin) r.pin = move.pin
+          if (move.pin === null) delete r.pin
+          if (move.taken) r.taken = move.taken
+          if (move.taken === null) delete r.taken
+        }
         library[kind] = [...add.map((r,i)=>({...r,id:'mock-'+i})), ...kept]
         updates.push(change)
       } else assert.equal(req.url(),origin+'/__owner/load')
@@ -79,18 +85,62 @@ async function test(browser,width) {
   assert.equal(await page.locator('#entries input:checked').count(),0)
   await click('#add')
   assert.equal(await page.inputValue('.draft-type'),'个人精选')
+  await page.selectOption('.draft-type','摄影')
+  assert(await page.locator('.pin-city').isHidden())
+  await page.selectOption('.draft-type','个人精选')
   await page.fill('.draft-new input','试验相册')
   await page.setInputFiles('#draft input[type=file]',['sea','leaf'].map(n=>path.join(docs,'assets',n+'.jpg')))
   await page.locator('#save:enabled').waitFor()
+  await page.fill('.pin-city','南京市')
+  await page.fill('.pin-taken','2024-02-29')
+  const {x,y} = await page.evaluate(()=>window.travelCities.find(entry=>entry.city==='南京'))
+  await click('.pin-details summary')
+  await page.locator('.pin-map img').evaluate(img=>img.decode())
+  await page.locator('.pin-map span').waitFor()
   await fit()
   await click('#save')
   const photos = (await accept(2)).add
   assert(photos.every(r=>r.type==='个人精选' && r.album==='试验相册' && r.image && r.thumb))
+  for (const r of photos) assert.deepEqual(r.pin,{city:'南京',x,y})
+  assert(photos.every(r=>r.taken==='2024-02-29'))
   await click('#all')
   await click('#move')
   await page.fill('#target','新建相册')
   assert.deepEqual((await accept(2)).move,{ids:['mock-0','mock-1'],album:'新建相册'})
   assert.equal(await page.inputValue('#album'),'新建相册')
+  await click('#all')
+  await click('#locate')
+  assert.equal(await page.inputValue('#location .pin-city'),'南京')
+  assert.equal(await page.inputValue('#location .pin-taken'),'2024-02-29')
+  await page.fill('#location .pin-city','测试小镇')
+  await click('#commit')
+  assert(await page.locator('dialog[open]').isVisible())
+  await click('#location .pin-map')
+  await page.locator('#location .pin-map').press('Shift+ArrowRight')
+  const marking = (await accept(2)).move
+  assert.deepEqual(marking.ids,['mock-0','mock-1'])
+  assert.equal(marking.pin.city,'测试小镇')
+  assert.equal('taken' in marking,false)
+  assert(Math.abs(marking.pin.x - 52) < 1 && Math.abs(marking.pin.y - 50) < 1)
+  assert.equal(await page.inputValue('#album'),'新建相册')
+  await click('#add')
+  await page.fill('#draft .pin-city','测试小镇')
+  await click('#draft .pin-details summary')
+  const marker = page.locator('#draft .pin-map span')
+  await marker.waitFor()
+  assert.equal(await marker.evaluate(m=>parseFloat(m.style.left)),marking.pin.x)
+  await click('#cancel')
+  await click('#all')
+  await click('#locate')
+  await page.fill('#location .pin-taken','2026-03-07')
+  assert.deepEqual((await accept(2)).move,{ids:['mock-0','mock-1'],taken:'2026-03-07'})
+  assert(library.gallery.slice(0,2).every(r=>r.pin.city==='测试小镇' && r.taken==='2026-03-07'))
+  await click('#all')
+  await click('#locate')
+  await click('#location .pin-remove')
+  await click('#location .date-remove')
+  assert.deepEqual((await accept(2)).move,{ids:['mock-0','mock-1'],pin:null,taken:null})
+  assert(library.gallery.slice(0,2).every(r=>!r.pin))
   await remove(2)
   await click('[data-kind=posts]')
   await click('#add')
@@ -111,8 +161,28 @@ async function test(browser,width) {
   await page.fill('#find','样稿')
   await remove(3)
   assert.deepEqual(library,original)
-  assert.equal(updates.length,5)
+  assert.equal(updates.length,8)
   assert.deepEqual(errors,[])
+  // City deep links only prefill a draft after a normal sign-in (mock network).
+  await page.route('https://api.github.com/repos/teng78/teng78.github.io**',route=>{
+    const req = route.request()
+    assert.equal(req.method(),'GET')
+    const url = new URL(req.url())
+    const json = url.pathname.includes('/contents/') ? {type:'file',encoding:'base64',content:Buffer.from(JSON.stringify(original)).toString('base64')}
+      : url.pathname.includes('/git/ref/') ? {object:{sha:'a'.repeat(40)}} : {permissions:{push:true}}
+    return route.fulfill({json})
+  })
+  await page.goto(origin+'/manage/#personal?city='+encodeURIComponent('南京'))
+  await page.reload()
+  await page.locator('#credential').waitFor()
+  assert(await page.locator('#console').isHidden())
+  await page.fill('#credential','fixture_ONLY')
+  await click('#auth button')
+  await page.locator('#composer:visible').waitFor()
+  assert.equal(await page.inputValue('.draft-type'),'个人精选')
+  assert.equal(await page.inputValue('#draft .pin-city'),'南京')
+  assert.equal(await page.inputValue('#draft .pin-taken'),'')
+  await fit()
   // Preview a populated personal page with temporary local data only.
   const featured = ['旅行','日常'].map((album,i)=>({
     ...original.gallery[i],id:'test-'+i,type:'个人精选',album,title:'测试相片'+i

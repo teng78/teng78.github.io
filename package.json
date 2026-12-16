@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "refresh": "node tools/refresh-assets.mjs",
     "manage": "node manage.mjs",
     "test": "node --test tests/publish.test.mjs",
     "test:browser": "node tests/site.cjs && node tests/editor.cjs"

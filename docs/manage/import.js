@@ -1,3 +1,5 @@
+import {createPinPicker} from './pin.js?v=d8b4095baf'
+
 const MB = 1024 * 1024
 const encoder = new TextEncoder()
 
@@ -49,7 +51,7 @@ async function postData(file) {
   return {body}
 }
 
-export function createDraftPanel(container, {kind, library, album, initialType = '摄影', onChange = () => {}}) {
+export function createDraftPanel(container, {kind, library, album, initialType = '摄影', initialCity = '', onChange = () => {}}) {
   const photo = kind === 'gallery'
   const unit = photo ? '张' : '篇'
   const rows = []
@@ -70,7 +72,7 @@ export function createDraftPanel(container, {kind, library, album, initialType =
       <label>相册<select class="draft-album"></select></label>
       <label class="draft-new">新相册名称<input maxlength="60" placeholder="输入相册名称"></label>
       <label>署名<input class="draft-credit" value="L" maxlength="80"></label>
-    </div>` : ''}
+    </div><div class="draft-location" hidden></div>` : ''}
     <p class="draft-state" role="status"></p>
     <p class="draft-error" role="alert"></p>
     <div class="draft-rows"></div>`
@@ -80,7 +82,9 @@ export function createDraftPanel(container, {kind, library, album, initialType =
   const list = $('.draft-rows'), notice = $('.draft-state'), error = $('.draft-error')
   const select = $('.draft-album'), newAlbum = $('.draft-new input'), type = $('.draft-type')
   const drop = $('.draft-drop')
+  let readTravel
   if (photo) {
+    const location = $('.draft-location')
     type.value = initialType
     function syncAlbum() {
       const names = new Set(library.gallery.filter(g=>g.type===type.value && !g.sample).map(g=>g.album))
@@ -88,6 +92,8 @@ export function createDraftPanel(container, {kind, library, album, initialType =
       if (names.has(album)) select.value = album
       $('.draft-new').hidden = !!select.value
       newAlbum.placeholder = type.value === '个人精选' ? '例如 旅行、生活日常' : '输入相册名称'
+      location.hidden = type.value !== '个人精选'
+      if (!location.hidden && !readTravel) readTravel = createPinPicker(location, library.gallery, [], initialCity)
     }
     select.onchange = () => {
       $('.draft-new').hidden = !!select.value
@@ -226,6 +232,7 @@ export function createDraftPanel(container, {kind, library, album, initialType =
     if (!rows.length) return []
     const destination = photo && (select.value || newAlbum.value.trim())
     if (photo && !destination) fail(newAlbum, '请填写相册名称。')
+    const travel = photo && type.value === '个人精选' ? readTravel() : {}
     const seen = new Set()
     return rows.map(({item,data},i) => {
       const field = item.querySelector('.draft-title')
@@ -233,7 +240,8 @@ export function createDraftPanel(container, {kind, library, album, initialType =
       if (!title) fail(field, '请填写第 ' + (i + 1) + ' ' + unit + '的标题。')
       if (photo) return {
         title, type:type.value, credit:$('.draft-credit').value.trim() || 'L', album:destination,
-        alt:item.querySelector('.draft-alt').value.trim() || title, image:data.image, thumb:data.thumb
+        alt:item.querySelector('.draft-alt').value.trim() || title, image:data.image, thumb:data.thumb,
+        ...travel
       }
       const date = item.querySelector('.draft-date')
       if (!date.value || !date.validity.valid) fail(date, '请填写「' + title + '」的日期。')

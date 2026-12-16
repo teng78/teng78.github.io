@@ -36,6 +36,7 @@
   grid-template-columns: 1fr 1.2fr .7fr .7fr; margin: 20px 0;
 }
 .draft-settings:not(:has(.draft-new:not([hidden]))) { grid-template-columns: 1.5fr 1fr 1fr }
+.draft-panel .travel-fields{max-width:710px}
 .draft-panel label {
   display: grid; gap: 6px; font-size: 14px; font-weight: 600;
   color: var(--muted); min-width: 0;

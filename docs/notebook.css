@@ -1,0 +1,195 @@
+/* Reserve the mast and a single row for navigation. Paper always fits between them. */
+html:has(body.theme-posts),body.theme-posts {height:100dvh;overflow:clip;background:#100803}
+body.theme-posts {
+  --ink:#ffebc5;--deep:#ffdc95;--accent:#efb365;--muted:#d9be98;--line:#684624;
+  --paper-ink:#382013;--sepia:#683718;
+  --mast-h:clamp(68px,6.5vw,100px);--controls:clamp(58px,7.6dvh,84px);
+  --space:calc(100dvh - var(--mast-h) - var(--controls) - 4px);
+  --book-w:min(78vw,var(--space)*1.68,1560px);
+  --book-h:min(var(--space),var(--book-w)*.68);
+  --outer:calc(var(--book-w)*.077);--fold:calc(var(--book-w)*.044);
+  --top:calc(var(--book-h)*.102);--bottom:calc(var(--book-h)*.175);
+  --print-size:clamp(16px,min(1.28vw,2.25dvh),21px);
+  --single:0;--offset:5%;position:relative;isolation:isolate;color:var(--ink);
+}
+.theme-posts::before,.theme-posts::after {
+  content:"";position:fixed;pointer-events:none;inset:0;z-index:-1;
+  --shade:linear-gradient(#0d0704 3%,transparent 21%,transparent 76%,#100803b0 100%);
+  background:var(--shade),url(assets/lamplight.webp) no-repeat center bottom / 100% calc(100% - 4.5vw);
+}
+.theme-posts::after {
+  background-position:0 0,-.6vw bottom;
+  background-size:100% 100%,min(87vw,175dvh) calc(100% - 4.5vw);
+  mask-image:linear-gradient(90deg,#000 21%,transparent 33%);
+}
+@media(prefers-reduced-motion:no-preference) and (min-width:761px){
+  .theme-posts::after{animation:lamp-light 5.7s ease-in-out infinite alternate}
+  @keyframes lamp-light {0%,43%,74%{filter:brightness(.96)}36%,56%,100%{filter:brightness(1.09)}}
+}
+body.theme-posts .mast {min-height:0;height:var(--mast-h);flex:none}
+.theme-posts .mast nav a[aria-current]::after{background:var(--accent)}
+.theme-posts .git:hover{color:var(--accent)}
+.theme-posts :focus-visible{outline-color:currentColor}
+body.theme-posts footer{display:none}
+.theme-posts #main {min-height:0}
+.theme-posts #posts {
+  position:relative;display:grid;place-items:center;margin:0;min-height:0;width:100%;max-width:none;
+  height:calc(100dvh - var(--mast-h));scroll-margin-top:100dvh;
+}
+.notebook-reader {width:var(--book-w);position:relative;left:var(--offset)}
+.notebook-reader:has(>.book-spread) {min-height:calc(var(--book-h) + var(--controls))}
+.theme-posts #posts .manage-link {
+  position:absolute;display:flex;align-items:center;justify-content:center;right:6%;
+  bottom:max(0px, (var(--space) - var(--book-h))*.5);height:var(--controls);
+  color:var(--muted);font-size:.9em;text-decoration:underline;
+}
+.theme-posts #posts:has(.essay) .manage-link {display:none}
+.book-status{text-align:center}
+.book-status .text-link{color:var(--deep)}
+.book-controls {
+  display:flex;align-items:center;justify-content:center;position:relative;
+  gap:clamp(18px,3vw,54px);height:var(--controls);
+  font:500 clamp(15px,1.12vw,18px)/1.5 Harbor,sans-serif;
+  text-shadow:0 1px 3px #190a01;
+}
+.book-controls :is(a,button) {display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:44px;white-space:nowrap}
+.book-controls button:disabled {opacity:.54;cursor:default}
+.book-controls :is(a,button:enabled):is(:hover,:focus-visible) {color:var(--deep);text-decoration:underline;text-underline-offset:.4em}
+.book-controls .icon{stroke-width:1.55}
+.page-prev .icon{transform:rotate(180deg)}
+.book-controls .book-index {position:absolute;left:3%;color:var(--deep);letter-spacing:.12em}
+.book-controls .page-count {min-width:5.3em;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted)}
+.book-spread {
+  position:relative;isolation:isolate;width:var(--book-w);height:var(--book-h);touch-action:pinch-zoom;
+  color:var(--paper-ink);perspective:calc(var(--book-w)*3.45);perspective-origin:50% 45%;
+}
+.book-surface {
+  position:absolute;top:0;left:0;width:var(--book-w);height:100%;
+  background:url(assets/journal-spread.webp) center/100% 100% no-repeat;
+  font:470 var(--print-size)/1.8 Reading,"Songti SC",SimSun,serif;
+}
+.book-spread::before {
+  content:"";position:absolute;pointer-events:none;z-index:-1;
+  inset:2% 1.5% 7.6%;border-radius:3%;box-shadow:12px 21px 23px #10040082,7px 9px 8px #0d0302b0;
+}
+.book-spread ::selection{color:#321506;background:#dbac70}
+.theme-posts .essay {max-width:none;margin:0}
+.book-window {position:absolute;inset:var(--top) var(--outer) var(--bottom);overflow:clip}
+.book-columns {
+  height:100%;width:100%;column-count:2;column-fill:auto;column-gap:calc(2 * var(--fold));
+  text-align:justify;overflow-wrap:anywhere;
+}
+.theme-posts .book-columns>h1 {
+  font:600 clamp(26px,2.28vw,44px)/1.4 Reading,"Songti SC",SimSun,serif;
+  letter-spacing:.06em;break-after:avoid;
+}
+.theme-posts .essay .meta {
+  font-size:.84em;letter-spacing:.08em;margin:.5em 0 1.05em;color:var(--sepia);
+  padding-bottom:.52em;border-bottom:1px solid #77471c5c;break-inside:avoid;
+}
+.theme-posts .prose {font:inherit;color:inherit}
+.theme-posts .prose p {margin:0 0 .8em;orphans:2;widows:2}
+.theme-posts .prose p:last-child {margin-bottom:0}
+.theme-posts .prose h2 {font:600 1.18em/1.65 Reading,serif;margin:.65em 0 .4em;break-after:avoid}
+.theme-posts .prose code {background:#c7a16d52}
+.theme-posts .book-columns a{color:#762208;text-decoration:underline}
+
+/* Two printed faces rotate around the spine. Keep the page beneath still. */
+.turning-sheet,.resting-sheet,.sheet-front,.sheet-back {
+  position:absolute;top:0;height:100%;width:50%;pointer-events:none;
+}
+.turning-sheet {
+  z-index:3;transform-style:preserve-3d;animation:turn-next 680ms cubic-bezier(.43,.12,.23,.99) both;
+}
+.sheet-front,.sheet-back,.resting-sheet {backface-visibility:hidden;overflow:clip}
+.sheet-front,.sheet-back {width:100%;inset:0}
+.sheet-back{transform:rotateY(180deg)}
+.turning-sheet .right-leaf {clip-path:inset(3% 9% 11% 0 round 1% 5% 5% 1%)}
+.turning-sheet .left-leaf {clip-path:inset(3% 0 11% 9% round 5% 1% 1% 5%)}
+[data-turn=next] .turning-sheet {left:50%;transform-origin:left center}
+[data-turn=prev] .turning-sheet {left:0;transform-origin:right center;animation-name:turn-prev}
+.resting-sheet.left-leaf {left:0}
+.resting-sheet.right-leaf {right:0}
+.right-leaf .book-surface {left:auto;right:0}
+.turning-sheet::after {
+  position:absolute;content:"";inset:3% 9% 11% 0;pointer-events:none;
+  background:linear-gradient(90deg,#371b028a,transparent 28%,#fbedc135 68%,#5a340c40);
+  animation:paper-shadow 680ms ease-in-out both;animation-duration:inherit;animation-delay:inherit;
+}
+[data-turn=prev] .turning-sheet::after{inset:3% 0 11% 9%}
+@keyframes paper-shadow{0%,100%{opacity:0}50%{opacity:1}}
+@keyframes turn-next {from{transform:rotateY(0)}to{transform:rotateY(-180deg)}}
+@keyframes turn-prev {from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+
+/* The closed book sits centrally before the cover and flyleaf open together. */
+.opening {animation:place-book 1.26s .6s cubic-bezier(.37,.08,.19,1) both}
+.opening::before {left:50%}
+.opening>.book-surface {clip-path:inset(0 0 0 50%)}
+.opening .turning-sheet {animation-duration:1.26s;animation-delay:.6s}
+.opening .turning-sheet .sheet-back {clip-path:none}
+.opening .turning-sheet::after{inset:0 1% 6% 0}
+.opening .leather {
+  height:94%;border-radius:3%;color:#f1c675;
+  background:#522008 url(assets/journal-hide.webp) center/100% 100%;
+  box-shadow:3px 5px 7px #180501a6,inset 1px 2px 4px #edbf8466;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:0 0 30% 5%;font:470 calc(var(--book-h)*.098)/1.4 Reading,serif;
+  letter-spacing:.28em;text-indent:.28em;text-shadow:0 2px 1px #280d00,0 -1px 1px #ffdb8b;
+}
+.leather svg{width:21%;margin-top:4%;color:#eabb6b;filter:sepia(1) drop-shadow(0 1px 2px #321304)}
+#posts:has(.opening) :is(.manage-link,.book-controls) {visibility:hidden}
+@keyframes place-book {from{transform:translateX(-25%)}to{transform:translateX(0)}}
+
+@media(max-width:1080px){
+  body.theme-posts {--book-w:min(89vw,var(--space)*1.76);--offset:2%;--outer:calc(var(--book-w)*.072);--fold:calc(var(--book-w)*.037)}
+  .book-columns {line-height:1.72}
+}
+@media(max-width:760px){
+  body.theme-posts {--mast-h:62px}
+}
+@media(max-aspect-ratio:4/5),(max-width:760px) and (orientation:portrait),(max-width:555px){
+  body.theme-posts {
+    --single:1;--offset:0%;--book-w:min(97vw,730px);--book-h:min(var(--space),var(--book-w)*1.74);
+    --outer:calc(var(--book-w)*.132);--fold:calc(var(--book-w)*.075);
+    --top:calc(var(--book-h)*.092);--bottom:calc(var(--book-h)*.17);
+    --print-size:clamp(16px,4.3vw,21px);
+  }
+  .theme-posts::before {
+    background:linear-gradient(#0d060260,transparent 15%,#14090222 40%,#160f0a 99%),
+      url(assets/lamplight.webp) no-repeat center top/100% auto,
+      url(assets/lamplight.webp) no-repeat center top/auto 100%;
+  }
+  .theme-posts::after{content:none}
+  .book-spread {perspective:calc(var(--book-w)*6);perspective-origin:left 45%}
+  .book-surface {background-size:200% 100%;background-position:right}
+  .book-window{left:var(--fold)}
+  .book-columns{column-count:1;line-height:1.8}
+  .opening,.opening>.book-surface{animation:none;clip-path:none}
+  .opening::before{left:0}
+  .turning-sheet,.resting-sheet{width:100%}
+  .book-spread[data-turn] .turning-sheet {
+    left:0;transform-origin:left center;animation-name:turn-single;
+  }
+  @keyframes turn-single{from{transform:rotateY(0)}to{transform:rotateY(-96deg)}}
+  [data-turn=prev] .turning-sheet {animation-direction:reverse}
+  .turning-sheet .sheet-front.left-leaf {clip-path:inset(3% 9% 11% 0)}
+}
+@media(max-width:760px),(max-height:500px) {
+  .book-controls {justify-content:space-evenly;gap:.25em;font-size:clamp(13px,3.5vw,16px)}
+  .book-controls :is(a,button){gap:.28em}
+  .book-controls .book-index{position:static}
+  .book-controls .page-count{min-width:4em}
+  .theme-posts #posts:has(.book-controls:not([hidden])) .manage-link{display:none}
+}
+@media(max-height:500px) {
+  body.theme-posts {--mast-h:48px;--controls:46px;--print-size:15px}
+  .theme-posts .mast.expanded nav{display:grid;grid-template-columns:1fr 1fr;top:46px}
+  .theme-posts .mast .logo img{width:34px;height:34px}
+  .book-columns {line-height:1.57}
+  .theme-posts .book-columns>h1{font-size:22px}
+  .theme-posts .essay .meta{margin:.2em 0 .6em}
+}
+@media(min-width:556px) and (max-height:500px) {
+  body.theme-posts {--book-w:min(88vw,var(--space)*2.12)}
+}
+@media(max-width:359px){.book-controls .icon{display:none}}

@@ -12,6 +12,7 @@
 
 - **上传照片或画作**　在「影像」中选分类，点「添加影像」，选择已有相册或填写新名称，批量选择 JPG、PNG、WebP 或 AVIF。浏览器将生成长边最大 2400 像素的 WebP 展示图和 600 像素缩略图。核对标题、说明和署名后确认发布。
 - **个人精选**　选择「个人精选」分类，可创建「旅行」「生活」或按地点命名的相册。首页优先显示最近加入的三张精选，其次是个人摄影和画作，始终排除标有示例的图片。
+- **点亮城市**　上传个人精选时可以选「旅行城市」和「拍摄日期」。每一批共用一个地点和日期。找不到的城市可手动放置图钉，留空则只收进相册。城市、地图位置和填写的日期会公开。选中旧照片，点「城市与日期」可批量补充、微调或移除。
 - **整理相册**　勾选作品后使用「移至相册」，可以批量换分类，也可把同一相册全部移至新名称。空相册自动隐藏，单张作品的分享地址保持不变。
 - **发布随笔**　点「随笔 → 添加随笔」，可直接写，也能批量导入 UTF-8 的 Markdown 或 TXT 文件。填写标题、日期和摘要，检查正文后发布。正文用空行分段，支持标题、加粗、行内代码、HTTP 和 HTTPS 链接。
 - **批量删除**　筛选分类、相册或标题，勾选单项或全选当前结果，预览将移除的标题并再次确认。每批上限为新增 30 项、移动或删除 500 项。新增文件处理后合计最多 32 MiB，单篇随笔最多 512 KiB。
@@ -26,6 +27,10 @@
 `courses` 目前只展示[图论实验室](https://teng78.github.io/graph-lab/)。课程网站独立部署，点课程页的插图或「进入图论实验室」即可在新标签页打开。新增课程时填写 `title`、`description`、`topics` 和 `links`，第一条链接使用已上线的公开网址。`name`、`question` 和 `illustration` 可选。仅 `graph-lab` 使用群岛图的路径动画。
 
 影像和随笔的清单为 [docs/library.json](docs/library.json)。正文在 `docs/posts`，用户图片在 `docs/media`。保留已有 ID 即可沿用文章和大图分享链接。页面路由和展示逻辑见 `docs/app.js` 与 `docs/sections.js`。管理界面位于 `docs/manage`，本机入口为 `manage.mjs`。
+
+个人精选由 `docs/travel.js` 渲染地图、时间轴和城市。照片的 `pin` 保存城市名与示意图内的横纵百分比，`taken` 保存可选的 YYYY-MM-DD 日期。地图按每座城市最近一张照片的日期排序连线，无日期的按相册清单顺序排在后面。城市封面取同一组的首张，时间轴按年分组。未标城市的生活照可在下方「个人相册」中查看。
+
+随笔由 `docs/notebook.js` 和 `docs/book-pages.js` 排版。进入随笔时自动打开封面到目录，文章和目录都按屏幕大小分页。可用左右方向键、翻页按钮或左右滑动阅读，用「目录」或 Esc 返回选篇。文章直链可跳过开书动画。发布时继续按原有方式写 Markdown，无需手动分页。
 
 ## 本机预览和测试
 
@@ -43,12 +48,13 @@ npm test
 npm run test:browser
 ```
 
-公开网站本身无需构建。检查差异、提交并推送到 `main` 即可触发发布。网页内的本地字体已提供，缺字会回退到系统中文字体。可选工具 `tools/fonts.py` 配合 FontTools、Brotli 及自行下载到 `local/fonts` 的 Noto Sans SC 和 Noto Serif SC 可变字体（分别命名为 `sans.ttf` 和 `noto.ttf`）重新制作子集。
+公开网站本身无需构建。修改脚本或样式后运行 `npm run refresh` 更新资源链接，避免浏览器混用新旧文件。检查差异、提交并推送到 `main` 即可触发发布。网页内的本地字体已提供，缺字会回退到系统中文字体。可选工具 `tools/fonts.py` 配合 FontTools、Brotli 及自行下载到 `local/fonts` 的 Noto Sans SC 和 Noto Serif SC 可变字体（分别命名为 `sans.ttf` 和 `noto.ttf`）重新制作子集。
 
 ## 作品与素材
 
 - [PA-ICS2026](https://github.com/teng78/PA-ICS2026)、[oop-graph-algorithms](https://github.com/teng78/oop-graph-algorithms)、[SubmitReady](https://github.com/teng78/SubmitReady) 为展出的项目。[PA 复盘](https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md)可从 GitHub 项目页进入。
 - [《语言的诅咒》](https://teng78.github.io/#post/language-curse) 是 L 的第一篇随笔。[绿调厚涂装饰油画 · 九景](https://teng78.github.io/#paintings) 为 L 提供的 AI 油画作品。个人头像由站主提供。
 - 摄影示例来自 [Cesar Andriola](https://unsplash.com/photos/XZ1LKbyRtRI)、[Sora Sagano](https://unsplash.com/photos/8gPd0AWSjtA) 和 [MAK](https://unsplash.com/photos/05YHB0Kj3iA)，遵循 [Unsplash License](https://unsplash.com/license)。
-- 海景、标题笔迹、海鸥、图算法与工具插画、图论课程插画、两幅油画示例使用 OpenAI 图像生成制作。芯片与邮票是站点 SVG 插画。
+- 海景、首页标题笔迹、海鸥、图算法与工具插画、图论课程插画、胶片相机、两幅油画示例、金色画框、山湖夜景与灯下笔记本场景使用 OpenAI 图像生成制作。关于页的星轨、灯塔和海面由 `docs/night-sky.js` 在浏览器内绘制。
+- 旅行示意图与城市参考点使用 [China-GeoData](https://github.com/Supeset/China-GeoData) 和 [Natural Earth](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) 数据。来源和许可说明见 [地图](docs/assets/travel-map.svg) 与 [城市表](docs/assets/cities.js)。坐标用于近似展示照片位置。
 - Noto Sans SC 与 Noto Serif SC 的许可见 [OFL-sans.txt](docs/assets/OFL-sans.txt) 和 [OFL.txt](docs/assets/OFL.txt)。
