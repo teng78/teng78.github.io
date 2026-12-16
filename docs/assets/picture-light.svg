@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="54" viewBox="0 0 240 54">
+  <defs>
+    <linearGradient id="brass" x2="0" y2="1">
+      <stop stop-color="#663616"/>
+      <stop offset=".08" stop-color="#eebf6d"/>
+      <stop offset=".17" stop-color="#e2ad5f"/>
+      <stop offset=".24" stop-color="#fff2b6"/>
+      <stop offset=".36" stop-color="#b57b36"/>
+      <stop offset=".68" stop-color="#603410"/>
+      <stop offset=".85" stop-color="#a8722a"/>
+      <stop offset="1" stop-color="#f1c77a"/>
+    </linearGradient>
+    <linearGradient id="metal">
+      <stop stop-color="#371c08"/>
+      <stop offset=".22" stop-color="#a97739"/>
+      <stop offset=".36" stop-color="#f1bd63"/>
+      <stop offset=".72" stop-color="#68411c"/>
+      <stop offset="1" stop-color="#2e1508"/>
+    </linearGradient>
+    <radialGradient id="bolt" cx=".35" cy=".13" r=".85">
+      <stop stop-color="#ffe7a5"/>
+      <stop offset=".3" stop-color="#b28244"/>
+      <stop offset=".8" stop-color="#5c300c"/>
+      <stop offset="1" stop-color="#c48d4c"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="120" cy="16" rx="23" ry="13" fill="url(#bolt)" stroke="#2e1908" stroke-width="2"/>
+  <ellipse cx="120" cy="15" rx="19" ry="10" stroke="#efc87d" fill="none"/>
+  <path d="M116 11h8v19h-8z" fill="url(#metal)"/>
+  <rect x="8" y="27" width="224" height="14" rx="5" fill="url(#brass)"/>
+  <rect x="14" y="22" width="212" height="22" rx="5" stroke="#512911" fill="url(#brass)"/>
+  <path d="M21 27h198" stroke="#ffefb7"/>
+  <path d="M18 43h204l-4 4H22Z" fill="#fff8c4"/>
+  <path d="M19 43h202" stroke="#fff" stroke-width="2"/>
+  <g fill="url(#brass)" stroke="#6f4118">
+    <rect x="15" y="21" width="6" height="24" rx="2"/>
+    <rect x="219" y="21" width="6" height="24" rx="2"/>
+  </g>
+</svg>

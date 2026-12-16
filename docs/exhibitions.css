@@ -236,18 +236,35 @@ body.theme-gallery #gallery.media-page{
   .theme-gallery .media-page .album-grid{grid-template-columns:1fr;gap:1.8em}
   .theme-gallery .media-page .album-grid figcaption{flex-direction:row}
 }
-/* Museum wall. The four rails tile independently so that the relief
-   keeps its proportions on square, horizontal and vertical canvases. */
+/* Green paneling and a brass picture light above each frame. */
 body.theme-paintings {
-  --ink:#fff2cf;--muted:#d4c5a4;--deep:#efd19a;--accent:#f8d48c;--line:#877343;
-  background:#142f2a url(assets/paper-grain.svg);color:var(--ink)
+  --ink:#ffefd0;--muted:#ead3a5;--deep:#f9d485;--accent:#f8d48c;--line:#d7b3699e;
+  --panel-inset:clamp(13px,3.35vw,90px);
+  background:#112d29 url(assets/paper-grain.svg);color:var(--ink);isolation:isolate
+}
+body.theme-paintings::before,body.theme-paintings::after {
+  content:"";position:fixed;pointer-events:none;z-index:-1;
 }
 body.theme-paintings::before {
-  content:"";position:fixed;pointer-events:none;inset:0;
-  background:linear-gradient(90deg,#06141169,transparent 15% 85%,#06141169),
-    linear-gradient(#081b19b3,transparent 40%,#081b1945);
+  inset:0;
+  background:radial-gradient(ellipse 95% 83% at 50% 56%,transparent 23%,#000f1080),
+    repeating-linear-gradient(90deg,transparent 0 6px,#c7d7a607 6px 7px,transparent 8px 11px),
+    radial-gradient(ellipse 65% 58% at 50% 10%,#4974569c,transparent 84%),
+    linear-gradient(90deg,#061b1a,transparent 24% 76%,#061b1a);
 }
-.theme-paintings :is(#main,footer){position:relative}
+body.theme-paintings::after {
+  inset:var(--mast-h) var(--panel-inset) -40px;border-inline:2px solid #05201b;
+  box-shadow:0 0 0 1px #e6cf913b,0 0 0 5px #12302a,0 0 0 6px #04110f,0 0 0 7px #afbc7b30,
+    0 0 0 14px #102a23,0 0 0 16px #020e0b,0 0 0 18px #91a78033,0 0 22px 19px #000a0a,
+    inset 0 0 0 1px #7b976c61,inset 0 0 0 7px #18372e,inset 0 0 0 8px #ecca6f55,
+    inset 0 0 0 10px #01100f,inset 0 0 25px 12px #041a16;
+}
+.theme-paintings .mast::before {
+  content:"";position:absolute;inset:100% 0 auto;height:13px;pointer-events:none;
+  box-shadow:0 4px 12px #00100de3;
+  background:linear-gradient(#102f24,#051811 49%,#8d8451 57%,#c4ac6a 65%,#453c20 76%,#192c23 83%,#061a15)
+}
+.theme-paintings #main{overflow-x:clip;text-shadow:0 2px 5px #160e0566}
 .theme-paintings #gallery.media-page{width:min(85.6vw,1370px);margin:clamp(16px,1.65vw,32px) auto 0}
 .theme-paintings #gallery.media-page .heading h2 {
   font:470 clamp(46px,4.7vw,82px)/1.24 Reading,"Songti SC",serif;letter-spacing:.1em;
@@ -270,20 +287,36 @@ body.theme-paintings::before {
 .theme-paintings .salon .album-folder span {display:flex;align-items:center;gap:.5em;color:var(--deep);white-space:nowrap;font:400 clamp(14px,1.07vw,18px) Harbor,sans-serif}
 .theme-paintings .salon .album-folder:hover .icon{translate:3px}
 .theme-paintings #gallery.media-page .album-grid {
-  align-items:center;gap:clamp(50px,5vw,85px) 7%;padding:clamp(28px,3.2vw,54px) 1.2% 2em;
+  align-items:center;gap:clamp(50px,5vw,85px) 7%;padding:clamp(31px,3.2vw,54px) 1.2% 2em;
 }
 .theme-paintings .album-grid figure {position:relative;isolation:isolate}
-.theme-paintings .album-grid figure::before {
-  content:"";position:absolute;inset:-12% -16% 0;z-index:-1;pointer-events:none;
-  background:radial-gradient(ellipse 50% 50% at 50% 50%,#fcd38159, #e3bc7830 57%,transparent);
+.theme-paintings .album-grid figure::before,.theme-paintings .album-grid figure::after {
+  content:"";position:absolute;z-index:-1;pointer-events:none;
 }
+.theme-paintings .album-grid figure::before {
+  inset:clamp(-36px,-2.2vw,-21px) -17% 4%;
+  background:radial-gradient(ellipse 28% 8% at 50% 1.9%,#fff2aaca,#fdde7875 37%,transparent 94%),
+    radial-gradient(ellipse 51% 70% at 50% 26%,#ffe48db5,#ffdc8959 66%,transparent 98%);
+  mask-image:linear-gradient(transparent,#000 3% 70%,transparent 98%),
+    conic-gradient(at 50% -10%,transparent 107deg,#000 132deg 228deg,transparent 253deg);
+  mask-composite:intersect;
+}
+.theme-paintings .album-grid figure::after {
+  inset:clamp(-46px,-3.2vw,-31px) 29% auto;height:clamp(28px,2.2vw,39px);
+  background:url(assets/picture-light.svg) center/contain no-repeat;
+  filter:drop-shadow(0 -2px 3px #080e05cd) drop-shadow(0 4px 5px #ffcd6f80)
+}
+/* Tile the four rails independently to preserve the relief at any aspect ratio. */
 .theme-paintings .album-grid .print,.theme-paintings #viewer figure img {
   --rail:clamp(23px,2.5vw,40px);
   border:var(--rail) solid #674322;
   border-image:url(assets/gilt-frame.webp) 104 104 107 103 / 1 / 0 round;
   background:#301a0a;box-shadow:0 3px 3px #060d0a94,2px 11px 22px #051614b0;
 }
-.theme-paintings .album-grid .print{position:relative;overflow:visible}
+.theme-paintings .album-grid .print{
+  position:relative;overflow:visible;
+  box-shadow:0 2px 4px #000,0 13px 16px -3px #000d0beb,0 23px 35px -8px #001411
+}
 .theme-paintings .album-grid .print::after {
   content:"";position:absolute;inset:-1px;box-shadow:inset 2px 4px 8px #32170273;pointer-events:none
 }
@@ -303,14 +336,18 @@ body.theme-paintings::before {
 .theme-paintings #viewer .circle{color:var(--ink);border-color:var(--line)}
 .theme-paintings #viewer .circle:hover{color:var(--accent);background:#142f2a;border-color:currentColor}
 @media(max-width:950px){
+  body.theme-paintings{--panel-inset:1.65vw}
   .theme-paintings #gallery.media-page{width:90vw}
   .theme-paintings #gallery.media-page .album-grid{column-gap:5%}
+  .theme-paintings .album-grid figure::after{inset-inline:24%}
   .theme-paintings .album-grid .print{--rail:2.6vw}
 }
 @media(max-width:760px){
+  body.theme-paintings{--panel-inset:0px}
+  .theme-paintings .mast::before{height:6px}
   .theme-paintings #gallery.media-page .album-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 7%}
   .theme-paintings .album-grid .print{--rail:4vw}
-  .theme-paintings .album-grid figure::before{inset:-10% -11% 0}
+  .theme-paintings .album-grid figure::after{height:25px}
   .theme-paintings .heading::after{margin-inline:0;background-size:contain,0}
   .theme-paintings #gallery.media-page .heading h2{font-size:40px}
   .theme-paintings #gallery .album-folder{gap:.6em;width:100%}
@@ -320,5 +357,5 @@ body.theme-paintings::before {
 @media(max-width:540px){
   .theme-paintings #gallery.media-page .album-grid{grid-template-columns:100%;padding-inline:6%}
   .theme-paintings .album-grid .print{--rail:8vw}
-  .theme-paintings .album-grid figure::before{inset:-11% -12% 0}
+  .theme-paintings .album-grid figure::before{inset-inline:-12%}
 }
