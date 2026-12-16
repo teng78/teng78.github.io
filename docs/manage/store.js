@@ -8,7 +8,7 @@ const MB = 1024 * 1024
 const encoder = new TextEncoder()
 const shaPattern = /^[a-f0-9]{40}$/
 const slug = /^[a-zA-Z0-9_-]{1,128}$/
-const safePhoto = /^(?:media\/[a-zA-Z0-9_-]+\.webp|assets\/(?:(?:sea|tokyo|leaf)\.jpg|(?:hills|summer-cat)\.webp))$/
+const safePhoto = /^(?:media\/[a-zA-Z0-9_-]+\.webp|assets\/(?:sea|tokyo|leaf)\.jpg)$/
 const safePost = /^posts\/[a-zA-Z0-9_-]+\.md$/
 
 function check(condition, message) {

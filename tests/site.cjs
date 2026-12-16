@@ -95,6 +95,7 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
         await p.locator('.album-back').click()
       }
       await nav('paintings')
+      assert.equal(await p.locator('.salon .album-folder[data-album="AI 油画示例"]').count(),0)
       await p.locator('.album-folder').filter({hasText:'九景'}).click()
       await p.locator('.album-back').waitFor()
       assert.equal(await p.locator('.album-grid img').count(),9)

@@ -1,5 +1,5 @@
 import {desktopLink, selectionFrom} from './entry.js?v=e5ecd9984e'
-import {loadLibrary, publish, tokenRequest} from './store.js?v=0e636bd3e5'
+import {loadLibrary, publish, tokenRequest} from './store.js?v=68df61b9c3'
 import {checkPhoto, createDraftPanel, photoAccept} from './import.js?v=f05b497b1b'
 import {createPinPicker} from './pin.js?v=d8b4095baf'
 

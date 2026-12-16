@@ -111,16 +111,6 @@
       "album": "摄影示例"
     },
     {
-      "id": "hills",
-      "title": "风经过山坡",
-      "type": "AI 油画",
-      "src": "assets/hills.webp",
-      "alt": "白色积云下的绿色山坡，野花向阳开放",
-      "credit": "OpenAI 图像生成",
-      "sample": true,
-      "album": "AI 油画示例"
-    },
-    {
       "id": "tokyo",
       "title": "东京入夜",
       "type": "摄影",
@@ -130,16 +120,6 @@
       "url": "https://unsplash.com/photos/8gPd0AWSjtA",
       "sample": true,
       "album": "摄影示例"
-    },
-    {
-      "id": "cat",
-      "title": "海边午睡",
-      "type": "AI 油画",
-      "src": "assets/summer-cat.webp",
-      "alt": "临海的蓝窗前，一只白猫在绿叶下睡觉",
-      "credit": "OpenAI 图像生成",
-      "sample": true,
-      "album": "AI 油画示例"
     },
     {
       "id": "leaf",
