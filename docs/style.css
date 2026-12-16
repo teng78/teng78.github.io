@@ -1,6 +1,8 @@
 @font-face{font-family:Harbor;src:url(assets/harbor.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Reading;src:url(assets/reader.woff2) format("woff2");font-weight:470;font-display:swap}
 :root{
+  --mast-h:clamp(60px,7.5vh,76px);
+  overflow-y:scroll;scroll-padding-top:var(--mast-h);
   --ink:#092e35;--accent:#006f76;--deep:#03555e;--muted:#4a646b;--line:#cbdee0;
   --measure:min(93.3vw,1500px);--base:clamp(16px,1.25vw,20px);
   color:var(--ink);background:#fff;font:400 var(--base)/1.65 Harbor,"PingFang SC","Microsoft YaHei",sans-serif;
@@ -19,21 +21,41 @@ h1,h2,h3{font-weight:800;line-height:1.26;text-wrap:balance}
 :focus-visible{outline:3px solid #006a87;outline-offset:5px}
 .icon{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.1;flex-shrink:0}
 .prev{transform:rotate(180deg)}
-.skip{position:absolute;z-index:10;top:-140px;left:5%;padding:10px 20px;background:white}
+.skip{position:absolute;z-index:10;top:-140px;left:5%;padding:10px 20px;background:white;color:#0b192c}
 .skip:focus{top:4px}
 .wrap{width:var(--measure);margin-inline:auto}
-.mast{position:absolute;top:0;left:7.2%;width:85.6%;height:5.05vw;z-index:5;display:flex;align-items:center;color:#072e40}
-.logo{width:8.45vw;display:flex;align-items:center;color:#013d4d;margin-right:auto}
-.logo svg{width:100%;aspect-ratio:132 / 54}
-.mast nav{display:flex;align-items:center;gap:4.15vw;margin-right:3.1vw;font-size:clamp(15px,1.42vw,26px);font-weight:620;letter-spacing:.04em}
-.mast nav a{display:flex;align-items:center;position:relative;min-height:44px;padding:.5em 0;white-space:nowrap}
-.mast nav a:after{content:"";position:absolute;bottom:1px;left:-6%;right:-6%;height:.17em;border-radius:2em;background:#006575;transform:scaleX(0);transition:transform .22s}
-.mast nav a[aria-current]:after,.mast nav a:hover:after{transform:scaleX(1)}
-.git{display:flex;align-items:center;gap:2.75vw;min-height:44px}
-.git:before{content:"";width:1px;height:1.8vw;background:currentColor}
-.git svg{width:clamp(23px,2.12vw,40px);height:auto;aspect-ratio:1}
-.logo,.git{transition:color .2s}
-.git:hover,.logo:hover{color:#006a72}
+
+/* One masthead for every route, independent of the section palette. */
+.mast{
+  position:sticky;top:0;z-index:9;flex:none;display:flex;align-items:center;
+  height:var(--mast-h);padding:0 max(2vw,22px);
+  color:#f1f6ff;background:#0b192c;border-bottom:1px solid #c6deff24;
+}
+.mast :focus-visible{outline:2px solid #bcd9ff;outline-offset:3px}
+.logo,.git{display:flex;align-items:center;min-height:44px;flex:none;transition:color .2s}
+.logo{margin-right:auto;gap:clamp(8px,1vw,16px)}
+.logo img{width:36px;height:36px;border-radius:50%;border:2px solid white}
+.logo svg{width:67px;aspect-ratio:132/54}
+.menu{display:none}
+.mast nav{
+  display:flex;align-items:center;gap:2.6vw;margin-right:3.1vw;
+  font-size:clamp(14px,1vw,17px);font-weight:480;letter-spacing:.04em;
+}
+.mast nav a{
+  display:flex;align-items:center;position:relative;min-height:44px;padding:.5em 0;
+  white-space:nowrap;color:#c1cee1;
+}
+.mast nav a::after{
+  content:"";position:absolute;bottom:1px;left:-6%;right:-6%;height:2px;border-radius:2em;
+  background:#91bcff;transform:scaleX(0);transition:transform .22s;
+}
+.mast nav a:is([aria-current],:hover){color:#f1f6ff}
+.mast nav a:is([aria-current],:hover)::after{transform:scaleX(1)}
+.git{gap:2.75vw}
+.git::before{content:"";width:1px;height:1.8vw;background:currentColor}
+.git svg{width:23px;aspect-ratio:1}
+.git:hover,.logo:hover{color:#91bcff}
+
 .coast{position:relative;isolation:isolate;width:100%;aspect-ratio:2003/785;overflow:hidden;color:#0b2b38;background:#ddf3ff}
 .coast picture,.scene{position:absolute;inset:0;width:100%;height:100%}
 .coast picture{z-index:-1}
@@ -119,9 +141,6 @@ h1,h2,h3{font-weight:800;line-height:1.26;text-wrap:balance}
 .about-copy>a{flex-shrink:0}
 footer{margin-top:clamp(64px,8vw,128px);background:#f1fafb;color:var(--muted)}
 footer .wrap{font-size:.88em;min-height:95px;padding:1.3em 2.3em}
-.subpage .mast{position:relative;min-height:5em}
-.subpage .mast .logo{max-width:124px}
-.subpage .mast nav{font-size:clamp(16px,1.35vw,21px)}
 .inner{max-width:1050px;margin-top:2em;min-height:64vh}
 .inner>.back{margin-bottom:2em;font-size:.94em}
 .inner .heading{margin:0 0 1.4em}
@@ -136,7 +155,7 @@ footer .wrap{font-size:.88em;min-height:95px;padding:1.3em 2.3em}
 .prose h2{font:750 1.4em/1.5 Harbor,sans-serif;margin-top:2em}
 .prose code{font: .86em monospace;background:#edf5f4;border-radius:4px;padding:.15em .28em}
 .prose a{color:var(--accent)}
-html:has(dialog[open]){overflow:hidden}
+html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable}
 #viewer{background:#0b1a20;color:white;border:0;margin:0;width:100%;height:100%;max-width:100%;max-height:100%;padding:0;overscroll-behavior:contain}
 #viewer[open]{display:grid;place-items:center}
 #viewer::backdrop{background:#0b1a20}

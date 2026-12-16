@@ -1,12 +1,9 @@
 @media(min-width:1620px){
   .lead .copy{padding:34px 44px}
   .heading{margin-left:46px}
-  .mast nav{gap:3.7vw}
 }
 @media(max-width:1050px){
   :root{--measure:92vw}
-  .mast{height:7vw}
-  .mast nav{gap:3.3vw}
   .heading{margin:0 1vw 2vw 3vw}
   .lead{grid-template-columns:46% 54%}
   .lead .copy{padding:2.1vw}
@@ -27,13 +24,17 @@
   .lead img{object-fit:cover;object-position:center}
 }
 @media(max-width:760px){
-  :root{--measure:min(89vw,570px)}
-  .mast,.subpage .mast{width:92%;left:4%;height:62px;min-height:0}
-  .mast nav,.subpage .mast nav{font-size:clamp(13px,3.7vw,17px);gap:3.1vw;letter-spacing:0;margin-right:3.25vw}
-  .mast nav a{min-height:40px}
-  .mast nav a:after{height:2.5px;bottom:3px}
-  .logo{width:clamp(50px,14.5vw,83px);min-height:44px}
-  .git:before{display:none}
+  :root{--measure:min(89vw,570px);--mast-h:clamp(62px,7.5vh,76px)}
+  .menu{display:flex;gap:.42em;align-items:center;margin-right:1.2em;min-height:44px;font-weight:600}
+  .mast nav{
+    display:none;position:absolute;top:100%;right:4%;margin:0;min-width:200px;
+    max-height:calc(100dvh - var(--mast-h));overflow:auto;padding:10px 12px;
+    background:#0b192c;border:1px solid #c6deff24;border-radius:0 0 12px 12px;box-shadow:0 12px 32px #020b1866;
+  }
+  .mast.expanded nav{display:grid;align-items:stretch;gap:0}
+  .mast nav a{padding-inline:.75em;font-size:16px}
+  .mast nav a::after,.git::before{display:none}
+  .mast nav a[aria-current]{color:#f1f6ff;background:#1c3454;border-radius:6px}
   .git{padding-inline:1vw}
   .git svg{width:clamp(20px,5.8vw,27px)}
   .coast{aspect-ratio:1122/1402}
@@ -86,8 +87,11 @@
   .previous,.next{bottom:max(14px,env(safe-area-inset-bottom))}
   .previous{left:calc(50% - 62px)}.next{right:calc(50% - 62px)}
 }
+@media(max-height:500px){
+  :root{--mast-h:48px}
+  .mast.expanded nav{grid-template-columns:1fr 1fr}
+}
 @media(max-width:370px){
-  .mast nav,.subpage .mast nav{gap:2.55vw}
   .lead .copy,.small .copy{padding:1em}
   .button,.lead .button{font-size:13px;padding-inline:.8em}
   .filters{gap:.65em;font-size:13px}

@@ -15,7 +15,26 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       assert.equal(await p.locator('nav a').count(),8)
       assert.equal(await p.locator('.logo img').evaluate(img=>img.naturalWidth),1080)
       const fit=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+p.url()+' '+width)
-      const nav=async(name)=>{if(width<761) await p.locator(".menu").click();await p.locator('nav a[href="#'+name+'"]').click(); await p.locator('body.theme-'+name).waitFor(); await fit()}
+      const headers = {}
+      const nav = async name=>{
+        if(width<761) await p.locator('.menu').click()
+        await p.locator('nav a[href="#'+name+'"]').click()
+        await p.locator('body.theme-'+name).waitFor()
+        assert.equal(await p.locator('.mast nav [aria-current="page"]').getAttribute('href'),'#'+name)
+        headers[name] = await p.locator('.mast').evaluate(async mast=>{
+          await document.fonts.ready
+          const box = el=>{
+            const {x,y,width,height} = el.getBoundingClientRect()
+            return [x,y,width,height].map(Math.round)
+          }
+          const controls = [...mast.querySelectorAll('.logo img,.logo svg,.menu,nav a,.git svg')]
+          return {
+            bar:box(mast), background:getComputedStyle(mast).backgroundColor,
+            controls:controls.filter(el=>el.getClientRects().length).map(box)
+          }
+        })
+        await fit()
+      }
       await fit()
       assert.equal(await p.locator('#posts:visible,#about:visible,#gallery:visible').count(),0)
       assert.equal(await p.locator('#featured .project').count(),3)
@@ -34,6 +53,10 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       await fit()
       await nav('gallery')
       const roll = p.locator('.film-roll:has(.negatives)').first()
+      if(width>=761) assert(await p.locator('#gallery').evaluate(el=>{
+        const {left,right} = el.getBoundingClientRect()
+        return Math.abs(left+right-document.documentElement.clientWidth)<=2
+      }),'photography section should be horizontally centered')
       if(await roll.count()){
         const frame = roll.locator('.negatives [data-frame]').nth(1)
         const preview = roll.locator('.viewfinder a.print')
@@ -161,6 +184,11 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       await p.locator('#about .qq').click()
       assert.equal(await p.evaluate(()=>window.copiedValue),'3514049871')
       await nav('home')
+      assert.equal(headers.personal.background,'rgb(11, 25, 44)')
+      assert.equal(headers.personal.bar[2],await p.evaluate(()=>document.documentElement.clientWidth))
+      for(const [name,header] of Object.entries(headers)){
+        assert.deepEqual(header,headers.personal,'header differs from #personal on #'+name+' at '+width+'px')
+      }
       await p.goto(url+'#photo/green-04'); await p.reload()
       await p.waitForSelector('dialog[open]')
       assert((await p.locator('#viewer strong').textContent()).includes('流星与雪峰'))

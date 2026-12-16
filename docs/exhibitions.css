@@ -1,8 +1,25 @@
 /* Photography, paintings and personal albums share the same viewer. */
 body.theme-gallery {
   --ink:#fff2d4; --accent:#ffc866; --deep:#ffda93; --muted:#cfbda1; --line:#694d31;
-  color:var(--ink); background:#1b1917 url(assets/paper-grain.svg);
+  --workbench:url(assets/darkroom-workbench.webp);
+  color:var(--ink);background:#170c07;
 }
+html:has(.theme-gallery){scrollbar-color:#996340 #170c07}
+.theme-gallery #main{isolation:isolate;position:relative;overflow:clip}
+/* Anchor the camera and film reels separately as the desk changes aspect ratio. */
+.theme-gallery #main::before,.theme-gallery #main::after{
+  content:"";pointer-events:none;position:absolute;z-index:-2;inset:0 0 auto;
+  height:min(56.28vw,110svh);top:clamp(-10vw,31svh - 24vw,0px);
+  background:var(--workbench) center top / cover no-repeat;
+  mask-image:linear-gradient(#000 27vw,transparent 36vw);
+}
+.theme-gallery #main::after{
+  height:calc(100svh - var(--mast-h));top:0;background-position:center bottom;
+  mask-image:linear-gradient(transparent 48%,#000 72%,#000 95%,transparent);
+}
+.theme-gallery #main:not(:has(.film-roll))::before,
+.theme-gallery #main:not(:has(.film-roll))::after{opacity:.3}
+body.theme-gallery footer{margin:0;background:#160c08}
 #gallery.media-page {scroll-margin-top:100dvh}
 #gallery.media-page .heading{position:relative;isolation:isolate;margin:0;gap:1em;flex-wrap:nowrap}
 #gallery.media-page .heading h2{letter-spacing:0;line-height:1.04}
@@ -37,40 +54,58 @@ body.theme-gallery {
 }
 .theme-gallery ::selection{background:var(--accent);color:#1d1712}
 .theme-gallery :focus-visible{outline-color:var(--accent)}
-.theme-gallery .git:hover{color:var(--accent)}
 body.theme-gallery #gallery.media-page{
-  width:min(85.6vw,1390px);padding:clamp(14px,1.5vw,27px) 0 0;
+  --desk:min(85vw,156svh,2120px);--column-gap:6%;--print-width:.64;
+  --columns:minmax(0,1fr) calc(100% * var(--print-width));
+  width:var(--desk);margin:0 auto;padding:clamp(28px,4.5svh,64px) 0;
 }
-.theme-gallery #gallery.media-page .heading {gap:clamp(18px,3vw,56px);margin-bottom:clamp(28px,2.6vw,48px)}
-.theme-gallery #gallery.media-page .heading h2 {
-  display:flex;align-items:center;gap:.34em;font:470 clamp(58px,5.1vw,86px)/1.1 Reading,"Songti SC",serif;
+.theme-gallery #gallery.media-page .heading{margin-bottom:clamp(24px,3vw,54px)}
+.theme-gallery #gallery.media-page .heading h2{
+  display:flex;align-items:center;gap:.32em;white-space:nowrap;
+  font:470 clamp(42px,min(4.55vw,8.4svh),114px)/1.1 Reading,"Songti SC",serif;
+  text-shadow:0 2px 10px #100600;
 }
-.theme-gallery #gallery.media-page .heading h2::after {
+.theme-gallery #gallery.media-page .heading h2::after{
   display:block;position:static;background:url(assets/photography.svg) no-repeat center/contain;
   width:3em;height:1.14em;margin-top:.18em;
 }
-.theme-gallery .heading::after {
-  content:"";flex:1;height:14px;opacity:.8;
-  background:linear-gradient(var(--rim),var(--rim)) no-repeat center bottom/3px 100%,
-    repeating-linear-gradient(to right,#926735 0 1px,transparent 1px 60px) center bottom/60px 85% repeat-x,
-    repeating-linear-gradient(to right,#926735 0 1px,transparent 1px 12px) center bottom/12px 42% repeat-x;
+.theme-gallery #gallery.media-page .manage-link{
+  color:var(--muted);font-size:clamp(14px,1vw,18px);
 }
-.theme-gallery #gallery.media-page .manage-link{order:2;color:var(--muted);font-size:clamp(14px,1vw,17px)}
-.theme-gallery .film-roll {
-  display:grid;grid-template-columns:30% minmax(0,1fr);align-items:center;gap:6%;
-}
-.film-roll+.film-roll {margin-top:3em;border-top:1px solid var(--line);padding-top:3.5em}
-.film-controls{min-width:0}
-.film-roll:first-child .film-controls::before,.theme-gallery .heading h2::before,
-.theme-gallery .album-empty::before {
-  content:"";display:block;aspect-ratio:9/4;width:85%;max-width:340px;margin:0 auto clamp(30px,3.1vw,56px);
+.theme-gallery #gallery.media-page .manage-link:hover{color:var(--accent)}
+.theme-gallery .album-empty{text-align:center}
+.theme-gallery .album-empty::before{
+  content:"";display:block;aspect-ratio:9/4;width:85%;max-width:340px;margin:0 auto 2em;
   background:url(assets/film-camera.webp) no-repeat center/contain;
   filter:invert(1) sepia(1) saturate(1.7) brightness(.78);mix-blend-mode:screen;
 }
-.theme-gallery .album-empty{text-align:center}
+
+/* The first roll shares the title's column. Subsequent albums keep the same print width. */
+.theme-gallery .film-roll{
+  display:grid;grid-template-columns:var(--columns);align-items:center;column-gap:var(--column-gap);
+}
+.film-roll+.film-roll{position:relative;grid-column:1/-1;margin-top:4em;border-top:1px solid var(--line);padding-top:4em}
+.film-roll+.film-roll::before{
+  content:"";pointer-events:none;position:absolute;z-index:-2;inset:0 auto -4em 50%;width:100vw;translate:-50%;
+  background:var(--workbench) center / 200% auto no-repeat;
+  mask-image:linear-gradient(transparent,#000b 26% 76%,transparent);
+}
+.film-controls{min-width:0}
+@media(min-width:761px){
+  body.theme-gallery #gallery.media-page:has(.film-roll){
+    display:grid;grid-template-columns:var(--columns);column-gap:var(--column-gap);
+    grid-template-rows:minmax(min(18vw,28svh),1fr) max-content max-content max-content minmax(0,.24fr);
+    min-height:calc(100svh - var(--mast-h));
+  }
+  .theme-gallery #gallery:has(.film-roll) :is(.heading,.albums,.film-roll:first-child){display:contents}
+  .theme-gallery #gallery:has(.film-roll) .heading h2{grid-area:2/1;margin-bottom:clamp(12px,2.2svh,44px)}
+  .theme-gallery #gallery:has(.film-roll) .manage-link{grid-area:4/1;justify-self:center;margin-top:.65em}
+  .film-roll:first-child .film-controls{grid-area:3/1}
+  .film-roll:first-child .viewfinder{grid-area:1/2/6;align-self:center}
+}
 .theme-gallery .film-controls .album-folder {
   flex-direction:row;align-items:center;justify-content:space-between;gap:.7em;
-  min-height:44px;font:470 clamp(22px,2.05vw,36px)/1.45 Reading,"Songti SC",serif;
+  min-height:44px;font:470 clamp(21px,1.85vw,38px)/1.45 Reading,"Songti SC",serif;
 }
 .film-controls .album-folder strong {font-weight:470;min-width:0;overflow-wrap:anywhere}
 .film-controls .album-folder span {
@@ -82,15 +117,15 @@ body.theme-gallery #gallery.media-page{
 .negatives {
   --gap:clamp(6px,.72vw,12px);
   display:flex;gap:var(--gap);padding:clamp(20px,1.6vw,26px) var(--gap);
-  margin:clamp(14px,1.32vw,24px) 0 .65em;
+  margin:clamp(10px,1vw,22px) 0 clamp(14px,1.25vw,28px);
   background:var(--slots) left top 5px/auto 10px round no-repeat,
     var(--slots) left bottom 5px/auto 10px round no-repeat var(--film);
-  border-block:1px solid #49331e;
+  border-block:1px solid #634223;box-shadow:0 2px 4px #080301cc,0 10px 20px #0902009c;
   overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none;
   scroll-snap-type:x proximity;scroll-padding-inline:var(--gap);
 }
 .negatives button {
-  flex:1 0 calc((100% - 2 * var(--gap))/3);min-width:0;aspect-ratio:1.42;
+  flex:1 0 calc((100% - 2 * var(--gap))/3);min-width:0;aspect-ratio:1.5;
   scroll-snap-align:start;position:relative;
 }
 .negatives img {width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:50% 35%;opacity:.7;transition:opacity .25s}
@@ -99,7 +134,7 @@ body.theme-gallery #gallery.media-page{
 .negatives button:focus-visible {outline:3px solid var(--ink);outline-offset:1px}
 .wind {display:flex;align-items:center;justify-content:space-between;gap:.7em}
 .wind button {
-  display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);
+  display:grid;place-items:center;width:clamp(44px,3vw,62px);aspect-ratio:1;border:1px solid #ca965d99;
   border-radius:50%;transition:color .2s,border-color .2s;
 }
 .wind button:hover{border-color:currentColor;color:var(--accent)}
@@ -107,28 +142,43 @@ body.theme-gallery #gallery.media-page{
 .wind .icon{stroke-width:1.6}
 .wind span{color:var(--muted);font:400 clamp(14px,1.15vw,20px) Consolas,monospace;font-variant-numeric:tabular-nums;word-spacing:.32em}
 .wind b {font-weight:500;color:var(--accent)}
-.viewfinder {min-width:0;position:relative}
-.viewfinder .print {
-  position:relative;isolation:isolate;padding:clamp(9px,.95vw,18px);
-  border-radius:0;background:var(--film);
+/* A loose print, a second sheet and a strip of translucent tape. */
+.viewfinder{
+  --paper:clamp(10px,1.22vw,26px);
+  min-width:0;max-width:100%;position:relative;padding:var(--paper) var(--paper) 0;
+  background:#efe5d0 url(assets/paper-grain.svg);box-shadow:0 1px 3px #090401aa,0 16px 32px #060200a6;
 }
-.viewfinder .print::before,.viewfinder .print::after{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(currentColor 0 0) top left,linear-gradient(currentColor 0 0) top right,
-    linear-gradient(currentColor 0 0) bottom left,linear-gradient(currentColor 0 0) bottom right;
-  background-size:1px 22px;background-repeat:no-repeat;color:var(--accent);
+.viewfinder::before{
+  content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+  transform:rotate(-3deg) translate(-.45%,.6%);
+  background:#bca789 url(assets/paper-grain.svg);box-shadow:0 2px 8px #0b0301c9;
 }
-.viewfinder .print::after{background-size:22px 1px}
-.viewfinder .print img {aspect-ratio:3/2;object-fit:contain;object-position:center}
+.viewfinder .print{position:relative;border-radius:0}
+.viewfinder .print img{aspect-ratio:3/2;object-fit:contain;object-position:center}
+@media(min-width:761px){
+  .viewfinder{justify-self:center;width:fit-content}
+  .viewfinder .print img{
+    width:auto;margin:auto;aspect-ratio:auto;
+    height:calc((var(--desk) * var(--print-width) - 2 * var(--paper)) / 1.5);
+  }
+}
 .viewfinder .print:hover img{transform:none}
+.viewfinder::after{
+  content:"";position:absolute;pointer-events:none;left:39%;top:0;width:22%;aspect-ratio:5;
+  transform:translateY(-45%) rotate(-4deg);background:url(assets/paper-grain.svg),#debf86a8;
+  border-block:1px solid #e8ce9a66;
+  clip-path:polygon(1% 0,100% 0,99% 12%,100% 24%,99% 35%,99.6% 52%,98.7% 64%,100% 85%,99% 100%,0 100%,1% 82%,0 71%,.6% 52%,0 35%,1.1% 29%,0 12%);
+}
 .viewfinder figcaption{
-  display:flex;align-items:center;justify-content:space-between;gap:.35em 1em;flex-wrap:wrap;
-  margin-top:.85em;color:var(--muted);font-size:clamp(14px,1.05vw,18px);
+  display:flex;align-items:center;justify-content:space-between;gap:.25em .75em;flex-wrap:wrap;
+  padding:calc(var(--paper)*.88) 0;color:#634732;font-size:clamp(14px,1vw,19px);
 }
-.viewfinder strong, .theme-gallery .album-grid figcaption strong {
-  color:var(--ink);font:470 clamp(20px,1.55vw,27px)/1.4 Reading,"Songti SC",serif;
+.viewfinder strong,.theme-gallery .album-grid figcaption strong{
+  font:470 clamp(20px,1.65vw,36px)/1.4 Reading,"Songti SC",serif;
 }
-.viewfinder .print:is(:hover,:focus-visible)+figcaption strong{color:var(--accent)}
+.viewfinder strong{color:#372310;letter-spacing:.08em}
+.viewfinder .author:hover{text-decoration:underline}
+.viewfinder .author:focus-visible{outline-color:#613613}
 @media(prefers-reduced-motion:no-preference){
   .viewfinder img{animation:develop .46s cubic-bezier(.16,1,.3,1)}
   @keyframes develop {from {opacity:.65;filter:saturate(.45)}}
@@ -145,30 +195,44 @@ body.theme-gallery #gallery.media-page{
 .theme-gallery #viewer .circle{color:var(--ink);border-color:var(--line)}
 .theme-gallery #viewer .circle:hover{color:var(--accent);background:#1d1712;border-color:currentColor}
 @media(min-width:761px) and (max-width:1020px){
-  body.theme-gallery #gallery.media-page{width:90vw}
-  .theme-gallery .film-roll{grid-template-columns:33% minmax(0,1fr);gap:4%}
-  .film-roll:first-child .film-controls::before{width:68%;margin-bottom:.85em}
+  body.theme-gallery #gallery.media-page{--desk:90vw;--column-gap:5%;--print-width:.62}
+  .theme-gallery .film-controls .album-folder{gap:.25em;font-size:20px}
+}
+@media(min-width:761px) and (max-aspect-ratio:7/5){
+  .theme-gallery #main::before{
+    height:67vw;top:min(0px,30svh - 29vw);background-position:25% top;
+    mask-image:linear-gradient(#000 52%,transparent 95%);
+  }
+  .theme-gallery #main::after{
+    background-size:100% auto;
+    mask-image:linear-gradient(to top,transparent,#000 6vw,#000 16vw,transparent 29vw)
+  }
+  body.theme-gallery #gallery.media-page:has(.film-roll){min-height:min(106vw,100svh - var(--mast-h))}
 }
 @media(max-width:760px){
-  body.theme-gallery #gallery.media-page{width:89vw;max-width:570px}
-  .theme-gallery #gallery.media-page .heading h2{font-size:clamp(38px,10.5vw,58px)}
-  .theme-gallery #gallery.media-page .heading{margin-bottom:1.35em;justify-content:space-between;gap:10px}
-  .theme-gallery .heading::after{display:none}
-  body.theme-gallery #gallery.media-page:has(.film-roll){display:flex;flex-direction:column}
-  .theme-gallery #gallery.media-page:has(.film-roll) .heading{display:contents}
-  .theme-gallery #gallery.media-page:has(.film-roll) .heading h2{margin-bottom:.5em;white-space:nowrap;isolation:auto}
-  .theme-gallery #gallery.media-page:has(.film-roll) .heading h2::before{
-    display:block;position:static;order:2;margin:0 0 0 auto;width:30%;height:auto;transform:none;z-index:auto;
+  .theme-gallery #main::before{
+    top:0;height:88vw;background-position:6% top;
+    mask-image:linear-gradient(#000 50%,transparent 95%);
   }
-  .theme-gallery #gallery.media-page:has(.film-roll) .manage-link{align-self:center;margin-top:1.5em}
-  body.theme-gallery:has(.film-roll) footer{margin-top:1.4em}
-  .theme-gallery .film-roll{grid-template-columns:100%;gap:1.35em}
-  .film-roll:first-child .film-controls::before{display:none}
-  .film-controls {display:contents}
-  .film-controls h3{grid-row:1}
-  .viewfinder {grid-row:2}
+  .theme-gallery #main::after{
+    height:100%;background-position:right bottom;background-size:auto 93vw;
+    mask-image:linear-gradient(to top,#000a,transparent 49vw);
+  }
+  body.theme-gallery #gallery.media-page{width:min(88vw,560px);padding:2em 0}
+  .theme-gallery #gallery.media-page .heading h2{font-size:clamp(32px,9vw,56px)}
+  .theme-gallery #gallery.media-page .heading{margin-bottom:1.6em;gap:10px}
+  body.theme-gallery #gallery.media-page:has(.film-roll){display:flex;flex-direction:column;padding-top:0}
+  .theme-gallery #gallery:has(.film-roll) .heading{display:contents}
+  .theme-gallery #gallery:has(.film-roll) .heading h2{
+    margin:0 0 0 auto;min-height:clamp(130px,36vw,216px);font-size:clamp(32px,9.4vw,58px)
+  }
+  .theme-gallery #gallery:has(.film-roll) .manage-link{order:1;align-self:center;margin-top:1.4em}
+  .theme-gallery .film-roll{grid-template-columns:100%;row-gap:.85em}
+  .film-controls{display:contents}
+  .viewfinder{grid-row:1;margin-bottom:.9em}
+  .viewfinder figcaption{font-size:13px}
+  .viewfinder strong{font-size:18px}
   .film-controls .negatives{margin:0}
-  .film-controls .wind{margin-top:-.65em}
   .theme-gallery .media-page .album-grid{grid-template-columns:1fr;gap:1.8em}
   .theme-gallery .media-page .album-grid figcaption{flex-direction:row}
 }
@@ -184,7 +248,6 @@ body.theme-paintings::before {
     linear-gradient(#081b19b3,transparent 40%,#081b1945);
 }
 .theme-paintings :is(#main,footer){position:relative}
-.theme-paintings .git:hover{color:var(--accent)}
 .theme-paintings #gallery.media-page{width:min(85.6vw,1370px);margin:clamp(16px,1.65vw,32px) auto 0}
 .theme-paintings #gallery.media-page .heading h2 {
   font:470 clamp(46px,4.7vw,82px)/1.24 Reading,"Songti SC",serif;letter-spacing:.1em;

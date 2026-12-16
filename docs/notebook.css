@@ -1,9 +1,10 @@
 /* Reserve the mast and a single row for navigation. Paper always fits between them. */
-html:has(body.theme-posts),body.theme-posts {height:100dvh;overflow:clip;background:#100803}
+html:has(body.theme-posts){background:#100803;scrollbar-color:#100803 #100803}
 body.theme-posts {
+  height:100dvh;overflow:clip;background:#100803;
   --ink:#ffebc5;--deep:#ffdc95;--accent:#efb365;--muted:#d9be98;--line:#684624;
   --paper-ink:#382013;--sepia:#683718;
-  --mast-h:clamp(68px,6.5vw,100px);--controls:clamp(58px,7.6dvh,84px);
+  --controls:clamp(58px,7.6dvh,84px);
   --space:calc(100dvh - var(--mast-h) - var(--controls) - 4px);
   --book-w:min(78vw,var(--space)*1.68,1560px);
   --book-h:min(var(--space),var(--book-w)*.68);
@@ -26,9 +27,6 @@ body.theme-posts {
   .theme-posts::after{animation:lamp-light 5.7s ease-in-out infinite alternate}
   @keyframes lamp-light {0%,43%,74%{filter:brightness(.96)}36%,56%,100%{filter:brightness(1.09)}}
 }
-body.theme-posts .mast {min-height:0;height:var(--mast-h);flex:none}
-.theme-posts .mast nav a[aria-current]::after{background:var(--accent)}
-.theme-posts .git:hover{color:var(--accent)}
 .theme-posts :focus-visible{outline-color:currentColor}
 body.theme-posts footer{display:none}
 .theme-posts #main {min-height:0}
@@ -144,9 +142,6 @@ body.theme-posts footer{display:none}
   body.theme-posts {--book-w:min(89vw,var(--space)*1.76);--offset:2%;--outer:calc(var(--book-w)*.072);--fold:calc(var(--book-w)*.037)}
   .book-columns {line-height:1.72}
 }
-@media(max-width:760px){
-  body.theme-posts {--mast-h:62px}
-}
 @media(max-aspect-ratio:4/5),(max-width:760px) and (orientation:portrait),(max-width:555px){
   body.theme-posts {
     --single:1;--offset:0%;--book-w:min(97vw,730px);--book-h:min(var(--space),var(--book-w)*1.74);
@@ -182,9 +177,7 @@ body.theme-posts footer{display:none}
   .theme-posts #posts:has(.book-controls:not([hidden])) .manage-link{display:none}
 }
 @media(max-height:500px) {
-  body.theme-posts {--mast-h:48px;--controls:46px;--print-size:15px}
-  .theme-posts .mast.expanded nav{display:grid;grid-template-columns:1fr 1fr;top:46px}
-  .theme-posts .mast .logo img{width:34px;height:34px}
+  body.theme-posts {--controls:46px;--print-size:15px}
   .book-columns {line-height:1.57}
   .theme-posts .book-columns>h1{font-size:22px}
   .theme-posts .essay .meta{margin:.2em 0 .6em}

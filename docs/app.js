@@ -3,10 +3,9 @@
   const $ = (s, el = document) => el.querySelector(s)
   const $$ = (s, el = document) => [...el.querySelectorAll(s)]
   const home = $('#homepage'), inner = $('.inner'), page = $('#page'), viewer = $('#viewer')
-  const tones = {home:'#bce6fe', works:'#081520', gallery:'#1b1917', paintings:'#142f2a', personal:'#091526', courses:'#f4f2e8', posts:'#160f0a', about:'#100f19'}
+  const screens = { home:'首页', works:'GitHub 项目', courses:'课程网站', gallery:'摄影', paintings:'油画', personal:'个人精选', posts:'随笔', about:'关于' }
   function setTheme(section) {
     document.body.className = (section==='home' ? '' : 'subpage ') + 'theme-' + section
-    $('meta[name=theme-color]').content = tones[section]
     for (const a of $$('nav a')) {
       if (a.hash === '#' + section) a.setAttribute('aria-current','page')
       else a.removeAttribute('aria-current')
@@ -16,7 +15,7 @@
   // Direct links should not flash the coastal homepage while the library loads.
   const landing = location.hash.slice(1).split(/[/?]/)[0]
   if (landing === 'post') setTheme('posts')
-  else if (Object.hasOwn(tones, landing)) setTheme(landing)
+  else if (Object.hasOwn(screens, landing)) setTheme(landing)
   try {
     const r = await fetch('library.json', {cache:'no-cache'})
     if (!r.ok) throw Error('内容载入失败')
@@ -322,7 +321,6 @@
     }
   })
   document.addEventListener('click',e=>{ if (!e.target.closest('.mast')) toggleMenu(false) })
-  const screens = { home:'首页', works:'GitHub 项目', courses:'课程网站', gallery:'摄影', paintings:'油画', personal:'个人精选', posts:'随笔', about:'关于' }
   function route(initial = false) {
     const [path,query] = location.hash.slice(1).split('?')
     let [name,id=''] = path.split('/')

@@ -59,6 +59,6 @@ npm run test:browser
 - [PA-ICS2026](https://github.com/teng78/PA-ICS2026)、[oop-graph-algorithms](https://github.com/teng78/oop-graph-algorithms)、[SubmitReady](https://github.com/teng78/SubmitReady) 为展出的项目。[PA 复盘](https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md)可从 GitHub 项目页进入。
 - [《语言的诅咒》](https://teng78.github.io/#post/language-curse) 是 L 的第一篇随笔。[绿调厚涂装饰油画 · 九景](https://teng78.github.io/#paintings) 为 L 提供的 AI 油画作品。个人头像由站主提供。
 - 摄影示例来自 [Cesar Andriola](https://unsplash.com/photos/XZ1LKbyRtRI)、[Sora Sagano](https://unsplash.com/photos/8gPd0AWSjtA) 和 [MAK](https://unsplash.com/photos/05YHB0Kj3iA)，遵循 [Unsplash License](https://unsplash.com/license)。
-- 海景、首页标题笔迹、海鸥、图算法与工具插画、图论课程插画、胶片相机、两幅油画示例、金色画框、山湖夜景与灯下笔记本场景使用 OpenAI 图像生成制作。关于页的星轨、灯塔和海面由 `docs/night-sky.js` 在浏览器内绘制。
+- 海景、首页标题笔迹、海鸥、图算法与工具插画、图论课程插画、胶片相机、摄影页的暗房工作台、两幅油画示例、金色画框、山湖夜景与灯下笔记本场景使用 OpenAI 图像生成制作。关于页的星轨、灯塔和海面由 `docs/night-sky.js` 在浏览器内绘制。
 - 旅行示意图与城市参考点使用 [China-GeoData](https://github.com/Supeset/China-GeoData) 和 [Natural Earth](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) 数据。来源和许可说明见 [地图](docs/assets/travel-map.svg) 与 [城市表](docs/assets/cities.js)。坐标用于近似展示照片位置。
 - Noto Sans SC 与 Noto Serif SC 的许可见 [OFL-sans.txt](docs/assets/OFL-sans.txt) 和 [OFL.txt](docs/assets/OFL.txt)。

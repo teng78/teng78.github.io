@@ -1,16 +1,6 @@
-/* Keep the site signature and navigation in the same place across sections. */
 body {min-height:100dvh;display:flex;flex-direction:column}
 #main {flex:1}
 #main:focus{outline:0}
-.menu{display:none}
-.mast nav,.subpage .mast nav{gap:clamp(22px,2.6vw,42px);font-size:clamp(15px,1.25vw,21px)}
-.mast nav a[aria-current=page]:after{transform:scaleX(1);background:var(--accent)}
-body:not(.theme-home) .mast,body:not(.theme-home) .logo{color:var(--ink)}
-body:not(.theme-home) .mast{height:auto;min-height:clamp(72px,6.5vw,100px)}
-.mast .logo,.subpage .mast .logo{width:auto;max-width:none;gap:clamp(8px,1vw,16px);flex:none}
-.mast .logo img{width:clamp(34px,3.3vw,54px);height:auto;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px #00203325}
-.mast .logo svg{width:clamp(58px,6.7vw,105px)}
-body:not(.theme-home) .mast nav a:hover:after{background:currentColor}
 body:not(.theme-home) footer{background:none;color:var(--muted);border-top:1px solid var(--line);margin-top:4em}
 footer .wrap{padding-inline:3vw;flex-wrap:wrap}
 footer .signature,.contact{display:flex;align-items:center;gap:0 1.6em;flex-wrap:wrap}
@@ -18,8 +8,6 @@ footer .signature a:hover,.contact a:hover{text-decoration:underline;text-underl
 footer .text-link{color:inherit}
 .manage-link{font-size:.92em;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:.28em}
 .manage-link:hover{text-decoration:underline}
-.theme-home .mast nav{margin-right:2.8vw}
-.theme-home .git{gap:2.5vw}
 #featured-works{margin-top:1.45vw}
 .more-photos{display:flex;align-items:center;gap:1.4em}
 #highlights .heading{flex-wrap:wrap;row-gap:0}
@@ -181,15 +169,14 @@ body.theme-about {
   --ink:#fffaf2;--deep:#fff3df;--accent:#ffdfa9;--muted:#c8c2d0;--line:#393141;
   color:var(--ink);background:#100f19;
 }
-.theme-about .mast {position:absolute;text-shadow:0 2px 6px #080611}
-.theme-about .git:hover,.stargazer .text-link:hover {color:var(--accent)}
+.stargazer .text-link:hover {color:var(--accent)}
 .theme-about footer .text-link {color:inherit}
 body.theme-about footer {margin-top:0}
 .theme-about button:focus-visible {outline-color:var(--accent)}
 .theme-about ::selection {color:#100f19;background:var(--accent)}
 #about {
   position:relative;isolation:isolate;display:flex;flex-direction:column;
-  min-height:100vh;min-height:100svh;padding:48svh 7.2vw clamp(20px,4svh,50px);
+  min-height:calc(100svh - var(--mast-h));padding:calc(48svh - var(--mast-h)) 7.2vw clamp(20px,4svh,50px);
 }
 .night-sky,.night-sky::after,.night-sky canvas {position:absolute;inset:0}
 .night-sky {
@@ -241,8 +228,7 @@ body.theme-about footer {margin-top:0}
   .stargazer .contact {column-gap:1em}
 }
 @media(max-width:760px) {
-  .theme-about .mast nav {text-shadow:none}
-  #about {padding:41svh 5vw max(18px,env(safe-area-inset-bottom))}
+  #about {padding:calc(41svh - var(--mast-h)) 5vw max(18px,env(safe-area-inset-bottom))}
   .night-sky {bottom:auto;height:65svh}
   .night-sky::after {background:linear-gradient(#090816a6,transparent 23%,transparent 65%,#100f19)}
   .stargazer {flex-direction:column;gap:1.5em;text-align:center}
@@ -256,32 +242,20 @@ body.theme-about footer {margin-top:0}
   .stargazer .contact a:first-child {flex-basis:100%;justify-content:center}
 }
 @media(max-width:760px) and (max-height:760px) {
-  #about {padding-top:36svh}
+  #about {padding-top:calc(36svh - var(--mast-h))}
   .night-sky {bottom:auto;height:58svh}
   .stargazer {gap:1em}
 }
 @media(min-width:761px) and (max-height:480px) {
-  #about {padding-block:40svh 12px}
+  #about {padding-block:calc(40svh - var(--mast-h)) 12px}
   .stargazer .contact {margin-top:.2em}
   .sky-controls {margin-top:0}
 }
 @media(max-width:1020px){
-  .mast .logo svg{width:54px}
-  .mast .logo img{width:33px}
-  .mast nav,.subpage .mast nav{gap:2.2vw;font-size:14px}
-  .mast,.subpage .mast{left:5%;width:90%}
   .repo-grid{grid-template-columns:1fr}
   .repository .actions{gap:.55em}
 }
 @media(max-width:760px){
-  .mast,.subpage .mast{height:62px;min-height:0!important}
-  .mast .logo svg{width:56px}
-  .menu{display:flex;gap:.42em;align-items:center;margin-right:1.2em;min-height:44px;font-weight:600}
-  .mast nav,.subpage .mast nav{display:none;position:absolute;margin:0;top:58px;right:0;z-index:5;min-width:200px;border-radius:12px;background:#fff;color:#092e35;padding:10px 18px;box-shadow:0 10px 32px #03253030}
-  .mast.expanded nav{display:flex;flex-direction:column;align-items:stretch;gap:0}
-  .mast.expanded nav a{min-height:44px;padding-inline:.5em;font-size:16px}
-  .mast.expanded nav a:after{display:none}
-  .mast.expanded nav a[aria-current]{color:#006f76;background:#eaf6f4;border-radius:6px}
   .subpage .inner{margin-top:1.5em;width:89vw}
   #featured-works{margin-top:4vw}
   .more-photos{gap:.75em;flex-wrap:wrap}
