@@ -1,6 +1,5 @@
 // The map, city covers and photo viewer use the same records as the albums.
 function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
-  const $ = selector => board.querySelector(selector)
   const paths = {
     map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16',
     timeline:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2',
@@ -13,10 +12,8 @@ function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
   }
   const mark = key => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`
   const atlasViews = {map:'地图', timeline:'时间轴', cities:'城市'}
-  const mode = Object.hasOwn(atlasViews,view) ? view : 'map'
   const href = key => key === 'map' ? '#personal' : '#personal?view=' + key
   const add = `<a class="add-city" href="#personal?view=add">${mark('plus')}添加城市</a>`
-  const catalog = new Map((window.travelCities || []).map(pin => [pin.city, pin]))
   const groups = new Map()
   // Undated images keep the gallery order. Never infer a visit from an upload date.
   const ordered = photos.slice().sort((a,b) => (b.taken || '').localeCompare(a.taken || ''))
@@ -41,8 +38,8 @@ function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
   const tagline = text => `<span class="atlas-caption">${esc(text)}</span>`
   const sidebar = `<aside class="atlas-rail" aria-label="个人精选">
     <div class="atlas-name">${mark('compass')}<span>Map of My Journey<small>我的旅行足迹</small></span></div>
-    <div class="atlas-links">${Object.entries(atlasViews).map(([key,label])=>
-      `<a href="${href(key)}" ${key === mode ? 'aria-current="page"' : ''}>${mark(key)}${label}</a>`).join('')}</div>
+    <div class="atlas-links" role="group" aria-label="旅行视图">${Object.entries(atlasViews).map(([key,label])=>
+      `<a href="${href(key)}" data-view="${key}">${mark(key)}${label}</a>`).join('')}</div>
     <div class="atlas-signature">${mark('star')}山川湖海，<br>都是写给时间的信。</div>
     <a class="atlas-edit" href="manage/#personal" title="上传、删除和整理照片">${mark('camera')}管理照片</a>
   </aside>`
@@ -61,7 +58,7 @@ function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
     return `<div class="atlas-grid">${[...albums].map(([name,group]) => `<button type="button" class="album-folder" data-album="${esc(name)}">
       ${thumb(group[0])}<strong>${esc(name)}</strong><span>${group.length} 张照片</span></button>`).join('')}</div>`
   }
-  function collection() {
+  function collection(mode) {
     const [caption,title,description] = mode === 'cities'
       ? ['Cities','走过的城市','按最近到访的日期排列。']
       : ['Journey timeline','旅行时间轴','沿着时间，重走来时的路。']
@@ -117,15 +114,67 @@ function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
     </div>
     ${albums.size ? `<section class="atlas-shelf"><h2>个人相册</h2>${folders()}</section>` : ''}`
   }
-  board.innerHTML = sidebar + (mode === 'map' ? `<div class="atlas-main">${mapScene()}</div>` : collection())
+  board.innerHTML = sidebar + '<div class="atlas-views"></div>'
+  const panel = board.querySelector('.atlas-views')
+  const rail = board.querySelector('.atlas-links')
+  const links = [...rail.children]
+  const pages = new Map()
+  let mapControls, focusFrame
+  // Keep the rail, landscape and previously loaded thumbnails in place. Only
+  // the current view belongs in the document and the keyboard tab order.
+  function show(nextView, initial = false) {
+    cancelAnimationFrame(focusFrame)
+    const mode = Object.hasOwn(atlasViews,nextView) ? nextView : 'map'
+    const current = links.find(a => a.dataset.view === mode)
+    if (panel.dataset.view !== mode) {
+      mapControls?.reset()
+      for (const link of links) link.removeAttribute('aria-current')
+      current.setAttribute('aria-current','page')
+      rail.parentElement.style.setProperty('--stop', links.indexOf(current))
+      if (!initial) panel.dataset.change = ''
+      panel.dataset.view = mode
+      if (!pages.has(mode)) {
+        const page = document.createElement('div')
+        page.className = 'atlas-main'
+        page.innerHTML = mode === 'map' ? mapScene() : collection(mode)
+        pages.set(mode,page)
+      }
+      panel.replaceChildren(pages.get(mode))
+      if (mode === 'map') mapControls ??= bindTravelMap(panel.firstElementChild,{groups,stops,open,icon,esc})
+    }
+    if (!initial) {
+      window.scrollTo({top:0,behavior:'instant'})
+      if (nextView !== 'add') current.focus({preventScroll:true})
+    }
+    if (nextView === 'add') focusFrame = requestAnimationFrame(mapControls.start)
+  }
+  rail.onkeydown = event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const index = links.indexOf(event.target)
+    const next = {ArrowLeft:index-1,ArrowUp:index-1,ArrowRight:index+1,ArrowDown:index+1,Home:0,End:links.length-1}[event.key]
+    if (next === undefined) return
+    event.preventDefault()
+    links[(next + links.length) % links.length].focus()
+  }
   board.onclick = event => {
     const button = event.target.closest('[data-city]')
     if (button) open(cityPhotos(button.dataset.city, button.closest('[data-year]')?.dataset.year))
   }
-  if (mode !== 'map') return
+  show(view,true)
+  return {show,destroy() {
+    cancelAnimationFrame(focusFrame)
+    mapControls?.destroy()
+    pages.clear()
+  }}
+}
 
+function bindTravelMap(board, {groups,stops,open,icon,esc}) {
+  const $ = selector => board.querySelector(selector)
+  const catalog = new Map((window.travelCities || []).map(pin => [pin.city, pin]))
   const map = $('.pin-map'), trial = $('.trial-pin')
   const pins = [...board.querySelectorAll('.city-pin')]
+  const byCity = new Map(pins.map(pin => [pin.dataset.city,[pin]]))
+  for (const preview of board.querySelectorAll('.city-preview')) byCity.get(preview.dataset.city).push(preview)
   const search = $('.city-search'), input = $('input'), results = $('.city-results')
   const names = [...new Set([...groups.keys(), ...catalog.keys()])]
   function reset() {
@@ -196,14 +245,13 @@ function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
     choices[(choices.indexOf(e.target) + (e.key==='ArrowDown' ? 1 : -1) + choices.length)%choices.length].focus()
   }
   const outside = event => {
-    // A preview can shift the map. Resolve map taps before closing it.
+    // Let the map handle taps before dismissing the current preview.
     if (!results.hidden && !search.contains(event.target) && !map.contains(event.target)) reset()
   }
   document.addEventListener('pointerdown', outside)
   document.addEventListener('focusin', outside)
   const start = () => { input.focus({preventScroll:true}); search.scrollIntoView({block:'nearest'}) }
   $('.add-city').onclick = event => { event.preventDefault(); start() }
-  if (view === 'add') requestAnimationFrame(() => { if (board.isConnected) start() })
 
   // Try positions for nearby labels while keeping each point on its actual city.
   function labelPins() {
@@ -211,9 +259,12 @@ function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
     if (!w) return
     const coords = stops.map(({pin})=>[w*pin.x/100,h*pin.y/100])
     const boxes = coords.map(([x,y])=>[x-6,y-6,x+6,y+6])
-    pins.forEach((button,i) => {
+    const labels = pins.map(button => {
       const name = button.firstElementChild
-      const [x,y] = coords[i], width = name.offsetWidth, height = name.offsetHeight
+      return {name,width:name.offsetWidth,height:name.offsetHeight}
+    })
+    labels.forEach(({name,width,height},i) => {
+      const [x,y] = coords[i]
       const offsets = [[9,-height/2],[-width-9,-height/2],[-width/2,-height-8],[-width/2,8]]
       const placed = offsets.find(([dx,dy])=>{
         const l=x+dx, t=y+dy, r=l+width, b=t+height
@@ -229,15 +280,25 @@ function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
   const observer = new ResizeObserver(labelPins)
   observer.observe(map)
   document.fonts.ready.then(labelPins)
+  let lit
   function highlight(event) {
-    const name = event.target.closest('[data-city]')?.dataset.city
-    for (const pin of pins) pin.classList.toggle('lit', pin.dataset.city===name)
+    const stop = event?.target.closest('[data-city],[data-place]')?.dataset
+    const pair = byCity.get(stop?.city || stop?.place)
+    if (pair === lit) return
+    lit?.forEach(el=>el.classList.remove('lit'))
+    pair?.forEach(el=>el.classList.add('lit'))
+    lit = pair
   }
-  board.onpointerover = board.onfocusin = highlight
-  board.onpointerleave = board.onfocusout = () => pins.forEach(pin=>pin.classList.remove('lit'))
-  return () => {
+  board.addEventListener('pointerover', highlight)
+  board.addEventListener('pointerleave', () => highlight())
+  board.addEventListener('focusin', highlight)
+  board.addEventListener('focusout', () => highlight())
+  return {start,reset() {
+    reset()
+    highlight()
+  },destroy() {
     observer.disconnect()
     document.removeEventListener('pointerdown', outside)
     document.removeEventListener('focusin', outside)
-  }
+  }}
 }

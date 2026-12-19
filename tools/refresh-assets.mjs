@@ -11,6 +11,7 @@ function refresh(name, pattern) {
   if (before !== after) writeFileSync(file,after)
 }
 // Update dependencies before fingerprinting their importers.
+refresh('night-sky.js', /(const source = ')(\.\/night-layers\.js)(?:\?v=[a-f\d]+)?(?=')/g)
 for (const name of ['manage/import.js','manage/admin.js']) {
   refresh(name, /(from ')(\.\/[\w-]+\.js)(?:\?v=[a-f\d]+)?(?=')/g)
 }

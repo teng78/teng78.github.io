@@ -16,7 +16,10 @@
   background:url(assets/ornament.svg) center/contain no-repeat;filter:sepia(1) brightness(.48);
 }
 .toc-list {width:100%;flex:1;min-height:0;line-height:clamp(44px,6.7dvh,76px)}
-.toc-list a {display:flex;align-items:baseline;gap:.56em;padding-inline:.3em;box-shadow:0 1px #95622d54}
+.toc-list a {
+  display:flex;align-items:baseline;gap:.56em;padding-inline:.3em;box-shadow:0 1px #95622d54;
+  transition:color .15s,background-color .15s;
+}
 .toc-list a:focus-visible {outline:2px solid #873719;outline-offset:-2px}
 .toc-list a:hover,.toc-list a[aria-current] {color:#8e3113;background:#c1792912}
 .toc-list strong {font-weight:500;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
@@ -30,7 +33,8 @@
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
 }
 .toc-list .read-essay {display:flex;align-items:center;gap:.5em;font-size:.9em;color:#793317}
-.read-essay .icon {stroke-width:1.4}
+.read-essay .icon {stroke-width:1.4;transition:translate .2s ease-out}
+.toc-list a:is(:hover,:focus-visible) .icon {translate:4px}
 @media(max-aspect-ratio:4/5),(max-width:760px) and (orientation:portrait),(max-width:555px){
   .toc-cover {inset:var(--top) var(--outer) 70% var(--fold)}
   .toc-cover h1 {font-size:clamp(24px,4dvh,36px)}

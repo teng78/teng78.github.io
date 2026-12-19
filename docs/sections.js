@@ -42,7 +42,17 @@ function renderSection(root, route, site, {icon, esc, external, links}) {
         <ul class="systems"><li>C</li><li>RISC-V 32</li><li>NEMU</li></ul>
         <div class="actions">${links(pa)}${pa.review ? external(pa.review,'项目复盘 '+icon('out'),'button secondary') : ''}</div>
       </div>
-      <img src="assets/processor.svg" alt="以芯片为主题的 RISC-V 32 系统项目插画">
+      <div class="processor">
+        <img src="assets/processor.svg" width="600" height="370" alt="以芯片为主题的 RISC-V 32 系统项目插画">
+        <svg aria-hidden="true" viewBox="0 0 600 370">
+          <g transform="translate(305 222) scale(1.17 .63) rotate(-45)">
+            <path pathLength="1" d="M-50 124v16l-54 54v38"/>
+            <path pathLength="1" d="M70 124v22l36 36v92" transform="rotate(90)"/>
+            <path pathLength="1" d="M50 124v19l39 39v83"/>
+            <path pathLength="1" d="M-30 124v13l-51 51v47" transform="rotate(90)"/>
+          </g>
+        </svg>
+      </div>
     </article>` : ''}
     <div class="repo-grid">${others.map(p=>`<article>
       <h2>${esc(p.title)}</h2><p>${esc(p.description)}</p>

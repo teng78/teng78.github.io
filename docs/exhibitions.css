@@ -1,6 +1,8 @@
 /* Photography, paintings and personal albums share the same viewer. */
-body.theme-gallery {
+body.theme-gallery,#viewer[data-medium=gallery] {
   --ink:#fff2d4; --accent:#ffc866; --deep:#ffda93; --muted:#cfbda1; --line:#694d31;
+}
+body.theme-gallery {
   --workbench:url(assets/darkroom-workbench.webp);
   color:var(--ink);background:#170c07;
 }
@@ -55,6 +57,7 @@ body.theme-gallery footer{margin:0;background:#160c08}
 .theme-gallery ::selection{background:var(--accent);color:#1d1712}
 .theme-gallery :focus-visible{outline-color:var(--accent)}
 body.theme-gallery #gallery.media-page{
+  position:relative;
   --desk:min(85vw,156svh,2120px);--column-gap:6%;--print-width:.64;
   --columns:minmax(0,1fr) calc(100% * var(--print-width));
   width:var(--desk);margin:0 auto;padding:clamp(28px,4.5svh,64px) 0;
@@ -137,7 +140,7 @@ body.theme-gallery #gallery.media-page{
   display:grid;place-items:center;width:clamp(44px,3vw,62px);aspect-ratio:1;border:1px solid #ca965d99;
   border-radius:50%;transition:color .2s,border-color .2s;
 }
-.wind button:hover{border-color:currentColor;color:var(--accent)}
+.wind button:is(:hover,:focus-visible){border-color:currentColor;color:var(--accent)}
 .wind button:first-child .icon{transform:rotate(180deg)}
 .wind .icon{stroke-width:1.6}
 .wind span{color:var(--muted);font:400 clamp(14px,1.15vw,20px) Consolas,monospace;font-variant-numeric:tabular-nums;word-spacing:.32em}
@@ -153,12 +156,12 @@ body.theme-gallery #gallery.media-page{
   transform:rotate(-3deg) translate(-.45%,.6%);
   background:#bca789 url(assets/paper-grain.svg);box-shadow:0 2px 8px #0b0301c9;
 }
-.viewfinder .print{position:relative;border-radius:0}
+.viewfinder .print{position:relative;border-radius:0;touch-action:pan-y pinch-zoom}
 .viewfinder .print img{aspect-ratio:3/2;object-fit:contain;object-position:center}
 @media(min-width:761px){
-  .viewfinder{justify-self:center;width:fit-content}
+  .viewfinder{justify-self:center;width:fit-content;min-width:min(100%,21em)}
   .viewfinder .print img{
-    width:auto;margin:auto;aspect-ratio:auto;
+    width:auto;margin:auto;aspect-ratio:auto 3/2;
     height:calc((var(--desk) * var(--print-width) - 2 * var(--paper)) / 1.5);
   }
 }
@@ -179,9 +182,22 @@ body.theme-gallery #gallery.media-page{
 .viewfinder strong{color:#372310;letter-spacing:.08em}
 .viewfinder .author:hover{text-decoration:underline}
 .viewfinder .author:focus-visible{outline-color:#613613}
+.departing{position:absolute;pointer-events:none;background:center/contain no-repeat}
+#gallery .departing{background-color:#efe5d0;outline:10px solid #efe5d0}
+#viewer figure{touch-action:pan-y pinch-zoom}
+#viewer small{font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:no-preference){
-  .viewfinder img{animation:develop .46s cubic-bezier(.16,1,.3,1)}
-  @keyframes develop {from {opacity:.65;filter:saturate(.45)}}
+  #viewer,#viewer::backdrop{
+    opacity:0;transition:opacity .14s,display .14s allow-discrete,overlay .14s allow-discrete;
+  }
+  #viewer[open],#viewer[open]::backdrop{opacity:1;transition-duration:.2s}
+  @starting-style{
+    #viewer[open],#viewer[open]::backdrop{opacity:0}
+  }
+  .circle,.wind button{transition:scale .14s,background-color .16s,border-color .16s,color .16s}
+  .circle:active,.wind button:active{scale:.92}
+  .negatives button[aria-pressed=true] img{animation:expose .25s ease-out}
+  @keyframes expose{from{opacity:.55}to{opacity:1}}
 }
 .theme-gallery .album-bar h3{font:470 clamp(22px,2vw,34px)/1.45 Reading,"Songti SC",serif}
 .theme-gallery .album-grid{counter-reset:photo;gap:2.6em 2em;align-items:center}
@@ -190,10 +206,10 @@ body.theme-gallery #gallery.media-page{
 .theme-gallery .album-grid figcaption strong::before{
   content:counter(photo,decimal-leading-zero);color:var(--rim);font:400 .72em Consolas,monospace;margin-right:.75em
 }
-.theme-gallery #viewer,.theme-gallery #viewer::backdrop {background:#0c0a08;color:var(--ink)}
-.theme-gallery #viewer :is(span,small){color:var(--muted)}
-.theme-gallery #viewer .circle{color:var(--ink);border-color:var(--line)}
-.theme-gallery #viewer .circle:hover{color:var(--accent);background:#1d1712;border-color:currentColor}
+#viewer[data-medium=gallery],#viewer[data-medium=gallery]::backdrop {background:#0c0a08;color:var(--ink)}
+#viewer[data-medium=gallery] :is(span,small){color:var(--muted)}
+#viewer[data-medium=gallery] .circle{color:var(--ink);border-color:var(--line)}
+#viewer[data-medium=gallery] .circle:hover{color:var(--accent);background:#1d1712;border-color:currentColor}
 @media(min-width:761px) and (max-width:1020px){
   body.theme-gallery #gallery.media-page{--desk:90vw;--column-gap:5%;--print-width:.62}
   .theme-gallery .film-controls .album-folder{gap:.25em;font-size:20px}
@@ -237,8 +253,10 @@ body.theme-gallery #gallery.media-page{
   .theme-gallery .media-page .album-grid figcaption{flex-direction:row}
 }
 /* Green paneling and a brass picture light above each frame. */
-body.theme-paintings {
+body.theme-paintings,#viewer[data-medium=paintings] {
   --ink:#ffefd0;--muted:#ead3a5;--deep:#f9d485;--accent:#f8d48c;--line:#d7b3699e;
+}
+body.theme-paintings {
   --panel-inset:clamp(13px,3.35vw,90px);
   background:#112d29 url(assets/paper-grain.svg);color:var(--ink);isolation:isolate
 }
@@ -295,19 +313,21 @@ body.theme-paintings::after {
 }
 .theme-paintings .album-grid figure::before {
   inset:clamp(-36px,-2.2vw,-21px) -17% 4%;
+  opacity:.88;transition:opacity .3s;
   background:radial-gradient(ellipse 28% 8% at 50% 1.9%,#fff2aaca,#fdde7875 37%,transparent 94%),
     radial-gradient(ellipse 51% 70% at 50% 26%,#ffe48db5,#ffdc8959 66%,transparent 98%);
   mask-image:linear-gradient(transparent,#000 3% 70%,transparent 98%),
     conic-gradient(at 50% -10%,transparent 107deg,#000 132deg 228deg,transparent 253deg);
   mask-composite:intersect;
 }
+.theme-paintings .album-grid figure:has(.print:is(:hover,:focus-visible))::before {opacity:1}
 .theme-paintings .album-grid figure::after {
   inset:clamp(-46px,-3.2vw,-31px) 29% auto;height:clamp(28px,2.2vw,39px);
   background:url(assets/picture-light.svg) center/contain no-repeat;
   filter:drop-shadow(0 -2px 3px #080e05cd) drop-shadow(0 4px 5px #ffcd6f80)
 }
 /* Tile the four rails independently to preserve the relief at any aspect ratio. */
-.theme-paintings .album-grid .print,.theme-paintings #viewer figure img {
+.theme-paintings .album-grid .print,#viewer[data-medium=paintings] :is(figure img,.departing) {
   --rail:clamp(23px,2.5vw,40px);
   border:var(--rail) solid #674322;
   border-image:url(assets/gilt-frame.webp) 104 104 107 103 / 1 / 0 round;
@@ -330,11 +350,12 @@ body.theme-paintings::after {
 }
 .theme-paintings .album-grid figcaption span {font-size:clamp(14px,1vw,17px)}
 .theme-paintings .album-grid .print:is(:hover,:focus-visible) {translate:0 -4px}
-.theme-paintings #viewer,.theme-paintings #viewer::backdrop {background:#081b19 url(assets/paper-grain.svg);color:var(--ink)}
-.theme-paintings #viewer figure img{--rail:clamp(16px,3vw,44px);width:auto;object-fit:contain}
-.theme-paintings #viewer :is(span,small){color:var(--muted)}
-.theme-paintings #viewer .circle{color:var(--ink);border-color:var(--line)}
-.theme-paintings #viewer .circle:hover{color:var(--accent);background:#142f2a;border-color:currentColor}
+#viewer[data-medium=paintings],#viewer[data-medium=paintings]::backdrop {background:#081b19 url(assets/paper-grain.svg);color:var(--ink)}
+#viewer[data-medium=paintings] :is(figure img,.departing){--rail:clamp(16px,3vw,44px);width:auto;object-fit:contain}
+#viewer[data-medium=paintings] .departing{background-position:center;background-size:contain;background-repeat:no-repeat}
+#viewer[data-medium=paintings] :is(span,small){color:var(--muted)}
+#viewer[data-medium=paintings] .circle{color:var(--ink);border-color:var(--line)}
+#viewer[data-medium=paintings] .circle:hover{color:var(--accent);background:#142f2a;border-color:currentColor}
 @media(max-width:950px){
   body.theme-paintings{--panel-inset:1.65vw}
   .theme-paintings #gallery.media-page{width:90vw}
@@ -352,7 +373,7 @@ body.theme-paintings::after {
   .theme-paintings #gallery.media-page .heading h2{font-size:40px}
   .theme-paintings #gallery .album-folder{gap:.6em;width:100%}
   .theme-paintings .salon .album-folder strong{font-size:clamp(18px,4.4vw,23px);letter-spacing:.02em}
-  .theme-paintings #viewer figure img{max-width:94%}
+  #viewer[data-medium=paintings] figure img{max-width:94%}
 }
 @media(max-width:540px){
   .theme-paintings #gallery.media-page .album-grid{grid-template-columns:100%;padding-inline:6%}

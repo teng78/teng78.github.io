@@ -59,7 +59,7 @@
 
   // During a turn the real spread already holds the destination. Clip copies to the
   // resting half and the two faces of a single leaf, then discard them together.
-  function animate(spread, old, forward) {
+  function animate(spread, old, forward, done) {
     const paper = spread.firstElementChild
     const single = getComputedStyle(spread).getPropertyValue('--single').trim() === '1'
     const opening = !old
@@ -81,7 +81,7 @@
     let rest
     if (opening) {
       paper.inert = true
-      spread.classList.add('opening')
+      spread.classList.add('book-opening')
       leaf.innerHTML = `<div class="sheet-front leather"><div>随笔</div>${signature}</div>`
       if (!single) face(leaf, 'sheet-back','left',paper.cloneNode(true))
     } else if (single) {
@@ -96,14 +96,16 @@
     spread.append(leaf)
     const fallback = setTimeout(finish, opening ? 2700 : 950)
     function finish() {
+      if (!leaf.parentNode) return
       clearTimeout(fallback)
       paper.inert = false
       leaf.remove()
       rest?.remove()
-      spread.classList.remove('opening')
+      spread.classList.remove('book-opening')
       delete spread.dataset.turn
+      done()
     }
-    leaf.onanimationend = e => { if (e.target === leaf && !e.pseudoElement) finish() }
+    leaf.onanimationend = leaf.onanimationcancel = e => { if (e.target === leaf && !e.pseudoElement) finish() }
     return finish
   }
 
@@ -114,7 +116,8 @@
   }
   window.renderNotebook = (root, {post,posts,selected}) => {
     const previous = root.querySelector('.book-spread > .book-surface')
-    const opening = !post && !previous?.querySelector('.book-window')
+    const opening = !post && !previous
+    const leavingEssay = previous?.querySelector('.book-window')
     closeNotebook(root)
     const events = new AbortController()
     const {signal} = events
@@ -144,6 +147,7 @@
       const end = Math.min(page+visible,pages)
       const range = end > page+1 ? `${page+1}–${end}` : page+1
       count.textContent = `${range} / ${pages}`
+      count.style.setProperty('--read', end / pages)
     }
     let pager
     if (post) {
@@ -153,33 +157,57 @@
       paper.querySelector('.prose').innerHTML = post.html
       pager = createBookPages(paper.querySelector('.book-window'), update)
     } else pager = contents(paper,posts,selected,update)
-    if (!reduced.matches && (opening || previous)) {
-      finish = animate(spread,opening ? null : previous,Boolean(post) || opening)
+    // Three extra copies of a long article would have to reflow on every turn.
+    // Keep the paper still during fast repeats or when either spread is expensive.
+    function turn(old, forward, quick) {
+      if (reduced.matches) return
+      const done = () => { finish = null }
+      if (!quick) {
+        finish = animate(spread,old,forward,done)
+        return
+      }
+      const ink = paper.querySelector('.book-window,.toc-list')
+      const fade = ink.animate([
+        {opacity:.75, transform:`translateX(${forward ? 4 : -4}px)`},
+        {opacity:1, transform:'translateX(0)'}
+      ],{duration:145,easing:'ease-out'})
+      fade.onfinish = done
+      finish = () => { fade.onfinish = null; fade.cancel(); done() }
+    }
+    const long = post?.html.length > 10000
+    if (long) paper.dataset.long = ''
+    if (opening || (post && previous) || leavingEssay) {
+      turn(previous, Boolean(post) || opening, long || previous?.hasAttribute('data-long'))
     }
 
-    function move(delta) {
+    function move(delta, repeat = false) {
       const target = state.page + state.visible * delta
       if (target < 0 || target >= state.pages) return
+      const quick = long || repeat || Boolean(finish)
       finish?.()
-      const old = reduced.matches ? null : paper.cloneNode(true)
+      const old = reduced.matches || quick ? null : paper.cloneNode(true)
       pager.jump(target)
-      if (old) finish = animate(spread,old,delta > 0)
+      turn(old,delta > 0,quick)
     }
     prev.onclick = () => move(-1)
     next.onclick = () => move(1)
     spread.onclick = e => {
-      if (spread.classList.contains('opening')) return finish?.()
+      if (spread.classList.contains('book-opening')) return finish?.()
       if (!post || e.target.closest('a') || !getSelection().isCollapsed) return
       const rect = spread.getBoundingClientRect()
       move(e.clientX < rect.left + rect.width/2 ? -1 : 1)
     }
     document.addEventListener('keydown', e => {
       if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || document.querySelector('.mast.expanded')) return
-      if (e.key === 'Escape' && post) controls.querySelector('.book-index').click()
+      if (e.key === 'Escape') {
+        if (post) controls.querySelector('.book-index').click()
+        else finish?.()
+        return
+      }
       const direction = {ArrowRight:1, PageDown:1, ArrowLeft:-1, PageUp:-1}[e.key]
       if (!direction) return
       e.preventDefault()
-      move(direction)
+      move(direction,e.repeat)
     },{signal})
     window.addEventListener('resize', () => finish?.(),{signal})
     reduced.addEventListener('change', () => finish?.(),{signal})

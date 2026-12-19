@@ -16,7 +16,15 @@ button.qq:hover{text-decoration:underline;text-underline-offset:.26em}
 .selection{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(26%,320px),1fr));gap:2vw}
 .selection a{display:block;font-size:1.05em}
 .selection img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:.8em;margin-bottom:.5em;transition:translate .3s}
-.selection a:hover img{translate:0 -5px}
+.selection a:is(:hover,:focus-visible) img{translate:0 -5px}
+@media(prefers-reduced-motion:no-preference){
+  .browse .icon,.course-copy::before {transition:transform .32s cubic-bezier(.2,.76,.22,1)}
+  .browse:is(:hover,:focus-visible) .icon {transform:translateY(3px)}
+  .course-copy::before {transform-origin:top}
+  .course-book:is(:hover,:focus-within) .course-copy::before {transform:scaleY(1.17)}
+  .orbit:is(:hover,:focus-within)::after {animation:starlight .65s ease-in-out}
+  @keyframes starlight {50%{transform:scale(1.4) rotate(90deg)}to{transform:rotate(180deg)}}
+}
 .plain.project{position:relative}
 .plain.project:before{content:"";background:url(assets/processor.svg) no-repeat center/contain;display:block;width:100%;height:clamp(158px,15vw,245px);background-color:#0d2331}
 .small.plain{grid-template-rows:auto 1fr}
@@ -35,7 +43,20 @@ body.theme-works{--ink:#e2f4ff;--accent:#61f5de;--muted:#a0b7c8;--deep:#80fff1;-
 .chip-copy{padding:clamp(25px,3.4vw,64px);z-index:1}
 .chip h2{font:700 clamp(36px,4.2vw,65px)/1.1 Consolas,monospace;color:var(--accent);letter-spacing:-.035em}
 .systems{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.6em 1.35em;margin:1.4em 0 1.75em;font:500 .92em Consolas,monospace;color:#8bdaf4}
-.chip img{width:100%;max-height:440px}
+.processor {position:relative}
+.processor img{width:100%;height:auto;max-height:440px}
+.processor svg{display:none}
+/* Four short pulses follow the existing traces in processor.svg, once per visit. */
+@media(prefers-reduced-motion:no-preference){
+  .chip:is(:hover,:focus-within) .processor svg{
+    display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+    fill:none;stroke:#9effef;stroke-linecap:round;stroke-width:2.6;stroke-dasharray:.16 1.2;
+  }
+  .processor path{animation:chip-signal .72s cubic-bezier(.3,.1,.28,1) both}
+  .processor path:nth-child(even){animation-delay:.07s}
+  .processor path:nth-child(n+3){animation-delay:.18s}
+  @keyframes chip-signal{from{stroke-dashoffset:.18;opacity:0}20%,78%{opacity:1}to{stroke-dashoffset:-1;opacity:0}}
+}
 .repository .button{color:#052c35;background:var(--accent);border-radius:5px;font-size:.95em}
 .repository .secondary{background:none;color:#c4f7ff;border-color:#416677}
 .repository .button:hover{background:#cbfff7;color:#001c20}
@@ -286,7 +307,8 @@ body.theme-about footer {margin-top:0}
   .repo-title h1{font-size:clamp(26px,7vw,36px)}
   .chip,.repo-grid{grid-template-columns:1fr}
   .chip-copy,.repo-grid article{padding:1.35em}
-  .chip img{grid-row:1;max-height:230px}
+  .processor{grid-row:1}
+  .processor img{max-height:230px}
   .repository .button{font-size:14px;padding:.55em .77em}
   .repo-title .text-link{font-size:14px}
   footer .signature{flex-basis:100%;justify-content:space-between}

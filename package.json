@@ -6,7 +6,7 @@
     "refresh": "node tools/refresh-assets.mjs",
     "manage": "node manage.mjs",
     "test": "node --test tests/publish.test.mjs",
-    "test:browser": "node tests/site.cjs && node tests/editor.cjs"
+    "test:browser": "node tests/site.cjs && node tests/motion.cjs && node tests/editor.cjs"
   },
   "devDependencies": {
     "playwright-core": "^1.66.0"
