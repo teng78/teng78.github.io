@@ -63,10 +63,69 @@ h1,h2,h3{font-weight:800;line-height:1.26;text-wrap:balance}
 :root:not(.capturing){view-transition-name:none}
 ::view-transition{pointer-events:none}
 ::view-transition-group(root){animation:none;clip-path:inset(var(--mast-h) 0 0)}
-::view-transition-old(root){mix-blend-mode:normal;animation:shoreline .34s cubic-bezier(.32,.2,.45,.94) both}
+::view-transition-old(root){
+  --mid:calc(50% + var(--mast-h)/2);
+  mix-blend-mode:normal;animation:shoreline .34s cubic-bezier(.32,.2,.45,.94) both;
+}
+:root[data-destination=works]::view-transition-old(root){animation-name:crt-scan;animation-duration:.3s}
+:root[data-destination=courses]::view-transition-old(root){
+  transform-origin:0 var(--mid);animation:leaf-turn .36s cubic-bezier(.23,.5,.34,1) both;
+}
+:root[data-destination=gallery]::view-transition-old(root){animation-name:film-advance;animation-duration:.29s}
+:root[data-destination=paintings]::view-transition-old(root){animation-name:gallery-light;animation-duration:.36s}
+:root[data-destination=personal]::view-transition-old(root){animation-name:train-window;animation-duration:.32s}
+:root[data-destination=posts]::view-transition-old(root){animation-name:open-spine}
+:root[data-destination=about]::view-transition-old(root){animation:nightfall .3s ease-in both}
+/* Fade through navy so the two pages of text never overlap. */
+:root[data-destination=about]::view-transition-group(root){background:#0b192c;animation:dusk .3s ease-out both}
 @keyframes shoreline{
   from{clip-path:ellipse(220% calc(112% - var(--mast-h)) at calc(100% - var(--origin,50%)) 100%)}
   to{clip-path:ellipse(100% 0 at calc(100% - var(--origin,50%)) 100%)}
+}
+/* Fold the outline back on itself to open a seam in one snapshot. */
+@keyframes crt-scan{
+  from{clip-path:polygon(0 0,100% 0,100% var(--mid),0 var(--mid),0 var(--mid),100% var(--mid),100% 100%,0 100%)}
+  to{clip-path:polygon(0 0,100% 0,100% var(--mast-h),0 var(--mast-h),0 100%,100% 100%,100% 100%,0 100%)}
+}
+@keyframes open-spine{
+  from{clip-path:polygon(0 0,50% 0,50% 100%,50% 100%,50% 0,100% 0,100% 100%,0 100%);transform:scaleX(1)}
+  to{clip-path:polygon(0 0,0 0,0 100%,100% 100%,100% 0,100% 0,100% 100%,0 100%);transform:scaleX(1.12)}
+}
+/* Hinge the page at the binding. Clip the captured navigation as well,
+   otherwise it would tilt down into view from behind the live masthead. */
+@keyframes leaf-turn{
+  from{clip-path:inset(var(--mast-h) 0 0);transform:perspective(180vw) rotateY(0)}
+  to{clip-path:inset(var(--mast-h) 0 0);transform:perspective(180vw) rotateY(90deg)}
+}
+@keyframes film-advance{
+  from{clip-path:inset(0);transform:translateY(0)}
+  to{clip-path:inset(0 0 calc(64% - var(--mast-h)));transform:translateY(-36%)}
+}
+@keyframes train-window{
+  from{clip-path:inset(0);transform:translateX(0)}
+  to{clip-path:inset(0 0 0 92%);transform:translateX(8%)}
+}
+/* Older engines close an iris. Where shape() is available, cut the
+   spotlight out of the old page to reveal the painting from its centre. */
+@keyframes gallery-light{
+  from{
+    clip-path:ellipse(73% 73% at 50% 54%);
+    clip-path:shape(evenodd from 0 0,hline to 100%,vline to 100%,hline to 0,close,
+      move to 50% 54%,arc to 50% 54% of 0 0 cw,arc to 50% 54% of 0 0 cw,close);
+  }
+  to{
+    clip-path:ellipse(0 0 at 50% 54%);
+    clip-path:shape(evenodd from 0 0,hline to 100%,vline to 100%,hline to 0,close,
+      move to -23% 54%,arc to 123% 54% of 73% 73% cw,arc to -23% 54% of 73% 73% cw,close);
+  }
+}
+@keyframes nightfall{
+  from{opacity:1;transform:scale(1)}
+  47%,to{opacity:0;transform:scale(1.025)}
+}
+@keyframes dusk{
+  0%,47%{opacity:1}
+  to{opacity:0}
 }
 
 .coast{position:relative;isolation:isolate;width:100%;aspect-ratio:2003/785;overflow:hidden;color:#0b2b38;background:#ddf3ff}

@@ -74,7 +74,8 @@
 
   function project(p, featured = false) {
     const title = esc(p.title)
-    const image = p.cover ? `<img src="${url(p.cover)}" alt="${p.id === 'graph' ? '七个节点连成的图，绿色路径经过 1、3、5、7' : ''}" ${featured ? '' : 'loading="lazy"'}>` : ''
+    const cover = p.cover || p.model
+    const image = cover ? `<img src="${url(cover)}" class="${p.cover ? 'illustration' : 'miniature'}" alt="${p.id === 'graph' ? '七个节点连成的图，绿色路径经过 1、3、5、7' : ''}" ${featured ? '' : 'loading="lazy"'}>` : ''
     return `<article class="project ${featured ? 'lead' : 'small'} ${image ? '' : 'plain'}">
       <div class="copy">
         <h3>${p.id === 'graph' ? '<span class="graph-icon">' + icon('graph') + '</span>' : ''}${title}</h3>
@@ -414,6 +415,7 @@
       updateSky()
     }
     inner.hidden = section !== 'works' && section !== 'courses'
+    detachMachine?.()
     page.replaceChildren()
     if (section === 'posts') {
       reader.removeAttribute('aria-busy')

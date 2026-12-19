@@ -5,9 +5,15 @@ function createSiteMotion(preference, site) {
   const line = document.createElement('span')
   line.className = 'nav-line'
   line.ariaHidden = 'true'
-  let slide, transition, fallback
+  let slide, transition, fallback, destination
+  const entrances = {
+    home:'translateY(-10px)', works:'scaleY(.975)', courses:'perspective(160vw) rotateY(5deg)',
+    gallery:'translateY(18px)', paintings:'scale(.98)', personal:'translateX(-17px)',
+    posts:'scaleX(.975)', about:'translateY(-5px) scale(.99)'
+  }
 
   function mark(section) {
+    destination = section
     const next = links.find(link => link.hash === '#' + section)
     if (line.parentElement === next) return
     const from = line.getBoundingClientRect()
@@ -31,17 +37,22 @@ function createSiteMotion(preference, site) {
     const interrupted = transition
     transition = null
     interrupted?.skipTransition()
+    delete root.dataset.destination
     root.classList.remove('capturing')
     fallback?.cancel()
     if (!animate || preference.matches || document.hidden) return render()
     if (!document.startViewTransition) {
       render()
-      fallback = document.querySelector('#main').animate({opacity:[.65,1]}, {duration:180,easing:'ease-out'})
+      const origin = destination === 'courses' ? '0 38vh' : '50% 38vh'
+      fallback = document.querySelector('#main').animate({
+        transform:[entrances[destination],'none'],transformOrigin:[origin,origin],opacity:[.65,1]
+      }, {duration:180,easing:'ease-out'})
       return
     }
     // A skipped transition still invokes its callback. Only render the latest
     // destination. Do not queue a second capture during rapid navigation.
     if (interrupted) return render()
+    root.dataset.destination = destination
     root.classList.add('capturing')
     const current = document.startViewTransition(() => {
       if (current !== transition) return
@@ -51,7 +62,9 @@ function createSiteMotion(preference, site) {
     transition = current
     current.ready.catch(() => {}) // skipTransition rejects ready.
     current.finished.then(() => {
-      if (transition === current) transition = null
+      if (transition !== current) return
+      transition = null
+      delete root.dataset.destination
     })
   }
   preference.addEventListener('change', () => {
@@ -64,7 +77,7 @@ function createSiteMotion(preference, site) {
   // A short hover or keyboard focus predicts the next destination. Warm only
   // its first visible art, never a whole album or an unrelated page.
   const images = {
-    works:['assets/processor.svg'],
+    works:site.projects.map(project=>project.model),
     courses:[site.courses[0]?.illustration,'assets/book-shade.png','assets/book-edge.png','assets/spine.png'],
     gallery:['assets/darkroom-workbench.webp'],
     paintings:['gilt-frame.webp','panelling.webp','golden-light.webp','gallery-lamp.webp',

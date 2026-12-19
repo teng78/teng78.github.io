@@ -8,6 +8,7 @@ const site = {
       "title": "Python 图算法库",
       "type": "课程项目",
       "cover": "assets/network.webp",
+      "model": "assets/nodes.webp",
       "intro": "用 Python 读《图论与算法》",
       "description": "把《图论与算法》前十章的算法整理成 Python 库。输入一张图，就能求最短路径、最大流或最大匹配。",
       "tags": [
@@ -21,20 +22,22 @@ const site = {
     },
     {
       "id": "submitready",
-      "title": "SubmitReady",
-      "type": "小工具",
-      "cover": "assets/desk.webp",
-      "intro": "编程作业提交前检查",
-      "description": "交作业前，用课程规则检查压缩包里的文件、目录和敏感信息，生成一份检查报告。",
+      "title": "CodeShift",
+      "type": "开发工具",
+      "model": "assets/keycaps.webp",
+      "intro": "代码与实验报告改写",
+      "description": "批量整理代码结构、注释和排版。精简 XeLaTeX 或文字版 PDF 实验报告时，可以逐处对照原文，选择保留哪些改动。",
       "url": "https://submitready.onrender.com/",
+      "action": "在线试用",
       "source": "https://github.com/teng78/SubmitReady"
     },
     {
       "id": "ics",
       "title": "ICS PA 2026",
       "type": "课程项目",
+      "model": "assets/workstation.webp",
       "intro": "从一条指令到分时多任务",
-      "description": "沿着 ICS PA 教材，在课程框架中逐步实现 RISC-V 32 教学计算机系统。",
+      "description": "从执行第一条 RISC-V 指令开始，我在 NEMU 上一步步实现了系统调用、分页和进程调度，让多个程序轮流运行。",
       "source": "https://github.com/teng78/PA-ICS2026",
       "review": "https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md"
     }

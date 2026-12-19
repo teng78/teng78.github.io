@@ -4,6 +4,110 @@ const {chromium} = require('playwright-core')
 const assert = require('node:assert/strict')
 const url = process.argv[2] || 'http://127.0.0.1:55125/'
 const local = new URL(url).hostname === '127.0.0.1'
+const sections = ['works','courses','gallery','paintings','personal','posts','about','home']
+
+// Subscribe to ready at click time. Sampling after a fixed delay can miss a
+// short animation entirely on a busy runner.
+async function checkTransitions(p,width,settled) {
+  const names = new Set(), effects = new Set()
+  for (const section of sections) {
+    if (width<761) await p.locator('.menu').tap()
+    const sample = await p.locator('nav a[href="#'+section+'"]').evaluate(async link=>{
+      link.click()
+      const transition = document.activeViewTransition
+      if (!transition) return
+      await transition.ready
+      const animation = document.getAnimations().find(a=>a.effect?.pseudoElement==='::view-transition-old(root)')
+      if (!animation) return
+      const frames = animation.effect.getKeyframes().map(({offset,computedOffset,easing,composite,...frame})=>frame)
+      return {target:document.documentElement.dataset.destination,name:animation.animationName,
+        duration:animation.effect.getTiming().duration,frames}
+    })
+    assert(sample?.name && sample.duration>0,'missing transition for #'+section)
+    assert.equal(sample.target,section)
+    assert(new Set(sample.frames.map(f=>JSON.stringify(f))).size>1,'static keyframes for #'+section)
+    names.add(sample.name)
+    effects.add(JSON.stringify(sample.frames))
+    await settled()
+    assert.equal(await p.locator('nav [aria-current="page"]').getAttribute('href'),'#'+section)
+    assert.equal(await p.locator('body.theme-'+section+' #main > :visible').count(),1)
+    // A leftover snapshot must not block the new page or the next navigation.
+    await p.locator('#main a:visible:not(.manage-link)').first().click({trial:true})
+    await p.locator(width<761 ? '.menu' : 'nav [aria-current]').click({trial:true})
+  }
+  assert.equal(names.size,sections.length,'each destination has its own animation')
+  assert.equal(effects.size,sections.length,'different names must not mask duplicate keyframes')
+}
+
+// Reduced motion renders synchronously. Without View Transitions the latest
+// destination also renders immediately, with at most one main-content fade.
+async function checkDirectRoutes(p,fade) {
+  const states = await p.evaluate(keys=>keys.map(key=>{
+    document.querySelector('nav a[href="#'+key+'"]').click()
+    return {
+      active:document.querySelector('nav [aria-current]').hash,
+      rendered:document.body.classList.contains('theme-'+key),
+      capturing:!!(document.activeViewTransition || document.querySelector('.capturing,:root[data-destination]')),
+      animations:document.querySelector('#main').getAnimations().length
+    }
+  }),sections)
+  assert.deepEqual(states,sections.map(key=>({active:'#'+key,rendered:true,capturing:false,animations:fade ? 1 : 0})))
+  await p.waitForFunction(()=>!document.querySelector('#main').getAnimations().length)
+}
+
+async function checkMachine(p,width) {
+  const machine = p.locator('.machine')
+  const monitor = machine.locator('.monitor')
+  const workers = () => p.workers().filter(w=>new URL(w.url()).pathname.endsWith('/workstation.js'))
+  assert.equal(workers().length,0,'static poster should not require WebGL')
+  if (width<761) {
+    await machine.tap()
+    assert(await monitor.evaluate(e=>e.classList.contains('terminal')))
+    await machine.tap()
+    // Simulate an older browser and keep the screen switch available.
+    await p.evaluate(()=>{ window.savedCanvas=window.OffscreenCanvas;window.OffscreenCanvas=undefined })
+    await p.locator('nav a[href="#courses"]').evaluate(a=>a.click())
+    await p.waitForFunction(()=>!document.activeViewTransition)
+    await p.locator('nav a[href="#works"]').evaluate(a=>a.click())
+    await p.waitForFunction(()=>!document.activeViewTransition)
+    await p.locator('.machine.flat').tap()
+    assert.equal(await machine.locator('.monitor.terminal').count(),1)
+    await p.evaluate(()=>{window.OffscreenCanvas=window.savedCanvas;delete window.savedCanvas})
+    return
+  }
+  await p.evaluate(()=>{
+    const proto=ImageBitmapRenderingContext.prototype
+    window.paintCount=0
+    window.transferFrame=proto.transferFromImageBitmap
+    proto.transferFromImageBitmap=function(image){
+      window.paintCount++
+      return window.transferFrame.call(this,image)
+    }
+  })
+  await machine.press('ArrowRight')
+  await machine.locator('canvas').waitFor()
+  const {x,y,width:w,height:h}=await monitor.boundingBox()
+  await p.mouse.move(x+w*.37,y+h*.5)
+  await p.mouse.down()
+  const first=await p.evaluate(()=>window.paintCount)
+  await p.mouse.move(x+w*.8,y+h*.5,{steps:10})
+  await p.mouse.up()
+  assert.equal(await machine.locator('.monitor.terminal').count(),0,'drag must not register as click')
+  await p.waitForFunction(n=>window.paintCount>n,first)
+  const rotated=await monitor.screenshot()
+  const beforeReset=await p.evaluate(()=>window.paintCount)
+  await machine.press('Home')
+  await p.waitForFunction(n=>window.paintCount>n+2,beforeReset)
+  assert(!rotated.equals(await monitor.screenshot()))
+  await p.evaluate(()=>{
+    ImageBitmapRenderingContext.prototype.transferFromImageBitmap=window.transferFrame
+    delete window.transferFrame
+    delete window.paintCount
+  })
+  await machine.click()
+  assert.equal(await machine.locator('.monitor.terminal').count(),1)
+  assert.equal(workers().length,1)
+}
 
 async function check(browser,width) {
   const p = await browser.newPage({viewport:{width,height:844},hasTouch:width<761})
@@ -16,7 +120,9 @@ async function check(browser,width) {
     await p.locator('nav a[href="#'+section+'"]').click()
     await p.locator('body.theme-'+section).waitFor()
   }
-  const settled = () => p.waitForFunction(()=>!document.activeViewTransition && !document.querySelector('.capturing'))
+  const settled = () => p.waitForFunction(()=>!document.activeViewTransition &&
+    !document.querySelector('.capturing,:root[data-destination]') &&
+    !document.getAnimations().some(a=>a.effect?.pseudoElement?.startsWith('::view-transition')))
   let release
   if (local) {
     const delay = new Promise(resolve=>{release=resolve})
@@ -35,6 +141,7 @@ async function check(browser,width) {
   await settled()
   await p.locator('.selection a').first().waitFor({state:'attached'})
   assert.match(await p.title(),/GitHub/)
+  await checkMachine(p,width)
 
   if (width>760) {
     // Browser snapshots must not intercept a second physical click.
@@ -53,7 +160,7 @@ async function check(browser,width) {
 
   // A skipped ViewTransition can still call its update callback later.
   await p.evaluate(()=>{
-    for (const key of ['about','posts','courses','paintings','personal','home']) {
+    for (const key of ['about','posts','works','courses','paintings','gallery','personal','home']) {
       document.querySelector('nav a[href="#'+key+'"]').click()
     }
   })
@@ -62,6 +169,7 @@ async function check(browser,width) {
   assert.equal(await p.locator('nav [aria-current]').getAttribute('href'),'#home')
   assert.equal(await p.locator('#home.opening,.turning-sheet').count(),0)
   assert.equal(await p.locator('#main > :visible').count(),1)
+  await checkTransitions(p,width,settled)
   const highlight = p.locator('.selection a').first()
   await p.locator('#featured .lead img').evaluate(img=>img.decode())
   await highlight.scrollIntoViewIfNeeded()
@@ -118,8 +226,10 @@ async function check(browser,width) {
   await p.locator('.sky-toggle:not(.playing)').waitFor()
   await go('home')
   assert.equal(await p.evaluate(()=>document.getAnimations().length),0)
+  await checkDirectRoutes(p,false)
   await p.emulateMedia({reducedMotion:'no-preference'})
   await p.evaluate(()=>{document.startViewTransition=undefined})
+  await checkDirectRoutes(p,true)
   await go('courses')
   await p.locator('.course-art').first().evaluate(img=>img.decode())
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))

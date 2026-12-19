@@ -28,7 +28,7 @@ Windows 可选用 `Connect.cmd`，确认后仅为当前用户注册 `teng78-blog
 
 ## 维护项目和课程
 
-编辑 [docs/content.js](docs/content.js)。`projects` 的前三项出现在首页，`source` 是仓库链接，`url` 是可选的站点或资料入口，`action` 为链接文字。项目页单独突出 `id` 为 `ics` 的 PA。
+编辑 [docs/content.js](docs/content.js)。`projects` 的前三项出现在首页，`source` 是仓库链接，`url` 是可选的站点或资料入口，`action` 为链接文字。首页优先显示 `cover` 插画，没有时使用 `model` 模型图。项目页单独突出 `id` 为 `ics` 的 PA。CodeShift 仍使用 `submitready` 标识、原仓库和 Render 入口。
 
 `courses` 按顺序展示[计算机系统实验室](https://teng78.github.io/ics-lab/)和[图论实验室](https://teng78.github.io/graph-lab/)。点击书页或主按钮可在新标签页打开课程网站。计算机系统实验室还可以直接进入第 9 章的 [hello 运行过程实验](https://teng78.github.io/ics-lab/#/unit/u-9-5-1)。
 
@@ -42,7 +42,8 @@ Windows 可选用 `Connect.cmd`，确认后仅为当前用户注册 `teng78-blog
 
 ## 动效与交互
 
-- 栏目切换由 `docs/motion.js` 和 `docs/style.css` 的 `shoreline` 动画配合完成。浏览器只保留旧页面的快照，弧线退下时，新页面上的链接已经可以点击。连续选择时优先显示最后一项。没有 View Transitions 的浏览器使用短淡入。系统开启「减少动态效果」后可直接切换。
+- 栏目切换时，`docs/motion.js` 把目标栏目写入 `data-destination`，`docs/style.css` 只对旧页快照做动画。首页潮浪、项目开屏、课程侧翻、摄影过片、油画聚光、个人精选横移、随笔沿书脊展开、关于淡入夜色。中途可继续点击，连续选择时优先显示最后一项。没有 View Transitions 的浏览器使用各栏目的短入场动画。系统开启「减少动态效果」后直接切换。
+- 项目页的电脑可以左右拖动，也可以聚焦后用方向键旋转、Home 复位。点击、回车或空格切换像素海岸和模拟终端。首屏使用同机位的静态渲染图，鼠标停留或开始旋转才由 `docs/workstation.js` 在独立线程里启动 WebGL。每次只请求一帧，转动停止后不再绘制。离开后保留 15 秒供回访复用。缺少 3D 支持时仍可切换画面。
 - 点左上角的 L 可重播海岸开场。从首页精选打开大图，关闭后回到原来的缩略图。摄影底片和大图等下一张解码完成再交接，后到的旧请求不会覆盖最新的选择。
 - 油画展墙的五张小纹理共约 28 KiB，由 [原展墙样式](https://github.com/teng78/teng78.github.io/blob/4e1d038/docs/exhibitions.css) 和 [黄铜画灯](docs/assets/picture-light.svg) 在浏览器中预先渲染。墙面、木线、灯具和灯光与作品分开，新增画作时无需处理纹理。
 - 课程书本的阴影、页边和书脊由 [原书页样式](https://github.com/teng78/teng78.github.io/blob/4e1d038/docs/sections.css) 渲染成三张 PNG。边角保持原尺寸，中间部分随课程简介的长度伸缩。
@@ -71,7 +72,8 @@ npm run test:browser
 
 ## 作品与素材
 
-- [PA-ICS2026](https://github.com/teng78/PA-ICS2026)、[oop-graph-algorithms](https://github.com/teng78/oop-graph-algorithms)、[SubmitReady](https://github.com/teng78/SubmitReady) 为展出的项目。[PA 复盘](https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md)可从 GitHub 项目页进入。
+- [PA-ICS2026](https://github.com/teng78/PA-ICS2026)、[oop-graph-algorithms](https://github.com/teng78/oop-graph-algorithms)、[CodeShift](https://github.com/teng78/SubmitReady) 为展出的项目。[PA 复盘](https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md)可从 GitHub 项目页进入。
+- 项目页的复古电脑、七节点小模型和键帽由代码建模并渲染为 WebP。屏幕里的 `cape-pixels.png` 是为本站绘制的 192 × 144 像素画，取景呼应首页灯塔。调整电脑机位时要同步更新 `workstation.webp`、`terminal.webp` 和 `.terminal-glass` 的位置。
 - [《语言的诅咒》](https://teng78.github.io/#post/language-curse) 是 L 的第一篇随笔。[绿调厚涂装饰油画 · 九景](https://teng78.github.io/#paintings) 为 L 提供的 AI 油画作品。个人头像由站主提供。
 - 摄影示例来自 [Cesar Andriola](https://unsplash.com/photos/XZ1LKbyRtRI)、[Sora Sagano](https://unsplash.com/photos/8gPd0AWSjtA) 和 [MAK](https://unsplash.com/photos/05YHB0Kj3iA)，遵循 [Unsplash License](https://unsplash.com/license)。
 - 海景、首页标题笔迹、海鸥、图算法与工具插画、计算机系统与图论课程插画、胶片相机、摄影页的暗房工作台、金色画框、山湖夜景与灯下笔记本场景使用 OpenAI 图像生成制作。关于页的星轨、灯塔和海面由 `docs/night-sky.js` 在浏览器内绘制。
