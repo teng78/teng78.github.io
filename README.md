@@ -44,6 +44,8 @@ Windows 可选用 `Connect.cmd`，确认后仅为当前用户注册 `teng78-blog
 
 - 栏目切换由 `docs/motion.js` 和 `docs/style.css` 的 `shoreline` 动画配合完成。浏览器只保留旧页面的快照，弧线退下时，新页面上的链接已经可以点击。连续选择时优先显示最后一项。没有 View Transitions 的浏览器使用短淡入。系统开启「减少动态效果」后可直接切换。
 - 点左上角的 L 可重播海岸开场。从首页精选打开大图，关闭后回到原来的缩略图。摄影底片和大图等下一张解码完成再交接，后到的旧请求不会覆盖最新的选择。
+- 油画展墙的五张小纹理共约 28 KiB，由 [原展墙样式](https://github.com/teng78/teng78.github.io/blob/4e1d038/docs/exhibitions.css) 和 [黄铜画灯](docs/assets/picture-light.svg) 在浏览器中预先渲染。墙面、木线、灯具和灯光与作品分开，新增画作时无需处理纹理。
+- 课程书本的阴影、页边和书脊由 [原书页样式](https://github.com/teng78/teng78.github.io/blob/4e1d038/docs/sections.css) 渲染成三张 PNG。边角保持原尺寸，中间部分随课程简介的长度伸缩。
 - 随笔可点封面直接进入目录。连续翻页和长文使用轻量过渡，页码下的细线显示阅读进度。个人精选可在侧栏用方向键选择视图，按回车打开。
 - 关于页的星空由 `docs/night-layers.js` 在后台分层绘制，`docs/night-sky.js` 负责合成和播放。画布离开视口时暂停播放，离开栏目后保留图层 12 秒供回访复用。
 

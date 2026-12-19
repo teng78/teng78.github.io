@@ -258,31 +258,26 @@ body.theme-paintings,#viewer[data-medium=paintings] {
 }
 body.theme-paintings {
   --panel-inset:clamp(13px,3.35vw,90px);
-  background:#112d29 url(assets/paper-grain.svg);color:var(--ink);isolation:isolate
+  background:#112d29;color:var(--ink);isolation:isolate
 }
+/* Static paint from the original CSS wall and picture-light.svg. Stretch the
+   center separately so that the brass rails keep their width on narrow screens. */
 body.theme-paintings::before,body.theme-paintings::after {
   content:"";position:fixed;pointer-events:none;z-index:-1;
 }
 body.theme-paintings::before {
-  inset:0;
-  background:radial-gradient(ellipse 95% 83% at 50% 56%,transparent 23%,#000f1080),
-    repeating-linear-gradient(90deg,transparent 0 6px,#c7d7a607 6px 7px,transparent 8px 11px),
-    radial-gradient(ellipse 65% 58% at 50% 10%,#4974569c,transparent 84%),
-    linear-gradient(90deg,#061b1a,transparent 24% 76%,#061b1a);
+  inset:0;background:url(assets/panelling.webp) center/100% 100% no-repeat;
 }
 body.theme-paintings::after {
-  inset:var(--mast-h) var(--panel-inset) -40px;border-inline:2px solid #05201b;
-  box-shadow:0 0 0 1px #e6cf913b,0 0 0 5px #12302a,0 0 0 6px #04110f,0 0 0 7px #afbc7b30,
-    0 0 0 14px #102a23,0 0 0 16px #020e0b,0 0 0 18px #91a78033,0 0 22px 19px #000a0a,
-    inset 0 0 0 1px #7b976c61,inset 0 0 0 7px #18372e,inset 0 0 0 8px #ecca6f55,
-    inset 0 0 0 10px #01100f,inset 0 0 25px 12px #041a16;
+  inset:var(--mast-h) calc(var(--panel-inset) - 52px) 0;
+  border-inline:110px solid transparent;border-image:url(assets/wall-rails.png) 0 110 stretch;
 }
 .theme-paintings .mast::before {
   content:"";position:absolute;inset:100% 0 auto;height:13px;pointer-events:none;
   box-shadow:0 4px 12px #00100de3;
-  background:linear-gradient(#102f24,#051811 49%,#8d8451 57%,#c4ac6a 65%,#453c20 76%,#192c23 83%,#061a15)
+  background:url(assets/wall-trim.png) center/auto 100% repeat-x
 }
-.theme-paintings #main{overflow-x:clip;text-shadow:0 2px 5px #160e0566}
+.theme-paintings #main{overflow-x:clip}
 .theme-paintings #gallery.media-page{width:min(85.6vw,1370px);margin:clamp(16px,1.65vw,32px) auto 0}
 .theme-paintings #gallery.media-page .heading h2 {
   font:470 clamp(46px,4.7vw,82px)/1.24 Reading,"Songti SC",serif;letter-spacing:.1em;
@@ -290,7 +285,8 @@ body.theme-paintings::after {
 .theme-paintings .heading::after {
   content:"";height:19px;flex:1;margin-inline:.6em;
   background:url(assets/ornament.svg) center/112px 19px no-repeat,
-    linear-gradient(90deg,transparent,var(--line) 20%,var(--line) calc(50% - 70px),transparent calc(50% - 70px) calc(50% + 70px),var(--line) calc(50% + 70px),var(--line) 80%,transparent) center/100% 1px no-repeat;
+    linear-gradient(var(--line),var(--line)) left/calc(50% - 70px) 1px no-repeat,
+    linear-gradient(var(--line),var(--line)) right/calc(50% - 70px) 1px no-repeat;
 }
 .theme-paintings #gallery.media-page .manage-link{order:2;color:var(--muted);font-size:clamp(14px,1.03vw,18px)}
 .theme-paintings .salon {position:relative;margin-top:clamp(18px,1.7vw,30px)}
@@ -314,17 +310,13 @@ body.theme-paintings::after {
 .theme-paintings .album-grid figure::before {
   inset:clamp(-36px,-2.2vw,-21px) -17% 4%;
   opacity:.88;transition:opacity .3s;
-  background:radial-gradient(ellipse 28% 8% at 50% 1.9%,#fff2aaca,#fdde7875 37%,transparent 94%),
-    radial-gradient(ellipse 51% 70% at 50% 26%,#ffe48db5,#ffdc8959 66%,transparent 98%);
-  mask-image:linear-gradient(transparent,#000 3% 70%,transparent 98%),
-    conic-gradient(at 50% -10%,transparent 107deg,#000 132deg 228deg,transparent 253deg);
-  mask-composite:intersect;
+  background:url(assets/golden-light.webp) center/100% 100% no-repeat;
 }
 .theme-paintings .album-grid figure:has(.print:is(:hover,:focus-visible))::before {opacity:1}
 .theme-paintings .album-grid figure::after {
   inset:clamp(-46px,-3.2vw,-31px) 29% auto;height:clamp(28px,2.2vw,39px);
-  background:url(assets/picture-light.svg) center/contain no-repeat;
-  filter:drop-shadow(0 -2px 3px #080e05cd) drop-shadow(0 4px 5px #ffcd6f80)
+  /* 81 of the 144 source pixels belong to the lamp itself. */
+  background:url(assets/gallery-lamp.webp) center/contain no-repeat;transform:scale(1.7778)
 }
 /* Tile the four rails independently to preserve the relief at any aspect ratio. */
 .theme-paintings .album-grid .print,#viewer[data-medium=paintings] :is(figure img,.departing) {
@@ -335,10 +327,10 @@ body.theme-paintings::after {
 }
 .theme-paintings .album-grid .print{
   position:relative;overflow:visible;
-  box-shadow:0 2px 4px #000,0 13px 16px -3px #000d0beb,0 23px 35px -8px #001411
+  box-shadow:0 12px 24px #031610cc
 }
 .theme-paintings .album-grid .print::after {
-  content:"";position:absolute;inset:-1px;box-shadow:inset 2px 4px 8px #32170273;pointer-events:none
+  content:"";position:absolute;inset:-1px;border:2px solid #32170242;pointer-events:none
 }
 .theme-paintings .album-grid .print img {height:auto;aspect-ratio:auto 3/4}
 .theme-paintings .album-grid figcaption{
@@ -369,7 +361,7 @@ body.theme-paintings::after {
   .theme-paintings #gallery.media-page .album-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 7%}
   .theme-paintings .album-grid .print{--rail:4vw}
   .theme-paintings .album-grid figure::after{height:25px}
-  .theme-paintings .heading::after{margin-inline:0;background-size:contain,0}
+  .theme-paintings .heading::after{margin-inline:0;background:url(assets/ornament.svg) center/contain no-repeat}
   .theme-paintings #gallery.media-page .heading h2{font-size:40px}
   .theme-paintings #gallery .album-folder{gap:.6em;width:100%}
   .theme-paintings .salon .album-folder strong{font-size:clamp(18px,4.4vw,23px);letter-spacing:.02em}
