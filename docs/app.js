@@ -366,7 +366,7 @@
   })
   document.addEventListener('click',e=>{ if (!e.target.closest('.mast')) toggleMenu(false) })
   document.addEventListener('focusin',e=>{ if (!e.target.closest('.mast')) toggleMenu(false) })
-  let activeSection
+  let activeSection, closeCourses
   function route(initial = false, replay = false) {
     const [path,query] = location.hash.slice(1).split('?')
     let [name,id=''] = path.split('/')
@@ -416,6 +416,8 @@
     }
     inner.hidden = section !== 'works' && section !== 'courses'
     detachMachine?.()
+    closeCourses?.()
+    closeCourses=null
     page.replaceChildren()
     if (section === 'posts') {
       reader.removeAttribute('aria-busy')
@@ -426,8 +428,10 @@
         $('button',reader).onclick=()=>location.reload()
       } else renderNotebook(reader,{posts:site.posts,selected:currentPost})
     }
-    else if (section === 'works' || section === 'courses') {
-      renderSection(page,section,site,{icon,esc,external,links})
+    else if (section === 'courses') {
+      closeCourses=renderCourses(page,site.courses,{icon,esc,external})
+    } else if (section === 'works') {
+      renderProjects(page,site,{icon,esc,external,links})
     } else if (isAlbums) {
       $('#gallery h2').textContent = screens[section]
       $('#gallery .manage-link').href='manage/#'+section

@@ -30,9 +30,14 @@ Windows 可选用 `Connect.cmd`，确认后仅为当前用户注册 `teng78-blog
 
 编辑 [docs/content.js](docs/content.js)。`projects` 的前三项出现在首页，`source` 是仓库链接，`url` 是可选的站点或资料入口，`action` 为链接文字。首页优先显示 `cover` 插画，没有时使用 `model` 模型图。项目页单独突出 `id` 为 `ics` 的 PA。CodeShift 仍使用 `submitready` 标识、原仓库和 Render 入口。
 
-`courses` 按顺序展示[计算机系统实验室](https://teng78.github.io/ics-lab/)和[图论实验室](https://teng78.github.io/graph-lab/)。点击书页或主按钮可在新标签页打开课程网站。计算机系统实验室还可以直接进入第 9 章的 [hello 运行过程实验](https://teng78.github.io/ics-lab/#/unit/u-9-5-1)。
+在[课程网站](https://teng78.github.io/#courses)点书签，在聚焦的书签上按左右键，或在触屏上横滑，都能翻页。翻回时保留当前实验进度。点右页插画或主按钮，在新标签页打开课程首页。
 
-新增课程时填写 `id`、`title`、`description`、`topics` 和 `links`。第一条链接填写已上线的课程首页，其余链接可指向具体章节。`name` 是英文名，`illustration` 和 `alt` 是插画与替代文字，`notation` 和 `question` 分别显示在插画的上方和下方。悬停或用键盘聚焦时，`ics-lab` 在电脑屏幕上显示 hello，`graph-lab` 在群岛图上画出路径。
+- [计算机系统实验室](https://teng78.github.io/ics-lab/)的左页可以按橙色回车键，分四步看 hello 如何运行。右页的「查看 hello 实验」直达[第 9 章 9.5.1 节](https://teng78.github.io/ics-lab/#/unit/u-9-5-1)。
+- [图论实验室](https://teng78.github.io/graph-lab/)的左页可以过桥、退回已走过的岛屿，或用「看最短路」核对结果。右页的「看 BFS 动画」直达[广度优先搜索实验](https://teng78.github.io/graph-lab/#/sec-2-3#lab-2-3-bfs)。
+
+按展示顺序向 `courses` 添加课程。填写 `id`、`title`、`description`、`topics` 和 `links`。第一条链接填写已上线的课程首页，其余链接可指向具体章节。`tab` 是书签短名，`name` 是英文名，`illustration` 和 `alt` 是右页插画与替代文字。左页用 `question` 提问，没有专属实验时显示 `notation` 或英文名。
+
+翻页和两项实验见 [docs/courses.js](docs/courses.js)，布局见 [docs/courses.css](docs/courses.css)。电路板、键帽和群岛由本站的三维场景离线渲染为透明 WebP。网页只在操作时移动书页、键帽或绘制路径。岛屿的坐标和桥分别在 `bridgeLab` 的 `points` 和 `edges` 里，寻路和手动过桥共用这份数据。
 
 影像和随笔的清单为 [docs/library.json](docs/library.json)。正文在 `docs/posts`，用户图片在 `docs/media`。保留已有 ID 即可沿用文章和大图分享链接。页面路由和展示逻辑见 `docs/app.js` 与 `docs/sections.js`。管理界面位于 `docs/manage`，本机入口为 `manage.mjs`。
 

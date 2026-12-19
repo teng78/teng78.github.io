@@ -60,15 +60,28 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       assert.equal(await computer.locator('.monitor.terminal').count(),0)
       await nav('courses')
       const courses = p.locator('.course-book')
+      const tabs = p.locator('.course-tabs button[role="tab"]')
       assert.equal(await courses.count(),2)
-      const checkCourse = async (title,base,extra=[])=>{
-        const book = courses.filter({has:p.getByRole('heading',{name:title,exact:true})})
+      assert.equal(await tabs.count(),2)
+      const selectedCourse = async index=>{
+        await courses.nth(index).waitFor()
+        assert(await courses.nth(1-index).isHidden())
+        assert.equal(await tabs.nth(index).getAttribute('aria-selected'),'true')
+        assert.equal(await tabs.nth(1-index).getAttribute('aria-selected'),'false')
+        await fit()
+      }
+      const checkCourse = async (index,title,base,lab)=>{
+        await selectedCourse(index)
+        const book = courses.nth(index)
+        assert(await book.getByRole('heading',{name:title,exact:true}).isVisible())
         const art = book.locator('.course-art')
+        await art.scrollIntoViewIfNeeded()
         await art.evaluate(img=>img.decode())
         assert(await art.getAttribute('alt'))
-        const links = book.getByRole('link')
-        assert.deepEqual(await links.evaluateAll(els=>els.map(a=>a.href)),[base,...extra])
-        // The whole book opens the course, without covering a second link.
+        const links = book.locator('a[href]')
+        const destinations = await links.evaluateAll(els=>els.map(a=>a.href))
+        assert.deepEqual([...new Set(destinations)].sort(),[base,lab].sort())
+        // The illustration and each text link remain clickable beside the lab.
         for(const el of [art,...await links.all()]){
           await el.scrollIntoViewIfNeeded()
           const target = await el.evaluate(el=>{
@@ -79,9 +92,38 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
           assert.deepEqual(target,[await el.getAttribute('href') || base,'_blank'])
         }
       }
-      await checkCourse('计算机系统实验室','https://teng78.github.io/ics-lab/',['https://teng78.github.io/ics-lab/#/unit/u-9-5-1'])
-      await checkCourse('图论实验室','https://teng78.github.io/graph-lab/')
-      await fit()
+      await checkCourse(0,'计算机系统实验室','https://teng78.github.io/ics-lab/','https://teng78.github.io/ics-lab/#/unit/u-9-5-1')
+      const ics = courses.first(), graph = courses.last()
+      const board = ics.locator('.lab-board')
+      assert.equal(await board.getAttribute('data-step'),'0')
+      await ics.locator('.enter-key').click()
+      assert.equal(await board.getAttribute('data-step'),'1')
+      const steps = ics.locator('.lab-step[data-step]')
+      assert.deepEqual(await steps.evaluateAll(els=>els.map(el=>el.dataset.step)),['1','2','3','4'])
+      await steps.last().click()
+      assert.equal(await board.getAttribute('data-step'),'4')
+      assert.match(await ics.locator('.lab-display').innerText(),/Hello\s+world!/)
+
+      await tabs.last().click()
+      await checkCourse(1,'图论实验室','https://teng78.github.io/graph-lab/','https://teng78.github.io/graph-lab/#/sec-2-3#lab-2-3-bfs')
+      const route = graph.locator('.lab-route')
+      assert.deepEqual(await graph.locator('[data-node]').evaluateAll(els=>els.map(el=>el.dataset.node)),[...'SABCDEFT'])
+      assert.equal(await route.getAttribute('data-path'),'S')
+      for(const path of ['SA','SAD','SADT']){
+        await graph.locator('[data-node="'+path.at(-1)+'"]').click()
+        assert.equal(await route.getAttribute('data-path'),path)
+      }
+      // Keyboard navigation should retain both experiments in place.
+      await tabs.last().press('ArrowLeft')
+      await selectedCourse(0)
+      assert.equal(await board.getAttribute('data-step'),'4')
+      await tabs.first().press('ArrowRight')
+      await selectedCourse(1)
+      assert.equal(await route.getAttribute('data-path'),'SADT')
+      await graph.locator('.route-reset').click()
+      assert.equal(await route.getAttribute('data-path'),'S')
+      await graph.locator('.route-solve').click()
+      assert.match(await route.getAttribute('data-path'),/^S[A-F]{2}T$/)
       await nav('gallery')
       const roll = p.locator('.film-roll:has(.negatives)').first()
       if(width>=761) assert(await p.locator('#gallery').evaluate(el=>{

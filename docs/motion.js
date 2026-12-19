@@ -78,7 +78,8 @@ function createSiteMotion(preference, site) {
   // its first visible art, never a whole album or an unrelated page.
   const images = {
     works:site.projects.map(project=>project.model),
-    courses:[site.courses[0]?.illustration,'assets/book-shade.png','assets/book-edge.png','assets/spine.png'],
+    courses:['assets/lab-base.webp','assets/return-key.webp',site.courses[0]?.illustration,
+      'assets/book-shade.png','assets/book-edge.png','assets/spine.png'],
     gallery:['assets/darkroom-workbench.webp'],
     paintings:['gilt-frame.webp','panelling.webp','golden-light.webp','gallery-lamp.webp',
       'wall-rails.png','wall-trim.png'].map(file=>'assets/'+file),

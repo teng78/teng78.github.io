@@ -45,6 +45,7 @@ const site = {
   "courses": [
     {
       "id":"ics-lab",
+      "tab":"计算机系统",
       "title":"计算机系统实验室",
       "name":"ICS Lab",
       "illustration":"assets/course-computer.webp",
@@ -60,6 +61,7 @@ const site = {
     },
     {
       "id":"graph-lab",
+      "tab":"图论与算法",
       "title":"图论实验室",
       "name":"GraphLab",
       "illustration":"assets/course-graph.webp",
@@ -69,7 +71,8 @@ const site = {
       "description":"这是我为《图论与算法》做的复习网站。跟着动画一步步找出最短路径，再对照 Python 代码，看看算法如何选择下一条边。",
       "topics":["定理与证明","算法动画","复习卡与错题本","往年试卷精讲"],
       "links":[
-        {"title":"进入图论实验室","url":"https://teng78.github.io/graph-lab/"}
+        {"title":"进入图论实验室","url":"https://teng78.github.io/graph-lab/"},
+        {"title":"看 BFS 动画","url":"https://teng78.github.io/graph-lab/#/sec-2-3#lab-2-3-bfs"}
       ]
     }
   ]

@@ -55,6 +55,54 @@ async function checkDirectRoutes(p,fade) {
   await p.waitForFunction(()=>!document.querySelector('#main').getAnimations().length)
 }
 
+async function checkBook(p,width) {
+  const tabs=p.locator('.course-tabs button')
+  const spread=p.locator('.course-spread')
+  const settled=()=>p.waitForFunction(()=>!document.querySelector('.course-book.turning'))
+  const points=await tabs.evaluateAll(nodes=>nodes.map(tab=>{
+    const b=tab.getBoundingClientRect()
+    return [b.left+b.width/2,b.top+b.height/2]
+  }))
+  const hit=i=>width<761 ? p.touchscreen.tap(...points[i]) : p.mouse.click(...points[i])
+  const height=await spread.evaluate(book=>book.offsetHeight)
+  await hit(1)
+  await p.waitForTimeout(90)
+  await hit(0)
+  await settled()
+  assert.equal(await tabs.first().getAttribute('aria-selected'),'true','turning leaf must not intercept a return tap')
+  await hit(1)
+  await settled()
+  assert.equal(await tabs.last().getAttribute('aria-selected'),'true')
+  assert.equal(await spread.evaluate(book=>book.offsetHeight),height,'a page turn must not shift the book')
+  const map=p.locator('.lab-route')
+  await map.locator('[data-node=T]').click()
+  assert.equal(await map.getAttribute('data-path'),'S','there is no direct bridge from S to T')
+  await map.locator('[data-node=B]').click()
+  assert.equal(await map.getAttribute('data-path'),'SB')
+  await p.locator('.route-back').click()
+  assert.equal(await map.getAttribute('data-path'),'S')
+  await hit(0)
+  await p.emulateMedia({reducedMotion:'reduce'})
+  await settled()
+  assert.equal(await spread.locator('[style*="z-index"]').count(),0)
+  assert.equal(await tabs.first().getAttribute('aria-selected'),'true')
+  await p.emulateMedia({reducedMotion:'no-preference'})
+  if(width<761){
+    const cdp=await p.context().newCDPSession(p)
+    const {x,y,width:w,height:h}=await p.locator('.lab-board').boundingBox()
+    const touch=(type,k)=>cdp.send('Input.dispatchTouchEvent',{
+      type,touchPoints:k===undefined?[]:[{x:x+w*k,y:y+h/2}]
+    })
+    await touch('touchStart',.85)
+    for(let i=1;i<=10;i++) await touch('touchMove',.85-i*.06)
+    await touch('touchEnd')
+    await settled()
+    await map.locator('[data-node=A]').tap()
+    assert.equal(await map.getAttribute('data-path'),'SA','first tap after swiping should cross a bridge')
+    await cdp.detach()
+  }
+}
+
 async function checkMachine(p,width) {
   const machine = p.locator('.machine')
   const monitor = machine.locator('.monitor')
@@ -170,6 +218,11 @@ async function check(browser,width) {
   assert.equal(await p.locator('#home.opening,.turning-sheet').count(),0)
   assert.equal(await p.locator('#main > :visible').count(),1)
   await checkTransitions(p,width,settled)
+  await go('courses')
+  await settled()
+  await checkBook(p,width)
+  await go('home')
+  await settled()
   const highlight = p.locator('.selection a').first()
   await p.locator('#featured .lead img').evaluate(img=>img.decode())
   await highlight.scrollIntoViewIfNeeded()
