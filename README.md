@@ -1,8 +1,12 @@
-# L 的个人博客与作品集
+[![L 的个人作品集与博客 · 海岸、帆船和灯塔，点击访问网站](.github/overview.jpg)](https://teng78.github.io/)
 
-[首页](https://teng78.github.io/) · [GitHub 项目](https://teng78.github.io/#works) · [课程网站](https://teng78.github.io/#courses) · [摄影](https://teng78.github.io/#gallery) · [油画](https://teng78.github.io/#paintings) · [个人精选](https://teng78.github.io/#personal) · [随笔](https://teng78.github.io/#posts) · [关于](https://teng78.github.io/#about)
+**[L 的个人作品集与博客](https://teng78.github.io/)** 里有一册可以动手玩的[课程手册](https://teng78.github.io/#courses)。按下回车键看 `hello` 如何运行，或在八座小岛之间找一条去灯塔的最短路。
 
-网站使用原生 HTML、CSS 和 JavaScript。GitHub Pages 直接发布 `main` 分支下的 `docs` 目录。修改提交后可在 [Actions](https://github.com/teng78/teng78.github.io/actions) 查看发布进度。
+[编程项目](https://teng78.github.io/#works) · [摄影](https://teng78.github.io/#gallery) · [油画展墙](https://teng78.github.io/#paintings) · [个人精选](https://teng78.github.io/#personal) · [随笔](https://teng78.github.io/#posts) · [关于我](https://teng78.github.io/#about)
+
+网站用原生 HTML、CSS 和 JavaScript 编写。GitHub Pages 直接发布 `main` 分支的 [docs](docs/) 目录，部署进度见 [Actions](https://github.com/teng78/teng78.github.io/actions)。
+
+[本机预览](#本机预览和测试) · [管理影像与随笔](#站主怎样管理影像和随笔) · [维护项目和课程](#维护项目和课程) · [动效实现](#动效与交互)
 
 ## 站主怎样管理影像和随笔
 
