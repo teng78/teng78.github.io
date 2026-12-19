@@ -41,12 +41,16 @@ body.theme-works{
 .repo-title .icon:last-child{width:.93em}
 .workbench{display:grid;grid-template-columns:47% 53%;align-items:center;padding:clamp(12px,1vw,22px) 0 1.2em}
 .work-copy{padding:1em 0 1em .25em}
+.repository h2 a{display:inline-flex;align-items:center;gap:.38em;min-height:44px}
+.repository h2 a .icon{width:.78em;height:.78em;color:var(--accent);stroke-width:1.65;transition:translate .2s}
+.repository h2 a:is(:hover,:focus-visible){color:var(--accent)}
+.repository h2 a:is(:hover,:focus-visible) .icon{translate:.12em}
 .workbench h2{font:750 clamp(42px,5.85vw,92px)/1.06 Arial,Harbor,sans-serif;letter-spacing:-.048em}
 .repository p{line-height:1.86;color:#42515b;text-wrap:pretty}
 .workbench p{margin-top:1.25em;max-width:26em;font-size:clamp(16px,1.26vw,20px)}
 .systems{list-style:none;padding:0;display:flex;align-items:center;gap:1.1em;margin:1.28em 0 2.1em;color:var(--muted);font:600 clamp(14px,1vw,17px)/1.6 Consolas,monospace}
 .systems li+li:before{content:"";display:inline-block;background:#a8b3b7;width:4px;height:4px;border-radius:50%;vertical-align:middle;margin-right:1.1em}
-.repository .actions{gap:1.45em;margin:0;font-size:clamp(15px,1.12vw,18px)}
+.repository .actions{gap:.3em 1.45em;margin:0;font-size:clamp(15px,1.12vw,18px)}
 .repository .button{min-height:44px;background:none;border:0;padding:0;border-radius:0;color:var(--ink);font-size:inherit;gap:.5em}
 .work-copy .button:first-child{border-radius:.55em;background:var(--ink);color:#fff;padding:.82em 1.45em}
 .repository .button:hover,.repo-title .text-link:hover{color:var(--accent)}
@@ -87,7 +91,7 @@ body.theme-works footer{margin-top:clamp(26px,3vw,52px)}
   .repo-grid article{grid-template-columns:1fr 28%}
   .repo-grid .actions{grid-column:1/-1}
   .repo-grid img{grid-row:1/3}
-  .repository .actions{gap:1.1em}
+  .repository .actions{column-gap:1.1em}
 }
 @media(max-width:910px){
   .repo-grid{grid-template-columns:1fr;row-gap:1.25em}
@@ -113,6 +117,80 @@ body.theme-works footer{margin-top:clamp(26px,3vw,52px)}
   .repo-grid .actions{grid-column:1/-1}
   .repo-grid p{margin:.65em 0 .35em}
   .repo-grid img{grid-row:1/3}
+}
+/* Project details use the same desk, with a dark technical drawing beside the text. */
+.project-detail{max-width:1140px;margin:auto}
+.project-back{font-size:clamp(15px,1.06vw,17px);min-height:44px}
+.project-back .icon{transform:rotate(180deg)}
+.detail-intro{display:flex;justify-content:space-between;gap:1em;align-items:center;padding:.65em 0 1.3em}
+.detail-intro .work-copy{padding-inline:0}
+.detail-intro h1{font:760 clamp(40px,4.4vw,70px)/1.15 Arial,Harbor,sans-serif;letter-spacing:-.04em}
+.detail-intro p{max-width:31em;margin:.9em 0 1.35em}
+.detail-intro img{width:35%;height:clamp(205px,20vw,320px);object-fit:contain;margin-right:4%}
+.walkthrough,.project-note{border-top:1px solid var(--line);padding-top:clamp(26px,2.5vw,40px)}
+.walkthrough{
+  display:grid;grid-template-columns:43% 1fr;gap:1em 5%;
+  grid-template-areas:"figure title" "figure body";align-items:center;
+}
+.project-detail h2{font-size:clamp(23px,1.95vw,32px);line-height:1.42}
+.walkthrough h2{grid-area:title;align-self:end}
+.walkthrough figure{
+  grid-area:figure;background:#142839 radial-gradient(#a3bfce24 1px,transparent 1.2px) center/17px 17px;
+  border-radius:12px;overflow:hidden;color:#e4f1fb;
+  font-size:clamp(14px,1.15vw,18px);padding:1.7em 1.5em 0;
+}
+.walkthrough figcaption{
+  text-align:center;line-height:1.6;background:#0d2030;color:#f2f7ff;
+  margin:1.55em -1.7em 0;padding:1em;font-size:.9em;
+}
+.weighted-path{width:100%;font:600 19px Consolas,monospace}
+.interrupt-trace{margin:0;padding:0;list-style:none}
+.interrupt-trace li{display:flex;align-items:center;justify-content:space-between;gap:.5em}
+.interrupt-trace b{color:#9fefd5;font:600 1.03em/1.3 Consolas,monospace}
+.interrupt-trace li+li{margin-top:1.5em;position:relative}
+.interrupt-trace li+li::before{
+  content:"";position:absolute;top:-1.22em;left:1.4em;width:.7em;height:1em;background:#ffca76;
+  clip-path:polygon(40% 0,60% 0,60% 60%,100% 60%,50% 100%,0 60%,40% 60%);
+}
+.report-diff p{color:inherit;line-height:2}
+.report-diff b{display:block;font-weight:500;color:#c6d9e8;font-size:.9em}
+.report-diff p+p{border-top:1px dashed #688093;margin-top:1em;padding-top:1em}
+.report-diff del{color:#ffbf99}
+.report-diff ins{color:#9fefd5;text-underline-offset:.25em}
+.explanation{grid-area:body;align-self:start;font-size:clamp(15px,1.115vw,18px)}
+.explanation p+p{margin-top:.75em}
+.explanation .actions{margin-top:.75em}
+.project-note{margin-top:2em}
+.project-note p{white-space:pre-wrap;margin-top:1em;max-width:38em}
+.project-note img{margin:1.5em auto;width:auto;max-height:85vh}
+@media(max-width:1080px){
+  .walkthrough{grid-template-columns:44% 1fr;column-gap:4%}
+  .walkthrough figure{padding-inline:1.15em}
+  .walkthrough figcaption{margin-inline:-1.3em}
+  .interrupt-trace li{flex-direction:column;gap:0}
+  .interrupt-trace li+li::before{left:calc(50% - .35em)}
+}
+@media(max-width:760px){
+  .detail-intro{display:grid;grid-template-columns:1fr 29%;gap:0 .55em;padding:.4em 0 1.6em}
+  .detail-intro .work-copy{display:contents}
+  .detail-intro h1{font-size:clamp(24px,7.55vw,42px);letter-spacing:-.035em}
+  .detail-intro img{grid-area:1/2;width:100%;height:auto;max-height:112px;margin:0}
+  .detail-intro p,.detail-intro .actions{grid-column:1/-1}
+  .detail-intro p{font-size:15px;margin:.7em 0 1em;max-width:none}
+  .walkthrough{grid-template-columns:1fr;grid-template-areas:"title" "figure" "body";gap:1.25em}
+  .walkthrough figure{width:100%;padding-top:1.25em}
+  .walkthrough figcaption{margin-top:1.25em;font-size:14px}
+  .weighted-path{max-width:390px;margin:auto}
+  .project-detail h2{font-size:clamp(20px,5.25vw,25px)}
+}
+@media(min-width:410px) and (max-width:760px){
+  .interrupt-trace li{flex-direction:row}
+  .interrupt-trace li+li::before{left:1.4em}
+}
+@media(max-width:370px){
+  .repo-grid h2{font-size:21px}
+  .detail-intro .actions{column-gap:.8em}
+  .detail-intro .button:first-child{padding-inline:.8em}
 }
 /* The star field stays above the fold. Text rests on the shadowed shore. */
 body.theme-about {

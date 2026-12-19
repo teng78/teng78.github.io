@@ -52,6 +52,13 @@ summary{color:var(--deep)}
 nav{border-bottom:1px solid var(--line);gap:28px;margin-block:20px 24px}
 nav button{background:none;font-size:19px;border:0;border-radius:0;padding:9px 3px;border-bottom:3px solid transparent}
 nav [aria-pressed=true]{color:var(--accent);border-color:currentColor}
+.owner-writing{max-width:760px}
+.owner-writing p{color:var(--muted)}
+.owner-writing h3{margin:1.5em 0 .85em;border-top:1px solid var(--line);padding-top:1.25em}
+.owner-writing label{display:grid;gap:6px;margin-bottom:1em;overflow-wrap:anywhere}
+.owner-writing textarea{resize:vertical}
+.owner-writing :is(input,textarea){width:100%}
+@media(max-width:410px){nav{gap:17px}nav button{font-size:17px}}
 #add{margin-left:auto}
 .tools{margin:24px 0 18px;flex-wrap:wrap}
 .tools>div{margin-left:auto;flex-wrap:wrap;justify-content:flex-end}

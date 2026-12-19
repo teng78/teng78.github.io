@@ -33,6 +33,15 @@ async function test(browser,width) {
         const {baseSha,change} = req.postDataJSON()
         assert.equal(baseSha,version())
         const {kind,add,remove,move} = change
+        if (kind==='writing') {
+          library.writing ??= {}
+          for (const {key,value} of change.edits) {
+            if (value) library.writing[key]=value
+            else delete library.writing[key]
+          }
+          updates.push(change)
+          return route.fulfill({json:{sha:version(),library}})
+        }
         const kept = library[kind].filter(r=>!remove.includes(r.id))
         if (move) for (const r of kept) if (move.ids.includes(r.id)) {
           if (move.album) r.album = move.album
@@ -78,6 +87,35 @@ async function test(browser,width) {
   await page.locator('#console:visible').waitFor()
   assert(!page.url().includes(key))
   await fit()
+  await click('#writing')
+  await page.locator('.owner-writing').waitFor()
+  await fit()
+  assert(await page.isDisabled('#save'))
+  await page.fill('[name="bio"]','一段介绍')
+  await page.fill('[name="ics"]','一段项目记录')
+  await page.fill('[name^="油画/"] >> nth=0','一组画')
+  await click('#save')
+  await click('#keep')
+  assert.equal(updates.length,0)
+  await click('#save')
+  assert.equal((await accept(3)).kind,'writing')
+  await click('#writing')
+  assert.equal(await page.inputValue('[name="bio"]'),'一段介绍')
+  await page.fill('[name="bio"]','')
+  await click('#save')
+  const clear=await accept(1)
+  assert.deepEqual(clear.edits,[{key:'bio',before:'一段介绍',value:''}])
+  await click('nav [data-kind="posts"]')
+  await click('#add')
+  await click('.draft-story')
+  assert.equal(await page.inputValue('.draft-title'),'')
+  assert.equal(await page.inputValue('.draft-rows textarea'),'')
+  page.once('dialog',d=>d.accept())
+  await click('#cancel')
+  await click('nav [data-kind="gallery"]')
+  const writingUpdates=updates.length
+  const expectedLibrary=structuredClone(library)
+  assert.deepEqual(expectedLibrary.writing,{ics:'一段项目记录','油画/绿调厚涂装饰油画 · 九景':'一组画'})
   await page.selectOption('#medium','gallery')
   await click('#all')
   assert.equal(await page.locator('#entries input:checked').count(),original.gallery.filter(x=>x.type==='摄影').length)
@@ -87,7 +125,11 @@ async function test(browser,width) {
   assert.equal(await page.inputValue('.draft-type'),'个人精选')
   await page.selectOption('.draft-type','摄影')
   assert(await page.locator('.pin-city').isHidden())
+  await page.fill('.photo-location','苏州')
+  await page.fill('.photo-date','2024-02-27')
+  await fit()
   await page.selectOption('.draft-type','个人精选')
+  assert(await page.locator('.photo-location').isHidden())
   await page.fill('.draft-new input','试验相册')
   await page.setInputFiles('#draft input[type=file]',['sea','leaf'].map(n=>path.join(docs,'assets',n+'.jpg')))
   await page.locator('#save:enabled').waitFor()
@@ -157,11 +199,14 @@ async function test(browser,width) {
   assert.equal(await page.locator('#draft textarea').last().inputValue(),'手写内容')
   await fit()
   await click('#save')
-  assert.deepEqual((await accept(3)).add.map(r=>r.body),[...bodies,'手写内容'])
+  const articles = (await accept(3)).add
+  assert.deepEqual(articles.map(r=>r.body),[...bodies,'手写内容'])
+  assert(articles.every(r=>r.cover?.startsWith('/9j/')))
+  assert.equal(new Set(articles.map(r=>r.cover)).size,articles.length)
   await page.fill('#find','样稿')
   await remove(3)
-  assert.deepEqual(library,original)
-  assert.equal(updates.length,8)
+  assert.deepEqual(library,expectedLibrary)
+  assert.equal(updates.length,8+writingUpdates)
   assert.deepEqual(errors,[])
   // The launcher can take an owner straight to a city draft. Only mock images are removed.
   await page.goto(origin+'/manage/#local='+key+'&section=personal&city='+encodeURIComponent('杭州'))
@@ -178,10 +223,10 @@ async function test(browser,width) {
   assert.equal(upload.pin.city,'杭州')
   await click('.delete-photo')
   await click('#keep')
-  assert.equal(updates.length,9)
+  assert.equal(updates.length,9+writingUpdates)
   await click('.delete-photo')
   assert.deepEqual((await accept(1)).remove,['mock-0'])
-  assert.deepEqual(library,original)
+  assert.deepEqual(library,expectedLibrary)
   await page.locator('#list-panel').evaluate(async el=>{
     const image=await (await fetch('../assets/leaf.jpg')).blob()
     const transfer=new DataTransfer()
@@ -193,7 +238,7 @@ async function test(browser,width) {
   assert.equal((await accept(1)).add[0].album,'日常')
   await click('.delete-photo')
   await accept(1)
-  assert.deepEqual(library,original)
+  assert.deepEqual(library,expectedLibrary)
   // The public picker must open a real file chooser before any login or upload.
   let reads = 0
   const previousUpdates = updates.length
@@ -242,6 +287,11 @@ async function test(browser,width) {
   await click('#auth button')
   await page.locator('#save:enabled').waitFor()
   assert.equal(await page.inputValue('.draft-type'),'摄影')
+  await page.fill('.photo-location','杭州')
+  await page.fill('.photo-date','2025-04-28')
+  await click('#save')
+  assert.match(await page.locator('#warning').innerText(),/杭州.*2025-04-28/)
+  await click('#keep')
   assert.deepEqual(await page.locator('.draft-title').evaluateAll(fields=>fields.map(f=>f.value)),['sea','leaf'])
   assert.equal(await page.locator('#picked img').count(),0)
   assert.equal(updates.length,previousUpdates)
@@ -273,12 +323,17 @@ async function test(browser,width) {
   const featured = ['旅行','日常'].map((album,i)=>({
     ...original.gallery[i],id:'test-'+i,type:'个人精选',album,title:'测试相片'+i
   }))
-  await page.route('**/library.json', route=>route.fulfill({json:{...original,gallery:[...featured,...original.gallery]}}))
+  await page.route('**/library.json', route=>route.fulfill({json:{...original,writing:{...expectedLibrary.writing,learning:'<i>图论</i>'},gallery:[...featured,...original.gallery]}}))
   await page.goto(origin+'/')
   await page.locator('.selection a').first().waitFor()
   assert.equal(await page.locator('.selection a').first().getAttribute('href'),'#photo/test-0')
+  await page.goto(origin+'/#about')
+  assert.equal(await page.locator('#updates dd').innerText(),'<i>图论</i>')
+  assert.equal(await page.locator('#updates i').count(),0)
+  await page.goto(origin+'/#paintings')
+  assert.equal(await page.locator('.album-note').first().innerText(),'一组画')
   await page.goto(origin+'/#personal')
-  await page.locator('.album-folder').first().waitFor()
+  await page.locator('.travel-board .album-folder').first().waitFor()
   assert.equal(await page.locator('.album-folder').count(),2)
   await page.locator('.album-folder').first().click()
   await click('a.print')

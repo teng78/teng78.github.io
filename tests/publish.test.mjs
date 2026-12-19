@@ -4,10 +4,11 @@ import assert from 'node:assert/strict'
 import childProcess from 'node:child_process'
 import { syncBuiltinESMExports } from 'node:module'
 import { once } from 'node:events'
+import { readFile } from 'node:fs/promises'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { PassThrough } from 'node:stream'
-import { loadLibrary, publish, tokenRequest } from '../docs/manage/store.js'
+import { loadLibrary, publish, tokenRequest, postPage } from '../docs/manage/store.js'
 import { desktopLink, parseLaunch, selectionFrom } from '../docs/manage/entry.js'
 
 const tip = 'a'.repeat(40)
@@ -29,7 +30,7 @@ const original = {
   posts: [{ id: 'p', title: '旧随笔', date: '2025-05-01', file: 'posts/p.md' }]
 }
 
-function repository(library = original) {
+function repository(library = original, covers = []) {
   let head = tip
   let tree, committed
   const writes = []
@@ -44,7 +45,7 @@ function repository(library = original) {
       case 'GET /git/commits/' + head: return { tree: { sha: baseTree } }
       case 'POST /git/blobs':
         assert.equal(data.encoding, 'base64')
-        assert.ok([green, white].includes(data.content))
+        assert.ok([green, white, ...covers].includes(data.content))
         return { sha: (data.content === green ? 'e' : 'f').repeat(40) }
       case 'POST /git/trees':
         assert.equal(data.base_tree, baseTree)
@@ -67,6 +68,46 @@ function repository(library = original) {
   }
   return { request, writes, get tree() { return tree } }
 }
+
+test('photography accepts optional place and date without a travel pin',async()=>{
+  const repo=repository()
+  const photo={...art,type:'摄影',place:'杭州',taken:'2024-02-29'}
+  const {library}=await publish(repo.request,tip,{kind:'gallery',add:[photo]})
+  const first=library.gallery[0]
+  assert.equal(first.place,'杭州')
+  assert.equal(first.taken,photo.taken)
+  assert(!first.pin)
+  const move={ids:[first.id],album:'新相册'}
+  const renamed=await publish(repo.request,nextTip,{kind:'gallery',move})
+  assert.equal(renamed.library.gallery[0].place,photo.place)
+  const moved=await publish(repo.request,nextTip,{kind:'gallery',move:{...move,type:'个人精选'}})
+  assert(!moved.library.gallery[0].place && !moved.library.gallery[0].taken)
+  await assert.rejects(publish(repository().request,tip,{kind:'gallery',add:[{...photo,place:'错误\n地点'}]}))
+})
+test('optional writing changes only public notes and follows album renames',async()=>{
+  const repo=repository()
+  const edits=[
+    {key:'bio',before:'',value:'  两行\n介绍  '},
+    {key:'油画/甲',before:'',value:'说明'},
+    {key:'ics',before:'',value:'心得'}
+  ]
+  const saved=await publish(repo.request,tip,{kind:'writing',edits})
+  assert.deepEqual(saved.library,{...original,writing:{bio:'两行\n介绍','油画/甲':'说明',ics:'心得'}})
+  assert.deepEqual(repo.tree.map(entry=>entry.path),['docs/library.json'])
+  const cleared=await publish(repo.request,nextTip,{kind:'writing',edits:[{key:'bio',before:'两行\n介绍',value:''}]})
+  assert(!Object.hasOwn(cleared.library.writing,'bio'))
+  const moved=await publish(repo.request,nextTip,{kind:'gallery',move:{ids:['a'],album:'新名'}})
+  assert.deepEqual(moved.library.writing,{'油画/新名':'说明',ics:'心得'})
+  const removed=await publish(repo.request,nextTip,{kind:'gallery',remove:['a']})
+  assert.deepEqual(removed.library.writing,{ics:'心得'})
+})
+test('reject invalid, stale or unrelated writing changes before any write',async()=>{
+  const repo=repository()
+  for (const [key,before,value] of [['__proto__','','x'],['bio','已被修改','新内容'],['reading','','长'.repeat(101)],['摄影/未知','','a'],['bio','',{}]]) {
+    await assert.rejects(publish(repo.request,tip,{kind:'writing',edits:[{key,before,value}]}))
+  }
+  assert.deepEqual(repo.writes,[])
+})
 
 // Run the real server in a child process. Intercept execFile BEFORE importing
 // manage.mjs. Only the gh CLI boundary is simulated, including stdin and errors.
@@ -139,9 +180,19 @@ if (process.argv[2] === '--isolated-server') {
         assert.deepEqual(await loadLibrary(db.request), after)
         assert.equal(db.writes.filter(w => w.method === 'PATCH').length, 1)
         assert.equal(db.writes.filter(w => w.path === '/git/commits').length, 1)
-        const paths = created.flatMap(row => kind === 'posts' ? [row.file] : [row.src, row.thumb])
+        const paths = created.flatMap(row => kind === 'posts' ? [row.file, `posts/${row.id}/index.html`] : [row.src, row.thumb])
         assert.deepEqual(db.tree.map(f => f.path), ['docs/library.json', ...paths.map(f => 'docs/' + f)])
-        if (kind === 'posts') assert.deepEqual(db.tree.slice(1).map(f => f.content), add.map(p => p.body))
+        if (kind === 'posts') {
+          assert.deepEqual(db.tree.filter(f => f.path.endsWith('.md')).map(f => f.content), add.map(p => p.body))
+          for (const [i,row] of created.entries()) {
+            const page = db.tree.find(f => f.path === 'docs/posts/' + row.id + '/index.html').content
+            assert.ok(page.includes(`<title>${row.title} · L</title>`))
+            assert.ok(page.includes(`<p>${add[i].body}</p>`))
+            assert.ok(page.includes(`location.replace("../../#post/${row.id}")`))
+            assert.ok(page.includes(`<meta property="og:url" content="https://teng78.github.io/posts/${row.id}/">`))
+            assert.ok(page.includes('<meta property="og:image" content="https://teng78.github.io/assets/share.jpg">'))
+          }
+        }
         else assert.ok(created.every(g => g.album === '颜色'))
         const deletion = repository(after.library)
         const result = await publish(deletion.request, tip, { kind, remove: created.map(x => x.id) })
@@ -152,6 +203,65 @@ if (process.argv[2] === '--isolated-server') {
       })
     }
   }
+
+  test('share pages escape metadata, preserve simple Markdown and only link to HTTP(S)', async () => {
+    const db = repository()
+    const entry = {...post, title:'海边 </title> & "岸"', intro:'"><script>alert(1)</script>',
+      body:'## 海\n\n**第一行**\n第二行\n\n[链接](https://example.org/a?b=1&c=2)\n\n`<br>`\n\n[危险](javascript:alert(1)) <img src=x>'}
+    await publish(db.request, tip, {kind:'posts', add:[entry]})
+    const html = db.tree.find(f => f.path.endsWith('.html')).content
+    assert.ok(html.includes('<title>海边 &lt;/title&gt; &amp; &quot;岸&quot; · L</title>'))
+    assert.ok(html.includes('content="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"'))
+    assert.ok(html.includes('<h2>海</h2>'))
+    assert.ok(html.includes('<strong>第一行</strong><br>第二行'))
+    assert.ok(html.includes('href="https://example.org/a?b=1&amp;c=2"'))
+    assert.ok(html.includes('<code>&lt;br&gt;</code>'))
+    assert.equal(html.match(/<script>/g).length,1)
+    assert.doesNotMatch(html, /<img src=x>|href="javascript:/)
+    assert.throws(() => postPage({...entry, id:'../../oops'},entry.body))
+    const fallback = postPage({...post,id:'p',intro:''},'雨后的河堤。\n\n老街')
+    assert.ok(fallback.includes('property="og:description" content="雨后的河堤。'))
+  })
+
+  test('the checked-in share page matches its original Markdown and has its own cover', async () => {
+    const docs = new URL('../docs/',import.meta.url)
+    const {posts} = JSON.parse(await readFile(new URL('library.json', docs),'utf8'))
+    for (const entry of posts) {
+      if (!entry.share) continue
+      const body = await readFile(new URL(entry.file,docs),'utf8')
+      const page = await readFile(new URL(`posts/${entry.id}/index.html`,docs),'utf8')
+      assert.equal(page.replaceAll('\r\n','\n'), postPage(entry,body))
+      if (entry.share === 'card') {
+        assert.ok(page.includes(`property="og:image" content="https://teng78.github.io/posts/${entry.id}/cover.jpg"`))
+        const image = await readFile(new URL(`posts/${entry.id}/cover.jpg`,docs))
+        assert.equal(image.readUInt16BE(0),0xffd8)
+      }
+    }
+  })
+
+  test('custom sharing cards follow mock additions and removals in the same atomic commits', async () => {
+    const cover = await readFile(new URL('../docs/assets/share.jpg',import.meta.url),'base64')
+    const db = repository(original,[cover])
+    const added = await publish(db.request,tip,{kind:'posts',add:[{...post,cover}]})
+    const entry = added.library.posts[0]
+    const paths = [entry.file,`posts/${entry.id}/index.html`,`posts/${entry.id}/cover.jpg`].map(f=>'docs/'+f)
+    assert.deepEqual(db.tree.slice(1).map(f=>f.path),paths)
+    assert.equal(db.tree[3].sha,'f'.repeat(40))
+    assert.ok(db.tree[2].content.includes(`https://teng78.github.io/posts/${entry.id}/cover.jpg`))
+    assert.equal(db.writes.filter(w=>w.method==='PATCH').length,1)
+    const removed = await publish(db.request,nextTip,{kind:'posts',remove:[entry.id]})
+    assert.deepEqual(removed.library,original)
+    assert.deepEqual(db.tree.slice(1).map(f=>f.path),paths)
+    assert.ok(db.tree.slice(1).every(f=>f.sha===null))
+    const legacy = repository()
+    await publish(legacy.request,tip,{kind:'posts',remove:['p']})
+    assert.deepEqual(legacy.tree.slice(1).map(f=>f.path),['docs/posts/p.md'])
+    for (const cover of [green, {}, 'INVALID']) {
+      const broken = repository()
+      await assert.rejects(publish(broken.request,tip,{kind:'posts',add:[{...post,cover}]}),/封面/)
+      assert.deepEqual(broken.writes,[])
+    }
+  })
 
   test('album moves retain IDs, types and files, including when moving across media types', async () => {
     const db = repository()
@@ -330,6 +440,9 @@ if (process.argv[2] === '--isolated-server') {
       assert.equal(saved.library.posts[0].title, post.title)
       assert.deepEqual(await (await call('load')).json(), saved)
       assert.ok([400, 409].includes((await call('publish', body)).status))
+      const note=await call('publish',{baseSha:saved.sha,change:{kind:'writing',edits:[{key:'learning',before:'',value:'图论'}]}})
+      assert.equal(note.status,200)
+      assert.equal((await note.json()).library.writing.learning,'图论')
     })
 
   for (const [account, status] of [['', 401], ['other-user', 403]]) {

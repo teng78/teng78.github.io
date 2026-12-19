@@ -1,25 +1,26 @@
 // Each subject has a left-hand experiment and a right-hand course index.
 // Both spreads share their grid tracks. Turning the page keeps the exercise
 // state and does not change the height of the book.
-function renderCourses(root, courses, {esc, icon, external}) {
+function renderCourses(root, courses, {esc, icon, external, id, onSelect}) {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const narrow=matchMedia('(max-width:760px)')
   const experiments={'ics-lab':computerLab, 'graph-lab':bridgeLab}
   const stamp = id => id==='ics-lab'
     ? '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4M7 8l3 2.5L7 13m6 0h4"/>'
     : '<circle cx="5" cy="15" r="3"/><circle cx="13" cy="5" r="3"/><circle cx="19" cy="18" r="3"/><path d="M7 12.5l4-5m3.5.3 3.2 7.4M8 16l8 1.4"/>'
+  let current=Math.max(0,courses.findIndex(course=>course.id===id)), turn
   root.innerHTML=`<div class="course-page">
     <header class="course-heading">
       <h1>课程网站</h1>
       <img src="assets/paper-flight.svg" width="440" height="86" alt="">
       <div class="course-tabs" role="tablist" aria-label="选择课程">
-        ${courses.map((c,i)=>`<button type="button" role="tab" id="tab-${esc(c.id)}" aria-controls="book-${esc(c.id)}" aria-selected="${i===0}" tabindex="${i ? -1 : 0}">
+        ${courses.map((c,i)=>`<button type="button" role="tab" id="tab-${esc(c.id)}" aria-controls="book-${esc(c.id)}" aria-selected="${i===current}" tabindex="${i===current ? 0 : -1}">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${stamp(c.id)}</svg>${esc(c.tab || c.title)}
         </button>`).join('')}
       </div>
     </header>
     <div class="course-spread">
-      ${courses.map((c,i)=>`<article class="course-book" id="book-${esc(c.id)}" data-course="${esc(c.id)}" role="tabpanel" aria-labelledby="tab-${esc(c.id)}" ${i ? 'inert' : ''}>
+      ${courses.map((c,i)=>`<article class="course-book" id="book-${esc(c.id)}" data-course="${esc(c.id)}" role="tabpanel" aria-labelledby="tab-${esc(c.id)}" ${i===current ? '' : 'inert'}>
         <div class="course-lab">
           <h3>${esc(c.question || c.title)}</h3>
           <div class="experiment"></div>
@@ -42,7 +43,6 @@ function renderCourses(root, courses, {esc, icon, external}) {
     if(Object.hasOwn(experiments,c.id)) experiments[c.id](host,reduced)
     else host.textContent=c.notation || c.name || ''
   }
-  let current=0, turn
   function settle() {
     if(!turn) return
     for(const animation of turn.animations) animation.cancel()
@@ -51,6 +51,7 @@ function renderCourses(root, courses, {esc, icon, external}) {
     turn=null
   }
   function select(next,focus=false) {
+    onSelect(courses[next])
     if (next===current) return
     const old=books[current], book=books[next], forward=next>current
     tabs[current].ariaSelected='false'

@@ -1,6 +1,6 @@
 import {desktopLink, selectionFrom} from './entry.js?v=e5ecd9984e'
-import {loadLibrary, publish, tokenRequest} from './store.js?v=68df61b9c3'
-import {checkPhoto, createDraftPanel, photoAccept} from './import.js?v=f05b497b1b'
+import {loadLibrary, publish, tokenRequest, writingFields} from './store.js?v=703da6ab25'
+import {checkPhoto, createDraftPanel, photoAccept, postCovers} from './import.js?v=837adbcc88'
 import {createPinPicker} from './pin.js?v=d8b4095baf'
 
 const $ = s => document.querySelector(s)
@@ -149,7 +149,7 @@ function renderRows() {
       line.append(img)
     }
     const caption = el('span')
-    const info = photo ? [item.album,item.type,item.pin?.city,item.taken].filter(Boolean).join(' · ') : item.date
+    const info = photo ? [item.album,item.type,item.pin?.city || item.place,item.taken].filter(Boolean).join(' · ') : item.date
     caption.append(el('b',item.title), el('small',info))
     line.append(caption)
     if (!photo) return line
@@ -257,8 +257,8 @@ $('#signout').onclick = async () => {
   location.replace($('.brand').href)
 }
 $('#refresh').onclick = load
-for(const b of $$('nav button')) b.onclick = () => {
-  if (b.dataset.kind === kind || !abandon()) return
+for(const b of $$('nav [data-kind]')) b.onclick = () => {
+  if ((b.dataset.kind === kind && !draft?.writing) || !abandon()) return
   kind=b.dataset.kind
   history.replaceState(null,'',kind === 'posts' ? '#posts' : medium.value ? '#'+medium.value : location.pathname)
   hint()
@@ -315,11 +315,51 @@ function openDraft(city = '') {
   })
   $('.draft-pick').focus()
 }
+$('#writing').onclick = () => {
+  if (draft?.writing || !abandon()) return
+  hint()
+  for (const button of $$('nav button')) button.setAttribute('aria-pressed', button.id==='writing')
+  $('#list-panel').hidden=true
+  $('#composer').hidden=false
+  $('#composer h2').textContent='个人文字'
+  const root=$('#draft')
+  const form=el('div')
+  form.className='owner-writing'
+  form.append(el('p','只填想公开的内容。空白项不会显示，清空已发布的文字可以将其撤下。'))
+  const fields=writingFields(snapshot.library)
+  let firstAlbum=true
+  for (const field of fields) {
+    if (field.key==='bio') form.append(el('h3','关于与近况'))
+    if (field.key==='graph') form.append(el('h3','项目心得'))
+    if (firstAlbum && field.key.includes('/')) {
+      form.append(el('h3','相册说明'),el('p','可以写下拍摄时间、地点或创作时的想法。'))
+      firstAlbum=false
+    }
+    const label=el('label',field.label)
+    const input=el(field.max===100 ? 'input' : 'textarea')
+    input.value=field.value
+    input.maxLength=field.max
+    if (input.tagName==='TEXTAREA') input.rows=3
+    input.name=field.key
+    field.input=input
+    label.append(input)
+    form.append(label)
+  }
+  const edits=()=>fields.filter(f=>f.value!==f.input.value.trim()).map(f=>({
+    key:f.key,before:f.value,value:f.input.value.trim(),title:f.label+' · '+(f.input.value.trim() || '清空')
+  }))
+  draft={writing:true,hasDrafts:()=>!!edits().length,getAdditions:edits,destroy:()=>form.remove()}
+  root.replaceChildren(form)
+  $('#save').textContent='核对改动'
+  $('#save').disabled=true
+  form.oninput=()=>{ $('#save').disabled=!draft.hasDrafts() }
+  fields[0].input.focus()
+}
 $('#cancel').onclick = () => {
   if (!abandon()) return
   hint()
   renderView($('#album').value)
-  $('#add').focus()
+  $('nav [aria-pressed="true"]').focus()
 }
 function ask(action, rows) {
   const move = action === 'move', del = action === 'delete', marking = action === 'locate'
@@ -331,7 +371,12 @@ function ask(action, rows) {
     : marking ? '所选照片的相册和链接会保留。'
     : '这些内容将公开发布。' + (kind==='gallery' ? '将放入「'+rows[0].album+'」。' : '')
       + (rows[0]?.pin ? '地图将标记「' + rows[0].pin.city + '」。' : '')
+      + (rows[0]?.place ? '拍摄地点为「' + rows[0].place + '」。' : '')
       + (rows[0]?.taken ? '拍摄日期为 ' + rows[0].taken + '。' : '')
+  if (action==='writing') {
+    $('#confirm-title').textContent='发布个人文字 · '+rows.length+' 项'
+    $('#warning').textContent='下列改动将公开显示在网站上。标注为清空的条目会从页面撤下。'
+  }
   const location = $('#location')
   location.replaceChildren()
   location.hidden = !marking
@@ -343,7 +388,7 @@ function ask(action, rows) {
   type.value = ''
   type.onchange = () => {
     if (move) $('#warning').textContent = '移动后，原来的作品链接仍然有效。移空的相册将自动隐藏。'
-      + (type.value && type.value !== '个人精选' && rows.some(row=>row.pin || row.taken) ? '移出个人精选会清除城市与拍摄日期。' : '')
+      + (type.value && rows.some(row=>row.type!==type.value && (row.pin || row.place || row.taken)) ? '更改分类会清除原有地点与拍摄日期。' : '')
     const albums = !type.value ? names() : [...new Set(snapshot.library.gallery.filter(g=>g.type===type.value).map(g=>g.album))]
     $('#options').replaceChildren(...albums.map(n => new Option(n,n)))
   }
@@ -365,14 +410,14 @@ $('#remove').onclick=()=>ask('delete',targets())
 $('#move').onclick=()=>ask('move',targets())
 $('#locate').onclick=()=>ask('locate',targets())
 $('#save').onclick=()=>{
-  try {ask('add', draft.getAdditions())} catch(err){hint(err.message,true)}
+  try {ask(draft.writing ? 'writing' : 'add', draft.getAdditions())} catch(err){hint(err.message,true)}
 }
 $('#keep').onclick=()=>dialog.close()
 $('#confirm').onsubmit = async e=>{
   e.preventDefault()
   if (busy || !pending) return
   const {action,rows} = pending
-  const change = {kind,add:[],remove:[]}
+  const change = action==='writing' ? {kind:'writing',edits:rows.map(({key,before,value})=>({key,before,value}))} : {kind,add:[],remove:[]}
   let album = $('#album').value
   if (action==='locate') {
     try { change.move = {ids:rows.map(r=>r.id),...pending.readTravel()} } catch { return }
@@ -382,15 +427,20 @@ $('#confirm').onsubmit = async e=>{
     change.move = {ids:rows.map(r=>r.id),album}
     if ($('#target-type').value) change.move.type = $('#target-type').value
   } else if (action==='delete') change.remove = rows.map(r=>r.id)
-  else {change.add=rows;album=rows[0]?.album}
+  else if (action==='add') {change.add=rows;album=rows[0]?.album}
   dialog.close()
   pending=null
   lock(true)
   hint('正在提交，请保持此页面打开…')
   try {
+    if (change.kind==='posts' && change.add.length) {
+      // A missing illustration or unsupported canvas must not prevent a post.
+      const covers = await postCovers(change.add).catch(()=>[])
+      change.add.forEach((row,i)=>{ if (covers[i]) row.cover = covers[i] })
+    }
     const result = ownerKey ? await localApi('publish',{baseSha:snapshot.sha,change})
       : await publish(request,snapshot.sha,change,msg=>hint(msg))
-    if (kind==='gallery') {
+    if (change.kind==='gallery') {
       if (change.add.length && medium.value) medium.value = category(change.add[0])
       if (change.move?.type) medium.value = category(change.move)
       change.add.forEach((row,i)=>previews.set(result.library.gallery[i].id,'data:image/webp;base64,'+row.thumb))
@@ -400,7 +450,8 @@ $('#confirm').onsubmit = async e=>{
     abandon(true)
     renderView(album)
     const verb = action==='move' ? '移动' : action==='delete' ? '删除' : '新增'
-    const update = action==='locate' ? '已更新 '+rows.length+' 张照片的旅行信息' : '已'+verb+' '+rows.length+' '+unit()
+    const update = action==='writing' ? '已更新 '+rows.length+' 项个人文字' :
+      action==='locate' ? '已更新 '+rows.length+' 张照片的旅行信息' : '已'+verb+' '+rows.length+' '+unit()
     hint(update+'，网站正在同步。')
     $('#notice').scrollIntoView({block:'nearest'})
   } catch(err) {

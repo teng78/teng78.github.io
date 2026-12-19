@@ -29,6 +29,8 @@
     document.body.className = (section==='home' ? '' : 'subpage ') + 'theme-' + section
     home.hidden = section !== 'home'
     if (home.hidden) hero.classList.remove('opening')
+    else prepareHome()
+    $('footer .manage-link').href = 'manage/' + (['personal','gallery','paintings','posts'].includes(section) ? '#' + section : '')
   }
   // The header, work and course pages are usable even on a slow connection.
   const library = fetch('library.json', {cache:'no-cache'})
@@ -67,10 +69,14 @@
       timer = setTimeout(() => { button.textContent = label }, 2000)
     }
   }
-  const links = p => [
-    p.source ? external(p.source, icon('github') + ' 查看 GitHub', 'button') : '',
-    p.url ? external(p.url, esc(p.action || '打开网站') + icon('out'), p.source ? 'button secondary' : 'button') : ''
-  ].join('')
+  const links = p => {
+    const demo = p.id === 'graph'
+    const primary = demo ? '<a class="button" href="#courses/graph-lab">试走最短路 '+icon('arrow')+'</a>'
+      : p.review ? external(p.review,'读项目复盘 '+icon('out'),'button')
+      : p.url ? external(p.url,esc(p.action || '打开网站')+' '+icon('out'),'button') : ''
+    const code = p.source ? external(p.source,icon('github')+' GitHub',primary ? 'button secondary' : 'button') : ''
+    return primary + code + (demo && p.url ? external(p.url,esc(p.action),'text-link algorithm-index') : '')
+  }
 
   function project(p, featured = false) {
     const title = esc(p.title)
@@ -78,15 +84,22 @@
     const image = cover ? `<img src="${url(cover)}" class="${p.cover ? 'illustration' : 'miniature'}" alt="${p.id === 'graph' ? '七个节点连成的图，绿色路径经过 1、3、5、7' : ''}" ${featured ? '' : 'loading="lazy"'}>` : ''
     return `<article class="project ${featured ? 'lead' : 'small'} ${image ? '' : 'plain'}">
       <div class="copy">
-        <h3>${p.id === 'graph' ? '<span class="graph-icon">' + icon('graph') + '</span>' : ''}${title}</h3>
-        <p>${esc(p.description)}</p>
-        ${p.tags?.length ? '<ul class="tags">' + p.tags.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>' : ''}
+        <h3>${p.id === 'graph' ? '<span class="graph-icon">' + icon('graph') + '</span>' : ''}<a href="#work/${encodeURIComponent(p.id)}">${title}${icon('arrow')}</a></h3>
+        <p>${esc(p.teaser || p.description)}</p>
+        ${p.tags?.length && p.id !== 'graph' ? '<ul class="tags">' + p.tags.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>' : ''}
         <div class="actions">${links(p)}</div>
-      </div>${image}
+      </div>${p.id === 'graph' && featured ? '<div class="path-demo">'+image+'</div>' : image}
     </article>`
   }
-  const [first, ...rest] = site.projects
-  $('#featured').innerHTML = first ? project(first, true) + `<div class="pair">${rest.slice(0,2).map(p => project(p)).join('')}</div>` : '<p>还没有公开的作品。</p>'
+  function prepareHome() {
+    const art = $('#coast-art')
+    if (!art) return
+    art.replaceWith(art.content)
+    const [first, ...rest] = site.projects
+    $('#featured').innerHTML = first ? project(first, true) + `<div class="pair">${rest.slice(0,2).map(p => project(p)).join('')}</div>` : '<p>还没有公开的作品。</p>'
+    if ($('.path-demo')) connectPathDemo($('.path-demo'))
+    if (!loading) showHighlights()
+  }
 
   function credit(g) {
     const name = esc(g.credit || site.name)
@@ -99,7 +112,20 @@
   albumRoot.className = 'albums'
 
   const frameNumber = n => String(n).padStart(2, '0')
-  const label = g => `<strong>${esc(g.title)}</strong><span>${credit(g)}</span>`
+  const label = g => `<strong>${esc(g.title)}</strong><span>${[g.pin?.city || g.place,g.taken].filter(Boolean).map(s=>esc(s)+' · ').join('')}${credit(g)}</span>`
+  function albumInfo(group) {
+    const dates=group.map(g=>g.taken).filter(Boolean).sort()
+    const cities=[...new Set(group.map(g=>g.pin?.city || g.place).filter(Boolean))]
+    const period=dates.length ? [...new Set([dates[0],dates.at(-1)])].join(' — ') : ''
+    const types=[...new Set(group.map(g=>g.type).filter(t=>t.includes('油画')))]
+    const count=group.length + (types.length ? ' 幅' : ' 张')
+    return [...types, cities.length>2 ? cities.length+' 个地点' : cities.join('、'),period,count].filter(Boolean).map(esc).join(' · ')
+  }
+  function albumNote(group) {
+    const g=group[0]
+    const note=site.writing?.[(medium(g)==='paintings' ? '油画' : g.type)+'/'+albumName(g)]
+    return note ? '<p class="album-note">'+esc(note)+'</p>' : ''
+  }
   function photoPrint(g, fullSize = false) {
     return `<a class="print" href="#photo/${encodeURIComponent(g.id)}" aria-label="查看大图，${esc(g.title)}">
       <img loading="lazy" src="${url(fullSize ? g.src : g.thumb || g.src)}" alt="${esc(g.alt || g.title)}">
@@ -115,6 +141,7 @@
         <h3><button class="album-folder" type="button" data-album="${esc(name)}">
           <strong>${esc(name)}</strong><span>查看相册 ${icon('arrow')}</span>
         </button></h3>
+        <p class="roll-meta">${albumInfo(group)}</p>${albumNote(group)}
         ${group.length > 1 ? `<div class="negatives" role="group" aria-label="${esc(name)}底片预览">${frames}</div>
           <div class="wind">
             <button type="button" data-step="-1" aria-label="预览上一张">${icon('arrow')}</button>
@@ -168,8 +195,10 @@
     travel = null
     selected = type
     albums.clear()
+    const hasOriginals = type==='gallery' && site.gallery.some(g=>medium(g)===type && !g.sample)
     for (const g of site.gallery) {
       if (medium(g) !== type) continue
+      if (hasOriginals && g.sample && album!==albumName(g)) continue
       const name = albumName(g)
       if (!albums.has(name)) albums.set(name, [])
       albums.get(name).push(g)
@@ -179,7 +208,7 @@
     if (type === 'personal') {
       albumRoot.innerHTML = '<div class="travel-board"></div>'
       travel = renderTravel($('.travel-board', albumRoot), site.gallery.filter(g=>medium(g) === type),
-        {esc, url, icon, albums, view:travelView, open: group => openViewer(group, group[0].id)})
+        {esc, url, icon, albums, view:travelView, albumInfo, suggestion:relatedSeries(), open: group => openViewer(group, group[0].id)})
       return
     }
     if (!albums.size) {
@@ -193,8 +222,9 @@
     albumRoot.innerHTML = [...albums].map(([name, group]) =>
       `<section class="salon">
         <h3><button class="album-folder" type="button" data-album="${esc(name)}">
-          <strong>${esc(name)}</strong><span>${group.length} 幅 ${icon('arrow')}</span>
+          <strong>${esc(name)}</strong><span>${albumInfo(group)} ${icon('arrow')}</span>
         </button></h3>
+        ${albumNote(group)}
         ${pictureWall(group)}
       </section>`).join('')
   }
@@ -205,8 +235,8 @@
     items = albums.get(name)
     albumRoot.innerHTML = `<div class="album-bar">
       <button type="button" class="text-link album-back">${icon('arrow')} 所有相册</button>
-      <h3>${esc(name)}</h3><span>${items.length} ${selected === 'paintings' ? '幅' : '张'}</span>
-      </div>${pictureWall(items)}`
+      <h3>${esc(name)}</h3><span>${albumInfo(items)}</span>
+      </div>${albumNote(items)}${pictureWall(items)}`
   }
   let returnPoint
   function openViewer(group, id) {
@@ -225,7 +255,7 @@
     const g = items[currentImage]
     viewer.dataset.medium = medium(g)
     document.title = g.title + ' · L 的影像'
-    $('figcaption',viewer).innerHTML = `<strong>${esc(g.title)}</strong><span>${esc(g.pin?.city || g.type)} · ${g.taken ? esc(g.taken) + ' · ' : ''}${credit(g)}</span><small>${currentImage + 1} / ${items.length}</small>`
+    $('figcaption',viewer).innerHTML = `<strong>${esc(g.title)}</strong><span>${esc(g.pin?.city || g.place || g.type)} · ${g.taken ? esc(g.taken) + ' · ' : ''}${credit(g)}</span><small>${currentImage + 1} / ${items.length}</small>`
     for (const b of $$('.previous, .next', viewer)) b.hidden = items.length < 2
     replacePhoto($('figure',viewer),g,direction)
     if (!viewer.open) {
@@ -294,16 +324,31 @@
   onSwipe(albumRoot, (delta, target) => {
     if (target.closest('.viewfinder .print')) selectFrame(target.closest('.film-roll'), {step:delta})
   })
+  const featuredPaintings = group => ['green-01','green-05','green-07'].map(id=>group.find(g=>g.id===id)).filter(Boolean)
+  function relatedSeries() {
+    const works=site.gallery.filter(g=>medium(g)==='paintings' && !g.sample)
+    if (!works.length) return ''
+    const name=albumName(works[0])
+    const group=works.filter(g=>albumName(g)===name)
+    const covers=[...new Set([...featuredPaintings(group),...group])].slice(0,3)
+    return `<a class="atlas-series" href="#paintings/${encodeURIComponent(name)}">
+      <div><strong>${esc(name)}</strong><span>${albumInfo(group)} ${icon('arrow')}</span></div>
+      <div>${covers.map(g=>`<img src="${url(g.thumb||g.src)}" alt="${esc(g.title)}">`).join('')}</div></a>`
+  }
   function showHighlights() {
     const own = site.gallery.filter(g => !g.sample)
     const highlights = own.filter(g => medium(g) === 'personal').slice(0,3)
-    const paintings = ['green-01','green-05','green-07'].map(id => own.find(g => g.id===id)).filter(Boolean)
+    const paintings = featuredPaintings(own)
     for (const g of [...own.filter(g => medium(g)==='gallery'), ...paintings]) {
       if (highlights.length < 3 && !highlights.includes(g)) highlights.push(g)
     }
     for (const item of own) if (highlights.length < 3 && !highlights.includes(item)) highlights.push(item)
     $('#highlights').hidden = !highlights.length
-    $('.selection').innerHTML = highlights.map(g => `<a href="#photo/${encodeURIComponent(g.id)}"><img loading="lazy" src="${url(g.thumb||g.src)}" alt="${esc(g.alt)}"><strong>${esc(g.title)}</strong></a>`).join('')
+    const first=highlights[0]
+    const same=first && highlights.every(g=>medium(g)===medium(first) && albumName(g)===albumName(first))
+    const series=own.filter(g=>same && medium(g)===medium(first) && albumName(g)===albumName(first))
+    $('.series-info').innerHTML = same ? `<a href="#${medium(first)}/${encodeURIComponent(albumName(first))}">${esc(albumName(first))}<span>${albumInfo(series)} ${icon('arrow')}</span></a>` : ''
+    $('.selection').innerHTML = highlights.map(g => `<a href="#photo/${encodeURIComponent(g.id)}"><img loading="lazy" src="${url(g.thumb||g.src)}" alt="${esc(g.alt)}"><strong>${esc(g.title)}</strong>${same ? '' : '<small>'+esc(g.type)+'</small>'}</a>`).join('')
     $('.selection').onclick = e => {
       const a = e.target.closest('a')
       if (!a || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
@@ -379,7 +424,7 @@
     }
     const article = name === 'post' && site.posts.find(p=>p.id === id)
     const section = art ? medium(art) : name === 'photo' ? 'gallery'
-      : name === 'post' ? 'posts' : name === 'projects' ? 'works'
+      : name === 'post' ? 'posts' : name === 'projects' || name === 'work' ? 'works'
       : Object.hasOwn(screens,name) ? name : 'home'
     navigation.mark(section)
     const changing = !initial && section !== activeSection && !art && !viewer.open
@@ -429,12 +474,20 @@
       } else renderNotebook(reader,{posts:site.posts,selected:currentPost})
     }
     else if (section === 'courses') {
-      closeCourses=renderCourses(page,site.courses,{icon,esc,external})
+      const course=site.courses.find(c=>c.id===id)
+      if (course) document.title=course.title+' · L'
+      closeCourses=renderCourses(page,site.courses,{icon,esc,external,id,onSelect(course){
+        document.title=course.title+' · L'
+        history.replaceState(null,'','#courses/'+encodeURIComponent(course.id))
+      }})
     } else if (section === 'works') {
-      renderProjects(page,site,{icon,esc,external,links})
+      const work=name==='work' && site.projects.find(p=>p.id===id)
+      if (work) {
+        document.title=work.title+' · L'
+        renderProjectDetail(page,site,work,{icon,esc,external,links})
+      } else renderProjects(page,site,{icon,esc,external,links})
     } else if (isAlbums) {
       $('#gallery h2').textContent = screens[section]
-      $('#gallery .manage-link').href='manage/#'+section
       if (loading) {
         albumRoot.innerHTML = '<p class="album-empty" role="status">正在载入影像…</p>'
       } else if (site.loadError) {
@@ -461,6 +514,11 @@
     const a = e.target.closest('a[href^="#"]')
     if (!a || e.defaultPrevented || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return
     e.preventDefault()
+    if (a.matches('.skip')) {
+      $('#main').focus({preventScroll:true})
+      window.scrollTo({top:0,behavior:'instant'})
+      return
+    }
     if (a.hash === location.hash && a.closest('.mast') && !a.matches('.logo')) {
       toggleMenu(false)
       if (menu.offsetWidth) menu.focus({preventScroll:true})
@@ -480,10 +538,18 @@
     if (!Array.isArray(data.gallery) || !Array.isArray(data.posts)) throw Error('清单格式错误')
     site.gallery = data.gallery
     site.posts = data.posts
+    const notes=site.writing=data.writing || {}
+    for (const p of site.projects) if (notes[p.id]) p.note=notes[p.id]
+    const recent=[['learning','在研究'],['finished','刚完成'],['reading','在读']]
+    const lines=recent.filter(([key])=>notes[key]).map(([key,label])=>`<div><dt>${label}</dt><dd>${esc(notes[key])}</dd></div>`)
+    const updates=$('#updates')
+    updates.innerHTML=(notes.bio ? '<p>'+esc(notes.bio)+'</p>' : '')+(lines.length ? '<dl>'+lines.join('')+'</dl>' : '')
+    updates.hidden=!updates.childElementCount
   } catch {
     site.loadError = true
   }
   loading = false
-  showHighlights()
+  if (!$('#coast-art')) showHighlights()
   if (/^#(gallery|paintings|personal|photo|posts?)([/?]|$)/.test(location.hash)) route(true)
+  if (/^#work\//.test(location.hash) && site.projects.some(p=>p.note && location.hash==='#work/'+p.id)) route(true)
 })()

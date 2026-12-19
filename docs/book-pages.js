@@ -1,5 +1,5 @@
 // The article flows continuously through CSS columns. Only the visible spread moves.
-window.createBookPages = function createBookPages(view, onChange) {
+window.createBookPages = function createBookPages(view, onChange, {position, save, scrolling}) {
   const columns = view.firstElementChild
   const prose = columns.lastElementChild
   const walker = document.createTreeWalker(columns, NodeFilter.SHOW_TEXT)
@@ -9,7 +9,19 @@ window.createBookPages = function createBookPages(view, onChange) {
   }
   const listeners = new AbortController()
   const {signal} = listeners
-  let state, anchor, width
+  let state, anchor, width, lastScroll = 0, scrollTimer
+  // Save a text node and character offset, never a viewport-dependent page number.
+  // Inline links and emphasis have their own text nodes in the same document order.
+  function character(node, offset) {
+    const range = document.createRange()
+    range.setStart(node, offset)
+    range.setEnd(node, offset + 1)
+    return range
+  }
+  if (position && Number.isInteger(position.node) && Number.isInteger(position.offset) &&
+      position.offset >= 0 && position.offset < texts[position.node]?.length) {
+    anchor = character(texts[position.node], position.offset)
+  }
 
   // Work in unscaled CSS pixels even if a parent is animated or zoomed.
   function pageOf(node, stride) {
@@ -21,9 +33,13 @@ window.createBookPages = function createBookPages(view, onChange) {
 
   // Find the first character of the spread, even midway through a very long paragraph.
   // Keep this same range across repeated resizes until the next intentional turn.
-  function bookmark(page) {
-    if (!page || !texts.length) return null
-    const range = document.createRange()
+  function bookmark() {
+    if (!texts.length || (scrolling ? view.scrollTop <= 0 : state.page === 0)) {
+      anchor = null
+      save(null)
+      return
+    }
+    const top = view.getBoundingClientRect().top
     function first(length, test) {
       let low = 0, high = length - 1
       while (low < high) {
@@ -34,13 +50,25 @@ window.createBookPages = function createBookPages(view, onChange) {
       return low
     }
     function at(node, index) {
-      range.setStart(node, index)
-      range.setEnd(node, index + 1)
-      return pageOf(range, state.stride) >= page
+      const range = character(node, index)
+      if (scrolling) return range.getBoundingClientRect().bottom > top + 1
+      return pageOf(range, state.stride) >= state.page
     }
-    const node = texts[first(texts.length, i => at(texts[i], texts[i].length - 1))]
-    const index = first(node.length, i => at(node, i))
-    return at(node, index) ? range : null
+    const node = first(texts.length, i => at(texts[i], texts[i].length - 1))
+    const offset = first(texts[node].length, i => at(texts[node], i))
+    anchor = character(texts[node], offset)
+    save({node, offset})
+  }
+
+  function flushScroll() {
+    clearTimeout(scrollTimer)
+    if (!scrolling || !view.clientHeight || lastScroll === view.scrollTop) return
+    lastScroll = view.scrollTop
+    bookmark()
+  }
+  function updateScroll() {
+    const max = view.scrollHeight - view.clientHeight
+    onChange({scroll: max > 0 ? Math.min(1, Math.max(0, view.scrollTop / max)) : 1})
   }
 
   function show(index, {pages, visible, stride}) {
@@ -54,6 +82,12 @@ window.createBookPages = function createBookPages(view, onChange) {
 
   function measure() {
     if (signal.aborted || (state && !columns.offsetWidth)) return
+    if (scrolling) {
+      view.scrollTop = anchor ? view.scrollTop + anchor.getBoundingClientRect().top - view.getBoundingClientRect().top - 3 : 0
+      lastScroll = view.scrollTop
+      updateScroll()
+      return
+    }
     const style = getComputedStyle(columns)
     const visible = Number(style.columnCount) || 1
     const gap = style.columnGap === 'normal' ? parseFloat(style.fontSize) : parseFloat(style.columnGap)
@@ -75,17 +109,24 @@ window.createBookPages = function createBookPages(view, onChange) {
   }
 
   function jump(index) {
-    if (signal.aborted || !Number.isFinite(index)) return
+    if (signal.aborted || scrolling || !Number.isFinite(index)) return
     const previous = state.page
     show(index, state)
-    if (previous !== state.page) anchor = bookmark(state.page)
+    if (previous !== state.page) bookmark()
   }
 
+  view.addEventListener('scroll', () => {
+    if (!scrolling) return
+    updateScroll()
+    clearTimeout(scrollTimer)
+    scrollTimer = setTimeout(flushScroll, 120)
+  }, {signal, passive:true})
+  window.addEventListener('pagehide', flushScroll, {signal})
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushScroll() }, {signal})
   columns.addEventListener('focusin', event => {
+    if (scrolling) return
     view.scrollLeft = view.scrollTop = 0
-    anchor = document.createRange()
-    anchor.selectNodeContents(event.target)
-    show(pageOf(event.target, state.stride) ?? state.page, state)
+    jump(pageOf(event.target, state.stride) ?? state.page)
   }, {signal})
   const observer = new ResizeObserver(measure)
   observer.observe(view)
@@ -95,7 +136,17 @@ window.createBookPages = function createBookPages(view, onChange) {
   measure()
   return {
     jump,
+    reflow(scroll, apply) {
+      flushScroll()
+      apply()
+      scrolling = scroll
+      state = null
+      view.scrollTop = 0
+      columns.style.transform = 'translateX(0)'
+      measure()
+    },
     destroy() {
+      flushScroll()
       listeners.abort()
       observer.disconnect()
     }

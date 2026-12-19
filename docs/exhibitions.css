@@ -26,11 +26,6 @@ body.theme-gallery footer{margin:0;background:#160c08}
 #gallery.media-page .heading{position:relative;isolation:isolate;margin:0;gap:1em;flex-wrap:nowrap}
 #gallery.media-page .heading h2{letter-spacing:0;line-height:1.04}
 #gallery.media-page .heading h2::before,#gallery.media-page .heading h2::after{display:none}
-#gallery.media-page .manage-link{
-  display:inline-flex;align-items:center;min-height:44px;flex-shrink:0;gap:.4em;
-  color:inherit;font-size:clamp(14px,1.15vw,18px);text-decoration:underline;text-underline-offset:.36em
-}
-#gallery.media-page .manage-link:hover{text-decoration-thickness:2px}
 .media-page .album-empty{display:block;min-height:40vh;padding-block:3em;font-size:1.05em}
 .media-page .album-folder{display:flex;flex-direction:column;position:relative;isolation:isolate;width:100%;min-width:0}
 .media-page .album-cover{width:100%;margin:0;border-radius:0}
@@ -72,10 +67,6 @@ body.theme-gallery #gallery.media-page{
   display:block;position:static;background:url(assets/photography.svg) no-repeat center/contain;
   width:3em;height:1.14em;margin-top:.18em;
 }
-.theme-gallery #gallery.media-page .manage-link{
-  color:var(--muted);font-size:clamp(14px,1vw,18px);
-}
-.theme-gallery #gallery.media-page .manage-link:hover{color:var(--accent)}
 .theme-gallery .album-empty{text-align:center}
 .theme-gallery .album-empty::before{
   content:"";display:block;aspect-ratio:9/4;width:85%;max-width:340px;margin:0 auto 2em;
@@ -102,7 +93,6 @@ body.theme-gallery #gallery.media-page{
   }
   .theme-gallery #gallery:has(.film-roll) :is(.heading,.albums,.film-roll:first-child){display:contents}
   .theme-gallery #gallery:has(.film-roll) .heading h2{grid-area:2/1;margin-bottom:clamp(12px,2.2svh,44px)}
-  .theme-gallery #gallery:has(.film-roll) .manage-link{grid-area:4/1;justify-self:center;margin-top:.65em}
   .film-roll:first-child .film-controls{grid-area:3/1}
   .film-roll:first-child .viewfinder{grid-area:1/2/6;align-self:center}
 }
@@ -242,7 +232,6 @@ body.theme-gallery #gallery.media-page{
   .theme-gallery #gallery:has(.film-roll) .heading h2{
     margin:0 0 0 auto;min-height:clamp(130px,36vw,216px);font-size:clamp(32px,9.4vw,58px)
   }
-  .theme-gallery #gallery:has(.film-roll) .manage-link{order:1;align-self:center;margin-top:1.4em}
   .theme-gallery .film-roll{grid-template-columns:100%;row-gap:.85em}
   .film-controls{display:contents}
   .viewfinder{grid-row:1;margin-bottom:.9em}
@@ -288,7 +277,6 @@ body.theme-paintings::after {
     linear-gradient(var(--line),var(--line)) left/calc(50% - 70px) 1px no-repeat,
     linear-gradient(var(--line),var(--line)) right/calc(50% - 70px) 1px no-repeat;
 }
-.theme-paintings #gallery.media-page .manage-link{order:2;color:var(--muted);font-size:clamp(14px,1.03vw,18px)}
 .theme-paintings .salon {position:relative;margin-top:clamp(18px,1.7vw,30px)}
 .theme-paintings .salon+.salon {margin-top:4em;padding-top:2em;border-top:1px solid var(--line)}
 .theme-paintings .salon .album-folder {

@@ -261,11 +261,13 @@ async function check(browser,width) {
 
   await go('personal')
   await settled()
-  const rail = await p.locator('.atlas-links').elementHandle()
-  for (const mode of ['timeline','cities','map']) {
-    await p.locator('.atlas-links [data-view="'+mode+'"]').click()
-    assert(await rail.evaluate(e=>e.isConnected && e.querySelector('[aria-current]')===document.activeElement))
-  }
+  if (await p.locator('.atlas-links').count()) {
+    const rail = await p.locator('.atlas-links').elementHandle()
+    for (const mode of ['timeline','cities','map']) {
+      await p.locator('.atlas-links [data-view="'+mode+'"]').click()
+      assert(await rail.evaluate(e=>e.isConnected && e.querySelector('[aria-current]')===document.activeElement))
+    }
+  } else assert(await p.locator('.first-view .pin-map').isVisible())
   await go('posts')
   await p.locator('.book-spread:not(.book-opening) .toc-list a').first().click()
   await p.locator('.book-spread[data-pages] .prose').first().waitFor()

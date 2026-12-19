@@ -60,6 +60,54 @@ async function postData(file) {
   return {body}
 }
 
+// The manager and the offline backfill tool render the same share cards.
+// No text or image leaves the browser until the owner confirms publishing.
+export async function postCovers(posts) {
+  const bridge = new Image()
+  bridge.src = '../assets/journal-etching.webp'
+  const font = new FontFace('Notebook', 'url(../assets/reader.woff2)')
+  const canvas = document.createElement('canvas')
+  canvas.width = 1200
+  canvas.height = 630
+  const ctx = canvas.getContext('2d')
+  await Promise.all([bridge.decode(), font.load().catch(() => {})])
+  document.fonts.add(font)
+  const face = 'Notebook, "Songti SC", SimSun, serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  try {
+    return posts.map(({title,date}) => {
+      ctx.fillStyle = '#fff4dc'
+      ctx.fillRect(0,0,1200,630)
+      ctx.save()
+      ctx.globalCompositeOperation = 'multiply'
+      ctx.filter = 'brightness(1.015)'
+      ctx.drawImage(bridge,204,205,792,396)
+      ctx.restore()
+      ctx.fillStyle = '#b49161'
+      ctx.fillRect(304,65,120,2)
+      ctx.fillRect(776,65,120,2)
+      ctx.fillStyle = '#72431e'
+      ctx.font = '30px ' + face
+      ctx.fillText('L 的随笔  ·  ' + date.replaceAll('-','.'),600,68,330)
+      ctx.fillStyle = '#422613'
+      ctx.font = 'bold 88px ' + face
+      if (ctx.measureText(title).width > 1060) ctx.font = 'bold 60px ' + face
+      const letters = Array.from(title)
+      if (ctx.measureText(title).width > 1060) {
+        while (letters.length && ctx.measureText(letters.join('') + '…').width > 1060) letters.pop()
+        letters.push('…')
+      }
+      ctx.fillText(letters.join(''),600,158)
+      const data = canvas.toDataURL('image/jpeg',.91)
+      if (data.startsWith('data:image/jpeg;base64,')) return data.split(',')[1]
+    })
+  } finally {
+    document.fonts.delete(font)
+    canvas.width = 0
+  }
+}
+
 export function createDraftPanel(container, {kind, library, album, initialType = '摄影', initialCity = '', onChange = () => {}}) {
   const photo = kind === 'gallery'
   const unit = photo ? '张' : '篇'
@@ -72,6 +120,7 @@ export function createDraftPanel(container, {kind, library, album, initialType =
       <div class="draft-tools">
         ${photo ? '' : '<button type="button" class="draft-write">写一篇</button>'}
         <button type="button" class="draft-pick">${photo ? '选择图片' : '导入随笔'}</button>
+        ${photo ? '' : '<button type="button" class="draft-story">写建站故事</button>'}
         <input type="file" hidden multiple accept="${photo ? photoAccept : '.md,.txt'}">
       </div>
       <p>${photo ? '拖放 JPG、PNG、WebP 或 AVIF，自动生成缩略图。' : '拖放 UTF-8 编码的 .md 或 .txt 文件。'}<span>每批最多 30 ${unit}。</span></p>
@@ -81,7 +130,11 @@ export function createDraftPanel(container, {kind, library, album, initialType =
       <label>相册<select class="draft-album"></select></label>
       <label class="draft-new">新相册名称<input maxlength="60" placeholder="输入相册名称"></label>
       <label>署名<input class="draft-credit" value="L" maxlength="80"></label>
-    </div><div class="draft-location" hidden></div>` : ''}
+    </div><div class="draft-location" hidden></div>
+    <div class="travel-fields photo-place" hidden>
+      <label>拍摄地点（选填）<input class="photo-location" maxlength="40"></label>
+      <label>拍摄日期（选填）<input class="photo-date" type="date" min="0001-01-01" max="9999-12-31"></label>
+    </div>` : ''}
     <p class="draft-state" role="status"></p>
     <p class="draft-error" role="alert"></p>
     <div class="draft-rows"></div>`
@@ -102,6 +155,7 @@ export function createDraftPanel(container, {kind, library, album, initialType =
       $('.draft-new').hidden = !!select.value
       newAlbum.placeholder = type.value === '个人精选' ? '默认城市或日常' : '默认分类名'
       location.hidden = type.value !== '个人精选'
+      $('.photo-place').hidden = type.value !== '摄影'
       if (!location.hidden && !readTravel) readTravel = createPinPicker(location, library.gallery, [], initialCity)
     }
     select.onchange = () => {
@@ -116,7 +170,7 @@ export function createDraftPanel(container, {kind, library, album, initialType =
     const n = rows.length
     if (!busy) notice.textContent = n ? '待发布 ' + n + ' ' + unit : ''
     pick.disabled = input.disabled = busy || n >= 30
-    if (write) write.disabled = pick.disabled
+    if (write) write.disabled = $('.draft-story').disabled = pick.disabled
     onChange(n, busy)
   }
 
@@ -219,6 +273,12 @@ export function createDraftPanel(container, {kind, library, album, initialType =
     changed()
     field.focus()
   }
+  if (!photo) $('.draft-story').onclick=()=>{
+    write.click()
+    const item=list.lastElementChild
+    item.querySelector('.draft-title').placeholder='例如《我为什么给自己建了一座灯塔》'
+    item.querySelector('textarea').placeholder='可以从最初的设计稿写起。为什么选海岸和灯塔？复古电脑和翻页效果是怎么做的？'
+  }
   drop.ondragover = e => {
     e.preventDefault()
     drop.classList.toggle('draft-hover', !busy)
@@ -240,6 +300,12 @@ export function createDraftPanel(container, {kind, library, album, initialType =
     if (busy) throw new Error('文件还在处理中，请稍候。')
     if (!rows.length) return []
     const travel = photo && type.value === '个人精选' ? readTravel() : {}
+    if (photo && type.value==='摄影') {
+      const place=$('.photo-location').value.trim(), date=$('.photo-date')
+      if (!date.validity.valid) fail(date,'请检查拍摄日期。')
+      if (place) travel.place=place
+      if (date.value) travel.taken=date.value
+    }
     const destination = photo && (select.value || newAlbum.value.trim() || travel.pin?.city ||
       (type.value === '个人精选' ? '日常' : type.value))
     const seen = new Set()

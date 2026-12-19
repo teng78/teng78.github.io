@@ -8,10 +8,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; img-src 'self' data: blob: https://raw.githubusercontent.com https://teng78.github.io; connect-src 'self' https://api.github.com; object-src 'none'; form-action 'none'; base-uri 'none'">
 <title>内容管理 · L</title>
 <link rel="icon" href="../assets/mark.svg">
-<link rel="stylesheet" href="admin.css?v=93046540a0">
+<link rel="stylesheet" href="admin.css?v=07edc28c7f">
 <link rel="stylesheet" href="import.css?v=7e93a0b60b">
 <script defer src="../assets/cities.js?v=e112744543"></script>
-<script type="module" src="admin.js?v=67265033b2"></script>
+<script type="module" src="admin.js?v=275764ec4f"></script>
 </head>
 <body>
 <header><div class="bar"><a class="brand" href="https://teng78.github.io/" rel="noopener"><img src="../assets/mark.svg" alt="L">返回网站</a>
@@ -51,7 +51,7 @@
 </section>
 <section id="console" hidden>
 <div class="title"><h1>内容管理</h1><button id="refresh">重新载入</button></div>
-<nav aria-label="内容类型"><button data-kind="gallery">影像</button><button data-kind="posts">随笔</button></nav>
+<nav aria-label="内容类型"><button data-kind="gallery">影像</button><button data-kind="posts">随笔</button><button id="writing">个人文字</button></nav>
 <div id="list-panel">
 <div class="toolbar"><select id="medium" aria-label="影像类型"><option value="">全部影像</option><option value="gallery">摄影</option><option value="paintings">油画</option><option value="personal">个人精选</option></select><select aria-label="按相册查看" id="album"></select><input id="find" type="search" placeholder="搜索标题" aria-label="搜索标题"><button id="add" class="primary">添加影像</button></div>
 <div class="tools"><label><input id="all" type="checkbox">全选当前结果</label><span id="total"></span>

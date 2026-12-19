@@ -1,0 +1,70 @@
+/* Keep the original illustration at its native aspect ratio so the targets
+   are aligned at both ends of the desktop / portrait layout. */
+.project h3 a{display:inline-flex;gap:.32em;align-items:center;text-underline-offset:.17em}
+.project h3 a .icon{width:.75em;height:.75em;color:var(--accent);stroke-width:1.8}
+.project h3 a:is(:hover,:focus-visible){color:var(--accent);text-decoration:underline}
+.algorithm-index{font-size:.94em;font-weight:520}
+.project .actions{gap:.78em}
+.path-demo{min-width:0;display:grid;align-content:center;background:#f0f6e6}
+.path-scene{position:relative;aspect-ratio:1922/818;isolation:isolate}
+.path-scene img,.path-scene svg{position:absolute;inset:0;width:100%;height:100%}
+.path-scene svg{fill:none;pointer-events:none;stroke:#006998;stroke-width:19;stroke-linecap:round;filter:drop-shadow(0 0 4px white)}
+.path-point{position:absolute;translate:-50% -50%;width:max(9.2%,40px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
+.path-point::after{content:"";width:92%;aspect-ratio:1;border-radius:50%}
+.path-point:is(:hover,[aria-pressed=true],:focus-visible)::after{box-shadow:0 0 0 3px #005e86,0 0 0 5px #fff}
+.path-point:focus-visible{outline:none}
+.path-point:focus-visible::after{outline:2px dashed #003a54;outline-offset:6px}
+.path-caption{display:flex;align-items:center;justify-content:space-between;gap:.5em;background:#f3f8ed;color:#244c40;padding:0 4%;font-size:clamp(14px,1.04vw,17px)}
+.path-caption button{color:#095c66;font-weight:600;min-height:44px;min-width:44px}
+.path-caption button:disabled{visibility:hidden}
+.path-caption button:hover{text-decoration:underline}
+@media(prefers-reduced-motion:no-preference){
+  .path-scene path{stroke-dasharray:1;animation:trace-edge .22s ease-out backwards}
+  @keyframes trace-edge{from{stroke-dashoffset:1}}
+}
+@media(max-width:1100px){
+  .project .button{padding-inline:.85em}
+  .project .actions{gap:.65em;font-size:14px}
+}
+@media(max-width:880px){
+  .lead{grid-template-columns:1fr}
+  .path-demo{grid-row:1}
+  .project .actions{gap:.65em}
+}
+@media(max-width:368px){
+  .project .button{padding-inline:.66em}
+  .project .actions{font-size:13px;gap:.55em}
+  .path-point{width:34px}
+  .path-caption{font-size:13px}
+  .lead .copy{padding:1em}
+  .lead .copy h3{font-size:20px}
+  .lead .button{padding-inline:.56em}
+}
+@media(max-width:410px){.path-point::after{width:74%}}
+
+/* An album name and medium travel with each visible selection. */
+.series-info a,.series-info span{display:inline-flex;align-items:center;gap:.45em}
+.series-info a{display:flex;flex-wrap:wrap;gap:.28em 1em;width:fit-content;font-weight:540;min-height:44px}
+.series-info:not(:empty){margin:-.65em 0 .85em 2.8vw}
+.series-info span,.selection small{color:var(--muted);font-size:.85em;font-weight:400}
+.series-info a:is(:hover,:focus-visible){text-decoration:underline}
+.selection small{display:block}
+.album-note,.roll-meta{font-size:.92em;line-height:1.8;color:var(--muted);margin:.25em 0 .85em;max-width:42em;white-space:pre-line}
+.roll-meta{letter-spacing:.025em;font-size:.86em}
+.theme-paintings .salon .album-folder{flex-wrap:wrap;row-gap:.2em}
+.theme-paintings .salon .album-folder span{white-space:normal}
+.album-bar>span{flex-shrink:1}
+@media(max-width:760px){
+  .series-info:not(:empty){font-size:14px;margin:0 0 1em 3.8vw}
+  .theme-paintings .salon .album-folder span{font-size:13px}
+}
+.bio{min-width:0;max-width:min(56em,65vw)}
+.bio p a{color:var(--accent);text-decoration:underline;text-decoration-color:#ffeac596;text-decoration-thickness:1px;text-underline-offset:.25em}
+.bio p a:hover{text-decoration-color:currentColor}
+#updates{max-width:40em;white-space:pre-line}
+#updates p{margin-top:.6em}
+#updates dl{margin:1em 0 0;padding-top:.8em;border-top:1px solid #fff1cc47}
+#updates dl div{display:flex;gap:1em;line-height:1.8}
+#updates dt{color:var(--accent);min-width:3.2em;flex:none}
+#updates dd{margin:0}
+@media(max-width:760px){.bio{max-width:100%}#updates dl{text-align:left}}

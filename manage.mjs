@@ -116,7 +116,7 @@ async function ownerAction(req, res) {
   try {
     const {baseSha, change} = await parse(req, save ? maxBody : 2048)
     if (save && (typeof baseSha !== 'string' || !/^[0-9a-f]{40}$/.test(baseSha) ||
-        !['gallery', 'posts'].includes(change?.kind))) throw error(400, '请核对提交的版本和分类。')
+        !['gallery', 'posts', 'writing'].includes(change?.kind))) throw error(400, '请核对提交的版本和分类。')
     if ((await api('GET', 'user')).login !== owner) throw error(403, loginHelp)
     const result = save ? await publish(request, baseSha, change) : await loadLibrary(request)
     json(res, 200, result)

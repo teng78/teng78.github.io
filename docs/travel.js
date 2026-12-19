@@ -1,19 +1,16 @@
 // The map, city covers and photo viewer use the same records as the albums.
-function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
+function renderTravel(board, photos, {esc, url, icon, open, albums, view, albumInfo, suggestion}) {
   const paths = {
     map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16',
     timeline:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2',
     cities:'M12 22S4.5 15 4.5 9.5a7.5 7.5 0 1 1 15 0C19.5 15 12 22 12 22zM15 9.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
     star:'M12 2Q11 11 3 12q8 1 9 10 1-9 9-10-8-1-9-10ZM19 2v5m-2.5-2.5h5',
     search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6',
-    camera:'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
-    plus:'M12 4v16M4 12h16',
     compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM17 6l-3 8-7 4 3-8Z'
   }
   const mark = key => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`
   const atlasViews = {map:'地图', timeline:'时间轴', cities:'城市'}
   const href = key => key === 'map' ? '#personal' : '#personal?view=' + key
-  const add = `<a class="add-city" href="#personal?view=add">${mark('plus')}添加城市</a>`
   const groups = new Map()
   // Undated images keep the gallery order. Never infer a visit from an upload date.
   const ordered = photos.slice().sort((a,b) => (b.taken || '').localeCompare(a.taken || ''))
@@ -41,7 +38,6 @@ function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
     <div class="atlas-links" role="group" aria-label="旅行视图">${Object.entries(atlasViews).map(([key,label])=>
       `<a href="${href(key)}" data-view="${key}">${mark(key)}${label}</a>`).join('')}</div>
     <div class="atlas-signature">${mark('star')}山川湖海，<br>都是写给时间的信。</div>
-    <a class="atlas-edit" href="manage/#personal" title="上传、删除和整理照片">${mark('camera')}管理照片</a>
   </aside>`
 
   function covers(entries,year) {
@@ -56,7 +52,7 @@ function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
   }
   function folders() {
     return `<div class="atlas-grid">${[...albums].map(([name,group]) => `<button type="button" class="album-folder" data-album="${esc(name)}">
-      ${thumb(group[0])}<strong>${esc(name)}</strong><span>${group.length} 张照片</span></button>`).join('')}</div>`
+      ${thumb(group[0])}<strong>${esc(name)}</strong><span>${albumInfo(group)}</span></button>`).join('')}</div>`
   }
   function collection(mode) {
     const [caption,title,description] = mode === 'cities'
@@ -65,8 +61,8 @@ function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
     const content = mode === 'cities' ? stops.length && covers(stops) : [...years].map(([year,entries])=>
       `<section class="atlas-year" data-year="${esc(year)}"><h2>${esc(year)}</h2>${covers([...entries.values()],year)}</section>`).join('')
     return `<section class="atlas-collection">
-      <header><div>${tagline(caption)}<h1>${title}</h1><p>${description}</p></div>${add}</header>
-      ${content || `<div class="atlas-blank">${mark('camera')}<p>上传旅行照，选好城市，就能在这里见到它。</p></div>`}
+      <header><div>${tagline(caption)}<h1>${title}</h1><p>${description}</p></div></header>
+      ${content}
     </section>`
   }
   function strip() {
@@ -81,8 +77,7 @@ function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
       <div>${tagline('My footprints')}<h2>我的足迹</h2></div>
       <div class="atlas-reel">${[...rows].map(([year,entries])=>
         `<div class="reel-year"><b>${esc(year)}</b><div>${entries.map(g=>
-          `<button type="button" class="city-preview" data-city="${city(g)}">${thumb(g)}<span>${city(g)}</span></button>`).join('')}</div></div>`).join('')
-          || '<div class="reel-start">第一站，你想从哪里开始？</div>'}</div>
+          `<button type="button" class="city-preview" data-city="${city(g)}">${thumb(g)}<span>${city(g)}</span></button>`).join('')}</div></div>`).join('')}</div>
       <a href="${href('timeline')}">时间轴 ${icon('arrow')}</a>
     </section>`
   }
@@ -93,16 +88,15 @@ function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
       <span>${esc(pin.city)}</span></button>`).join('')
     return `<div class="atlas-stage">
       <div class="atlas-map">
-        <div class="atlas-heading">${tagline('My private atlas')}<p>走过的地方，都在发光</p></div>
+        <div class="atlas-heading">${tagline('My travel atlas')}<p>走过的地方，都在发光</p></div>
         <div class="pin-map">
           <img src="assets/travel-map.svg" width="1200" height="1000" alt="中国旅行地图">
           <svg class="map-threads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <polyline vector-effect="non-scaling-stroke" points="${points}"/>
           </svg>${pins}
-          <i class="trial-pin" hidden></i>
         </div>
         <div class="atlas-intro">${tagline(period ? 'Journey · ' + period : 'My journey')}
-          <h1>探索世界，<br>收藏所有的美好</h1><p>${stops.length ? '点开城市，看沿途的照片。' : '选一座城市，留下第一张照片。'}</p>${add}
+          <h1>探索世界，<br>收藏所有的美好</h1><p>点开城市，看沿途的照片。</p>
         </div>
       </div>
       <form class="city-search" role="search">
@@ -114,16 +108,27 @@ function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
     </div>
     ${albums.size ? `<section class="atlas-shelf"><h2>个人相册</h2>${folders()}</section>` : ''}`
   }
+  if (!stops.length) {
+    board.classList.add('unmapped')
+    const intro = albums.size ? '这里收藏着日常照片。' : '还没有公开的旅行照片。'
+    const link = suggestion || `<a class="text-link" href="#posts">读一篇随笔 ${icon('arrow')}</a>`
+    board.innerHTML = `<div class="atlas-views" data-view="map"><div class="atlas-main first-view">
+      <div class="pin-map"><img src="assets/travel-map.svg" width="1200" height="1000" alt="旅行地图"></div>
+      <div class="first-copy"><h1>旅行与日常</h1><p>${intro}${!albums.size && suggestion ? '<br>先去看看画里的风景吧。' : ''}</p>
+        ${albums.size ? folders() : link}
+      </div>
+    </div></div>`
+    return {show(){window.scrollTo(0,0)},destroy(){}}
+  }
   board.innerHTML = sidebar + '<div class="atlas-views"></div>'
   const panel = board.querySelector('.atlas-views')
   const rail = board.querySelector('.atlas-links')
   const links = [...rail.children]
   const pages = new Map()
-  let mapControls, focusFrame
+  let mapControls
   // Keep the rail, landscape and previously loaded thumbnails in place. Only
   // the current view belongs in the document and the keyboard tab order.
   function show(nextView, initial = false) {
-    cancelAnimationFrame(focusFrame)
     const mode = Object.hasOwn(atlasViews,nextView) ? nextView : 'map'
     const current = links.find(a => a.dataset.view === mode)
     if (panel.dataset.view !== mode) {
@@ -140,13 +145,12 @@ function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
         pages.set(mode,page)
       }
       panel.replaceChildren(pages.get(mode))
-      if (mode === 'map') mapControls ??= bindTravelMap(panel.firstElementChild,{groups,stops,open,icon,esc})
+      if (mode === 'map') mapControls ??= bindTravelMap(panel.firstElementChild,{groups,stops,open,esc})
     }
     if (!initial) {
       window.scrollTo({top:0,behavior:'instant'})
-      if (nextView !== 'add') current.focus({preventScroll:true})
+      current.focus({preventScroll:true})
     }
-    if (nextView === 'add') focusFrame = requestAnimationFrame(mapControls.start)
   }
   rail.onkeydown = event => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
@@ -162,23 +166,21 @@ function renderTravel(board, photos, {esc, url, icon, open, albums, view}) {
   }
   show(view,true)
   return {show,destroy() {
-    cancelAnimationFrame(focusFrame)
     mapControls?.destroy()
     pages.clear()
   }}
 }
 
-function bindTravelMap(board, {groups,stops,open,icon,esc}) {
+function bindTravelMap(board, {groups,stops,open,esc}) {
   const $ = selector => board.querySelector(selector)
-  const catalog = new Map((window.travelCities || []).map(pin => [pin.city, pin]))
-  const map = $('.pin-map'), trial = $('.trial-pin')
+  const map = $('.pin-map')
   const pins = [...board.querySelectorAll('.city-pin')]
   const byCity = new Map(pins.map(pin => [pin.dataset.city,[pin]]))
   for (const preview of board.querySelectorAll('.city-preview')) byCity.get(preview.dataset.city).push(preview)
   const search = $('.city-search'), input = $('input'), results = $('.city-results')
-  const names = [...new Set([...groups.keys(), ...catalog.keys()])]
+  const names = [...groups.keys()]
   function reset() {
-    results.hidden = trial.hidden = true
+    results.hidden = true
     input.value = ''
   }
   function choose(name) {
@@ -187,46 +189,19 @@ function bindTravelMap(board, {groups,stops,open,icon,esc}) {
       open(groups.get(name))
       return
     }
-    const pin = catalog.get(name)
-    input.value = name
-    results.classList.add('showing-place')
-    trial.hidden = !pin
-    if (pin) {
-      trial.style.left = pin.x + '%'
-      trial.style.top = pin.y + '%'
-    }
-    results.innerHTML = `<div class="preview-place"><b>${esc(name)}</b>
-      <button type="button" aria-label="取消预览">${icon('close')}</button></div>
-      <p>${pin ? '位置预览，上传照片后点亮。' : '在上传页面手动标记位置。'}</p>
-      <a href="manage/#personal?city=${encodeURIComponent(name)}">上传照片 ${icon('out')}</a>`
+    results.textContent = '这座城市还没有公开的照片。'
     results.hidden = false
   }
   function suggest() {
-    results.classList.remove('showing-place')
-    trial.hidden = true
     const key = input.value.trim().replace(/市$/, '')
     const matches = names.filter(name => name.includes(key))
     if (matches.includes(key)) matches.unshift(...matches.splice(matches.indexOf(key),1))
-    const list = matches.length ? matches.slice(0,6) : [input.value.trim()]
-    results.innerHTML = list.map(name=>`<button type="button" data-place="${esc(name)}">
-      ${esc(name)}<small>${groups.has(name) ? groups.get(name).length + ' 张照片' : esc(catalog.get(name)?.province || '手动标记')}</small></button>`).join('')
+    results.innerHTML = matches.slice(0,6).map(name=>`<button type="button" data-place="${esc(name)}">
+      ${esc(name)}<small>${groups.get(name).length} 张照片</small></button>`).join('') || '没有找到相关城市。'
     results.hidden = false
   }
   input.oninput = input.onfocus = suggest
-  // A tap on the map offers the nearest known city for confirmation. Selection
-  // stays local until the owner publishes a photograph through the manager.
-  map.onclick = e => {
-    if (e.target.closest('[data-city]')) return reset()
-    if (!e.detail) return
-    const rect = map.getBoundingClientRect()
-    let nearest, distance = Math.max(14, rect.width * .06)
-    for (const pin of catalog.values()) {
-      const d = Math.hypot(e.clientX - rect.left - rect.width*pin.x/100, e.clientY - rect.top - rect.height*pin.y/100)
-      if (d < distance) { nearest = pin.city; distance = d }
-    }
-    if (nearest) choose(nearest)
-    else reset()
-  }
+  map.onclick = reset
   search.onsubmit = e => {
     e.preventDefault()
     if (!input.value.trim()) return input.focus()
@@ -245,13 +220,10 @@ function bindTravelMap(board, {groups,stops,open,icon,esc}) {
     choices[(choices.indexOf(e.target) + (e.key==='ArrowDown' ? 1 : -1) + choices.length)%choices.length].focus()
   }
   const outside = event => {
-    // Let the map handle taps before dismissing the current preview.
-    if (!results.hidden && !search.contains(event.target) && !map.contains(event.target)) reset()
+    if (!results.hidden && !search.contains(event.target)) reset()
   }
   document.addEventListener('pointerdown', outside)
   document.addEventListener('focusin', outside)
-  const start = () => { input.focus({preventScroll:true}); search.scrollIntoView({block:'nearest'}) }
-  $('.add-city').onclick = event => { event.preventDefault(); start() }
 
   // Try positions for nearby labels while keeping each point on its actual city.
   function labelPins() {
@@ -293,7 +265,7 @@ function bindTravelMap(board, {groups,stops,open,icon,esc}) {
   board.addEventListener('pointerleave', () => highlight())
   board.addEventListener('focusin', highlight)
   board.addEventListener('focusout', () => highlight())
-  return {start,reset() {
+  return {reset() {
     reset()
     highlight()
   },destroy() {

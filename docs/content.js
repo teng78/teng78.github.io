@@ -5,11 +5,14 @@ const site = {
   "projects": [
     {
       "id": "graph",
+      "screenshot": "",
+      "note": "",
       "title": "Python 图算法库",
       "type": "课程项目",
       "cover": "assets/network.webp",
       "model": "assets/nodes.webp",
       "intro": "用 Python 读《图论与算法》",
+      "teaser": "从左岸到灯塔，最少要过几座桥？先在群岛上试一试，再看用 Python 实现的最短路、最大流和匹配算法。",
       "description": "把《图论与算法》前十章的算法整理成 Python 库。输入一张图，就能求最短路径、最大流或最大匹配。",
       "tags": [
         "Python",
@@ -22,6 +25,8 @@ const site = {
     },
     {
       "id": "submitready",
+      "screenshot": "",
+      "note": "",
       "title": "CodeShift",
       "type": "开发工具",
       "model": "assets/keycaps.webp",
@@ -33,10 +38,13 @@ const site = {
     },
     {
       "id": "ics",
+      "screenshot": "",
+      "note": "",
       "title": "ICS PA 2026",
       "type": "课程项目",
       "model": "assets/workstation.webp",
       "intro": "从一条指令到分时多任务",
+      "teaser": "一个程序被打断后，怎么从原来的地方继续运行？在 NEMU 上实现系统调用、分页和进程调度，让多个程序轮流运行。",
       "description": "从执行第一条 RISC-V 指令开始，我在 NEMU 上一步步实现了系统调用、分页和进程调度，让多个程序轮流运行。",
       "source": "https://github.com/teng78/PA-ICS2026",
       "review": "https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md"
