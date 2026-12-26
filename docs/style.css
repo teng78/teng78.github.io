@@ -84,7 +84,7 @@ html[data-dark] .nav-dot i:first-child{background:#ffdf98;box-shadow:0 0 9px #ff
   transform-origin:0 var(--mid);animation:leaf-turn .36s cubic-bezier(.23,.5,.34,1) both;
 }
 :root[data-destination=album]::view-transition-old(root){animation-name:film-advance;animation-duration:.29s}
-:root[data-destination=posts]::view-transition-old(root){animation-name:open-spine}
+:root[data-destination=posts]::view-transition-old(root){animation-name:letter-in}
 :root[data-destination=about]::view-transition-old(root){animation:nightfall .3s ease-in both}
 /* Keep the two pages of text from overlapping. */
 :root[data-destination=about]::view-transition-group(root){background:var(--paper);animation:dusk .3s ease-out both}
@@ -97,9 +97,9 @@ html[data-dark] .nav-dot i:first-child{background:#ffdf98;box-shadow:0 0 9px #ff
   from{clip-path:polygon(0 0,100% 0,100% var(--mid),0 var(--mid),0 var(--mid),100% var(--mid),100% 100%,0 100%)}
   to{clip-path:polygon(0 0,100% 0,100% var(--mast-h),0 var(--mast-h),0 100%,100% 100%,100% 100%,0 100%)}
 }
-@keyframes open-spine{
-  from{clip-path:polygon(0 0,50% 0,50% 100%,50% 100%,50% 0,100% 0,100% 100%,0 100%);transform:scaleX(1)}
-  to{clip-path:polygon(0 0,0 0,0 100%,100% 100%,100% 0,100% 0,100% 100%,0 100%);transform:scaleX(1.12)}
+@keyframes letter-in{
+  from{opacity:1;transform:translateY(0)}
+  to{opacity:0;transform:translateY(-10px)}
 }
 /* Hinge the page at the binding. Clip the captured navigation as well,
    otherwise it would tilt down into view from behind the live masthead. */
