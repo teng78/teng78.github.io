@@ -1,8 +1,6 @@
-import {desktopLink, selectionFrom} from './entry.js?v=e5ecd9984e'
-import {loadLibrary, publish, tokenRequest, writingFields} from './store.js?v=436fd9a7b9'
-import {checkPhoto, createDraftPanel, photoAccept, postCovers} from './import.js?v=837adbcc88'
-import {createPinPicker} from './pin.js?v=d8b4095baf'
-
+import {desktopLink, selectionFrom} from './entry.js?v=beb3283177'
+import {loadLibrary, publish, tokenRequest, writingFields} from './store.js?v=5f2282fa58'
+import {checkPhoto, createDraftPanel, photoAccept, postCovers} from './import.js?v=c47a9cf21d'
 const $ = s => document.querySelector(s)
 const $$ = s => [...document.querySelectorAll(s)]
 const el = (tag, text) => {
@@ -19,10 +17,11 @@ const {section,city:initialCity} = ownerKey
   : selectionFrom(route,new URLSearchParams(query).get('city'))
 session.delete('local')
 if (ownerKey) history.replaceState(null,'',location.pathname)
-const medium = $('#medium')
-medium.value = ['gallery','paintings','personal'].includes(section) ? section : ''
 let kind = section === 'posts' ? 'posts' : 'gallery'
-const labels = {personal:'个人精选',gallery:'摄影',paintings:'油画',posts:'随笔'}
+const labels = {album:'相册', posts:'随笔'}
+// The local manager shuts down on sign-out, so return to the published site.
+const siteRoot = ownerKey ? 'https://teng78.github.io/#' : '../#'
+$('.brand').href = siteRoot + (section || 'home')
 $('#section-name').textContent = initialCity ? '上传到' + initialCity : section ? labels[section] + '管理' : '内容管理'
 $('#desktop').href = desktopLink({section,city:initialCity})
 if (kind==='posts') {
@@ -30,7 +29,7 @@ if (kind==='posts') {
   $('#purpose').textContent='撰写、导入或删除随笔。只有站主可以更改网站。'
 } else {
   $('#photo-pick').hidden=false
-  if (initialCity) $('#purpose').textContent='已选好城市。选图后，站主登录并确认发布就能点亮地图。'
+  if (initialCity) $('#purpose').textContent='已填入拍摄地点，确认发布前可以修改。'
 }
 
 // Keep files in this tab until sign-in succeeds. The desktop manager runs in a separate session.
@@ -79,9 +78,7 @@ const selected = new Set()
 const previews = new Map()
 const signIn = $('#signin'), panel = $('#console'), dialog = $('dialog')
 const unit = () => kind === 'gallery' ? '张' : '篇'
-const category = row => row.type === '摄影' ? 'gallery' : row.type === '个人精选' ? 'personal' : 'paintings'
-const inScope = row => !medium.value || category(row) === medium.value
-const names = () => [...new Set(snapshot.library.gallery.filter(inScope).map(row => row.album))]
+const names = () => [...new Set(snapshot.library.gallery.map(row => row.album))]
 const hint = (msg='', error=false) => {
   $('#issue').textContent = error ? msg : ''
   $('#notice').textContent = error ? '' : msg
@@ -113,8 +110,8 @@ function selection() {
   $('#total').textContent = n ? '已选 ' + n + ' ' + unit() : '共 ' + visible.length + ' ' + unit()
   $('#remove').textContent = n ? '删除所选 (' + n + ')' : '删除'
   $('#remove').disabled = $('#move').disabled = !n
-  $('#locate').hidden = kind !== 'gallery' || (n ? !targets().every(row=>row.type==='个人精选') : medium.value !== 'personal')
-  $('#locate').disabled = !n
+  $('#edit').hidden = kind !== 'gallery'
+  $('#edit').disabled = !n
   $('#all').checked = n > 0 && n === visible.length
   $('#all').indeterminate = n > 0 && n !== visible.length
   $('#all').disabled = !visible.length
@@ -124,8 +121,11 @@ function renderRows() {
   const photo = kind === 'gallery', filter = $('#album').value, q = $('#find').value.trim().toLowerCase()
   const list = $('#entries')
   list.classList.toggle('photos',photo)
-  visible = snapshot.library[kind].filter(row =>
-    (!photo || (inScope(row) && (!filter || row.album === filter))) && row.title.toLowerCase().includes(q))
+  visible = snapshot.library[kind].filter(row => {
+    if (photo && filter && row.album !== filter) return false
+    const fields = photo ? [row.title,row.album,row.place,row.taken,row.camera] : [row.title]
+    return !q || fields.some(value=>value?.toLowerCase().includes(q))
+  })
   list.replaceChildren(...visible.map(item => {
     const line = el('label'), checkbox = el('input')
     checkbox.type = 'checkbox'
@@ -149,7 +149,7 @@ function renderRows() {
       line.append(img)
     }
     const caption = el('span')
-    const info = photo ? [item.album,item.type,item.pin?.city || item.place,item.taken].filter(Boolean).join(' · ') : item.date
+    const info = photo ? [item.album,item.taken,item.camera,item.place].filter(Boolean).join(' · ') : item.date
     caption.append(el('b',item.title), el('small',info))
     line.append(caption)
     if (!photo) return line
@@ -162,27 +162,26 @@ function renderRows() {
     card.append(line,del)
     return card
   }))
-  if (!visible.length && photo && !q) {
-    const upload = el('button','选择照片，或拖到这里上传')
-    upload.type = 'button'
-    upload.className = 'empty-drop'
-    upload.onclick = () => $('#add').click()
-    list.append(upload)
-  } else if (!visible.length) list.append(el('p',q ? '没有匹配的内容。' : '还没有随笔，先写一篇吧。'))
+  if (!visible.length && (!photo || snapshot.library.gallery.length)) {
+    list.append(el('p',q || photo ? '没有匹配的内容。' : '还没有随笔，先写一篇吧。'))
+  }
   selection()
 }
 function renderView(album='') {
   const photo = kind === 'gallery'
-  const current = photo ? medium.value : 'posts'
-  $('.title h1').textContent = labels[current] || '我的相册'
-  $('.brand').href = 'https://teng78.github.io/#' + (current || 'home')
+  const current = photo ? 'album' : 'posts'
+  $('.title h1').textContent = labels[current] + '管理'
+  $('.brand').href = siteRoot + current
+  $('#find').placeholder = photo ? '搜索标题、日期、相机或地点' : '搜索标题'
+  $('#find').setAttribute('aria-label', photo ? '搜索照片' : '搜索随笔')
   $('#list-panel').hidden = false
   $('#composer').hidden = true
   $('#find').value = ''
-  medium.hidden = $('#album').hidden = $('#move').hidden = !photo
+  $('#album').hidden = $('#move').hidden = !photo
   $('#album').replaceChildren(new Option('全部相册',''),...names().map(n=>new Option(n,n)))
   if (album && names().includes(album)) $('#album').value = album
-  $('#add').textContent = photo ? '上传图片' : '添加随笔'
+  $('#add').textContent = photo ? '上传照片' : '添加随笔'
+  $('#add').classList.toggle('empty-drop', photo && !snapshot.library.gallery.length)
   for(const b of $$('nav button')) b.setAttribute('aria-pressed', b.dataset.kind === kind)
   renderRows()
 }
@@ -260,15 +259,11 @@ $('#refresh').onclick = load
 for(const b of $$('nav [data-kind]')) b.onclick = () => {
   if ((b.dataset.kind === kind && !draft?.writing) || !abandon()) return
   kind=b.dataset.kind
-  history.replaceState(null,'',kind === 'posts' ? '#posts' : medium.value ? '#'+medium.value : location.pathname)
+  history.replaceState(null,'',kind === 'posts' ? '#posts' : '#album')
   hint()
   renderView()
 }
 $('#album').onchange = $('#find').oninput = renderRows
-medium.onchange = () => {
-  history.replaceState(null,'',medium.value ? '#'+medium.value : location.pathname)
-  renderView()
-}
 $('#all').onchange = e => {
   selected.clear()
   for(const cb of $$('#entries input')) {
@@ -305,9 +300,7 @@ function openDraft(city = '') {
   $('#save').disabled = true
   $('#save').textContent = '确认发布'
   const album = $('#album').value
-  const type = snapshot.library.gallery.find(g=>inScope(g) && g.album===album)?.type ||
-    ({paintings:'AI 油画', personal:'个人精选'}[medium.value] || '摄影')
-  draft = createDraftPanel($('#draft'),{kind, library:snapshot.library, album, initialType:type, initialCity:city,
+  draft = createDraftPanel($('#draft'),{kind, library:snapshot.library, album, initialCity:city,
     onChange(n,processing) {
       $('#save').disabled = !n || processing
       $('#save').textContent = n ? '发布 ' + n + ' ' + unit() : '确认发布'
@@ -361,54 +354,92 @@ $('#cancel').onclick = () => {
   renderView($('#album').value)
   $('nav [aria-pressed="true"]').focus()
 }
+// A mixed field is blank until the owner explicitly replaces or clears it.
+function photoEditor(rows) {
+  const root = $('#photo-edit')
+  const fields = [['taken','拍摄日期'],['camera','相机',80],['place','拍摄地点',40],['credit','署名',80]]
+  if (rows.length === 1) fields.unshift(['title','标题',120],['alt','图片说明',500])
+  const changes = {}
+  $('#commit').disabled = true
+  for (const [key, name, max] of fields) {
+    const initial = rows[0][key] || ''
+    const mixed = rows.some(row => (row[key] || '') !== initial)
+    const line = el('div'), label = el('label', name + (mixed ? '（多种值）' : ''))
+    const input = el('input')
+    input.name = key
+    input.required = key === 'title'
+    input.value = mixed ? '' : initial
+    if (key === 'taken') {
+      input.type = 'date'
+      input.min = '0001-01-01'
+      input.max = '9999-12-31'
+    } else {
+      input.maxLength = max
+      if (mixed) input.placeholder = '留空保持不变'
+    }
+    const clear = el('button','清空')
+    clear.type = 'button'
+    clear.hidden = input.required || (!mixed && !initial)
+    clear.setAttribute('aria-label','清空'+name)
+    function update() {
+      const value = input.value.trim()
+      input.setCustomValidity(input.required && !value ? '请填写照片标题。' : '')
+      if (input.disabled) changes[key] = null
+      else if (value === (mixed ? '' : initial)) delete changes[key]
+      else changes[key] = value || null
+      $('#commit').disabled = !Object.keys(changes).length
+    }
+    input.oninput = update
+    clear.onclick = () => {
+      input.disabled = !input.disabled
+      clear.textContent = input.disabled ? '撤销' : '清空'
+      clear.setAttribute('aria-label',clear.textContent+name)
+      update()
+    }
+    label.append(input)
+    line.append(label, clear)
+    root.append(line)
+  }
+  return changes
+}
 function ask(action, rows) {
-  const move = action === 'move', del = action === 'delete', marking = action === 'locate'
-  const label = marking ? '更改' : move ? '移动' : del ? '删除' : '发布'
-  $('#confirm-title').textContent = marking ? '城市与日期 · ' + rows.length + ' 张'
-    : label + ' ' + rows.length + ' ' + unit() + (kind==='gallery' ? '影像' : '随笔')
+  const move = action === 'move', del = action === 'delete', editing = action === 'edit'
+  const label = editing ? '修改' : move ? '移动' : del ? '删除' : '发布'
+  $('#confirm-title').textContent = editing ? '编辑照片信息 · ' + rows.length + ' 张'
+    : label + ' ' + rows.length + ' ' + unit() + (kind==='gallery' ? '照片' : '随笔')
   $('#warning').textContent = del
     ? '这些内容将从网站移除。电脑上的原件不会删除，公开仓库的历史版本仍可能保留副本。'
-    : marking ? '所选照片的相册和链接会保留。'
+    : editing ? '修改会公开应用到所选照片，原有链接保持不变。'
+    : move ? '可输入新名称。移走全部照片后，原相册会自动隐藏，照片链接不变。'
     : '这些内容将公开发布。' + (kind==='gallery' ? '将放入「'+rows[0].album+'」。' : '')
-      + (rows[0]?.pin ? '地图将标记「' + rows[0].pin.city + '」。' : '')
-      + (rows[0]?.place ? '拍摄地点为「' + rows[0].place + '」。' : '')
-      + (rows[0]?.taken ? '拍摄日期为 ' + rows[0].taken + '。' : '')
   if (action==='writing') {
     $('#confirm-title').textContent='发布个人文字 · '+rows.length+' 项'
     $('#warning').textContent='下列改动将公开显示在网站上。标注为清空的条目会从页面撤下。'
   }
-  const location = $('#location')
-  location.replaceChildren()
-  location.hidden = !marking
-  const readTravel = marking ? createPinPicker(location, snapshot.library.gallery, rows) : null
+  $('#commit').disabled = false
+  $('#photo-edit').replaceChildren()
+  $('#photo-edit').hidden = !editing
+  const edit = editing ? photoEditor(rows) : null
   $('#destination').hidden = !move
   $('#target').value = ''
   $('#target').required = move
-  const type = $('#target-type')
-  type.value = ''
-  type.onchange = () => {
-    if (move) $('#warning').textContent = '移动后，原来的作品链接仍然有效。移空的相册将自动隐藏。'
-      + (type.value && rows.some(row=>row.type!==type.value && (row.pin || row.place || row.taken)) ? '更改分类会清除原有地点与拍摄日期。' : '')
-    const albums = !type.value ? names() : [...new Set(snapshot.library.gallery.filter(g=>g.type===type.value).map(g=>g.album))]
-    $('#options').replaceChildren(...albums.map(n => new Option(n,n)))
-  }
-  type.onchange()
+  if (move) $('#options').replaceChildren(...names().map(n => new Option(n,n)))
   $('#checklist').replaceChildren(...rows.map(row=>{
-    const prior = marking ? [row.pin?.city,row.taken].filter(Boolean).join(' · ') : ''
-    return el('li',row.title + (prior ? ' · 原为' + prior : ''))
+    const details = kind === 'gallery' && action !== 'writing' ? [row.taken,row.camera,row.place] : []
+    return el('li',[row.title,...details].filter(Boolean).join(' · '))
   }))
   $('#commit').className = del ? 'danger' : 'primary'
   $('#commit').textContent = '确认'+label
-  pending = {action,rows,readTravel}
+  pending = {action,rows,edit}
   dialog.showModal()
   if (del) $('#keep').focus()
   else if (move) $('#target').focus()
-  else if (marking) $('#location .pin-city').focus()
+  else if (editing) $('#photo-edit input').focus()
 }
 const targets = () => visible.filter(row=>selected.has(row.id))
 $('#remove').onclick=()=>ask('delete',targets())
 $('#move').onclick=()=>ask('move',targets())
-$('#locate').onclick=()=>ask('locate',targets())
+$('#edit').onclick=()=>ask('edit',targets())
 $('#save').onclick=()=>{
   try {ask(draft.writing ? 'writing' : 'add', draft.getAdditions())} catch(err){hint(err.message,true)}
 }
@@ -419,13 +450,12 @@ $('#confirm').onsubmit = async e=>{
   const {action,rows} = pending
   const change = action==='writing' ? {kind:'writing',edits:rows.map(({key,before,value})=>({key,before,value}))} : {kind,add:[],remove:[]}
   let album = $('#album').value
-  if (action==='locate') {
-    try { change.move = {ids:rows.map(r=>r.id),...pending.readTravel()} } catch { return }
+  if (action==='edit') {
+    change.edit = {ids:rows.map(r=>r.id),...pending.edit}
   } else if (action==='move') {
     album = $('#target').value.trim()
     if (!album) { $('#target').focus(); return }
     change.move = {ids:rows.map(r=>r.id),album}
-    if ($('#target-type').value) change.move.type = $('#target-type').value
   } else if (action==='delete') change.remove = rows.map(r=>r.id)
   else if (action==='add') {change.add=rows;album=rows[0]?.album}
   dialog.close()
@@ -441,8 +471,6 @@ $('#confirm').onsubmit = async e=>{
     const result = ownerKey ? await localApi('publish',{baseSha:snapshot.sha,change})
       : await publish(request,snapshot.sha,change,msg=>hint(msg))
     if (change.kind==='gallery') {
-      if (change.add.length && medium.value) medium.value = category(change.add[0])
-      if (change.move?.type) medium.value = category(change.move)
       change.add.forEach((row,i)=>previews.set(result.library.gallery[i].id,'data:image/webp;base64,'+row.thumb))
       for(const id of change.remove) previews.delete(id)
     }
@@ -451,7 +479,7 @@ $('#confirm').onsubmit = async e=>{
     renderView(album)
     const verb = action==='move' ? '移动' : action==='delete' ? '删除' : '新增'
     const update = action==='writing' ? '已更新 '+rows.length+' 项个人文字' :
-      action==='locate' ? '已更新 '+rows.length+' 张照片的旅行信息' : '已'+verb+' '+rows.length+' '+unit()
+      action==='edit' ? '已更新 '+rows.length+' 张照片的信息' : '已'+verb+' '+rows.length+' '+unit()
     hint(update+'，网站正在同步。')
     $('#notice').scrollIntoView({block:'nearest'})
   } catch(err) {

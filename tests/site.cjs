@@ -23,7 +23,7 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       assert.equal(new URL(p.url()).hash,'#post/language-curse')
       assert.equal(await p.evaluate(()=>document.activeElement.id),'main')
       await p.goto(url,{waitUntil:'networkidle'})
-      assert.equal(await p.locator('nav a').count(),8)
+      assert.deepEqual(await p.locator('nav a').allTextContents(), ['首页','GitHub项目','课程网站','相册','随笔','关于'])
       assert.equal(await p.locator('.logo img').evaluate(img=>img.naturalWidth),1080)
       const fit=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+p.url()+' '+width)
       const headers = {}
@@ -32,13 +32,15 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
         await p.locator('nav a[href="#'+name+'"]').click()
         await p.locator('body.theme-'+name).waitFor()
         assert.equal(await p.locator('.mast nav [aria-current="page"]').getAttribute('href'),'#'+name)
+        const bg = await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor)
+        assert.equal(bg,({posts:'rgb(16, 8, 3)',about:'rgb(16, 15, 25)'})[name] || 'rgb(248, 248, 248)')
         headers[name] = await p.locator('.mast').evaluate(async mast=>{
           await document.fonts.ready
           const box = el=>{
             const {x,y,width,height} = el.getBoundingClientRect()
             return [x,y,width,height].map(Math.round)
           }
-          const controls = [...mast.querySelectorAll('.logo img,.logo svg,.menu,nav a,.git svg')]
+          const controls = [...mast.querySelectorAll('.logo img,.logo span,.menu,nav a,.theme-toggle')]
           return {
             bar:box(mast), background:getComputedStyle(mast).backgroundColor,
             controls:controls.filter(el=>el.getClientRects().length).map(box)
@@ -47,7 +49,7 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
         await fit()
       }
       await fit()
-      assert.equal(await p.locator('#posts:visible,#about:visible,#gallery:visible').count(),0)
+      assert.equal(await p.locator('#posts:visible,#about:visible,#album:visible').count(),0)
       assert.equal(await p.locator('#featured .project').count(),3)
       assert(await p.locator('#featured').getByText('ICS PA 2026').count())
       const checkCodeShift = async selector=>{
@@ -165,56 +167,16 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       assert.equal(await route.getAttribute('data-path'),'S')
       await graph.locator('.route-solve').click()
       assert.match(await route.getAttribute('data-path'),/^S[A-F]{2}T$/)
-      await nav('gallery')
-      const roll = p.locator('.film-roll:has(.negatives)').first()
-      if(width>=761) assert(await p.locator('#gallery').evaluate(el=>{
-        const {left,right} = el.getBoundingClientRect()
-        return Math.abs(left+right-document.documentElement.clientWidth)<=2
-      }),'photography section should be horizontally centered')
-      if(await roll.count()){
-        const frame = roll.locator('.negatives [data-frame]').nth(1)
-        const preview = roll.locator('.viewfinder a.print')
-        const first = await preview.getAttribute('href')
-        await frame.click()
-        const selected = await preview.getAttribute('href')
-        assert.notEqual(selected,first)
-        await preview.click()
-        await p.locator('#viewer[open]').waitFor()
-        assert.equal(new URL(p.url()).hash,selected)
-        await p.keyboard.press('Escape')
-        await p.locator('#viewer').waitFor({state:'hidden'})
-        assert.equal(new URL(p.url()).hash,'#gallery')
-        assert.equal(await frame.getAttribute('aria-pressed'),'true')
-        assert.equal(await preview.getAttribute('href'),selected)
-      }
-      if(await p.locator('.album-folder').count()){
-        await p.locator('.album-folder').first().click()
-        await p.locator('.album-grid a.print').first().waitFor()
-        await fit()
-        await p.locator('.album-back').click()
-      }
-      await nav('paintings')
-      assert.equal(await p.locator('.salon .album-folder[data-album="AI 油画示例"]').count(),0)
-      await p.locator('.album-folder').filter({hasText:'九景'}).click()
-      await p.locator('.album-back').waitFor()
-      assert.equal(await p.locator('.album-grid img').count(),9)
-      await fit()
-      await p.locator('.album-grid a.print').first().click()
-      await p.waitForSelector('dialog[open]')
-      await p.keyboard.press('ArrowRight')
-      assert(p.url().endsWith('photo/green-02'))
-      await p.keyboard.press('Escape')
-      await p.locator('#viewer').waitFor({state:'hidden'})
-      await p.locator('.album-back').click()
-      await nav('personal')
-      await p.waitForSelector('.travel-board .pin-map img')
-      assert.equal(await p.locator('footer .manage-link').getAttribute('href'),'manage/#personal')
+      await nav('album')
+      assert.equal(await p.locator('#album h1').innerText(),'相册')
+      assert.equal(await p.locator('footer .manage-link').getAttribute('href'),'manage/#album')
       assert.equal(await p.locator('#main a[href^="manage/"]').count(),0)
-      if (await p.locator('.first-view:not(:has(.atlas-grid))').count()) {
-        assert.match(await p.locator('.atlas-series').innerText(),/AI 油画/)
-        assert.equal(await p.locator('.atlas-series img').count(),3)
-      }
-      assert.equal(await p.locator('#about video').count(),0)
+      assert.equal(await p.locator('.frame-count b').textContent(),String(await p.locator('.frame-grid a').count()).padStart(3,'0'))
+      await p.locator('[data-layout=masonry]').click()
+      assert.equal(await p.locator('[data-layout=masonry]').getAttribute('aria-pressed'),'true')
+      await p.locator('.theme-toggle').click()
+      assert.equal(await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(25, 25, 25)')
+      await p.locator('.theme-toggle').click()
       await nav('posts')
       const reader = p.locator('#posts .notebook-reader')
       const spread = p.locator('#posts .notebook-reader > .book-spread')
@@ -302,15 +264,11 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       await p.locator('#about .qq').click()
       assert.equal(await p.evaluate(()=>window.copiedValue),'3514049871')
       await nav('home')
-      assert.equal(headers.personal.background,'rgb(11, 25, 44)')
-      assert.equal(headers.personal.bar[2],await p.evaluate(()=>document.documentElement.clientWidth))
+      assert.equal(headers.album.background,'rgb(248, 248, 248)')
+      assert.equal(headers.album.bar[2],await p.evaluate(()=>document.documentElement.clientWidth))
       for(const [name,header] of Object.entries(headers)){
-        assert.deepEqual(header,headers.personal,'header differs from #personal on #'+name+' at '+width+'px')
+        assert.deepEqual(header,headers.album,'header differs from #album on #'+name+' at '+width+'px')
       }
-      await p.goto(url+'#photo/green-04'); await p.reload()
-      await p.waitForSelector('dialog[open]')
-      assert((await p.locator('#viewer strong').textContent()).includes('流星与雪峰'))
-      await p.locator('#viewer .close').click()
       await p.goto(url+'manage/')
       await p.waitForSelector('#desktop')
       assert(await p.locator('#credential').isHidden())
@@ -318,13 +276,7 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       await p.waitForFunction(()=>typeof document.querySelector('#auth').onsubmit === 'function')
       await fit()
       if(['127.0.0.1','localhost','[::1]'].includes(new URL(url).hostname)){
-        const gallery = [
-          ['sea','南京','旅行',70,40], ['tokyo','杭州','旅行',73,47], ['leaf','南京','日常',70,40]
-        ].map(([key,city,album,x,y])=>({
-          id:'map-'+key,title:key,type:'个人精选',src:'assets/'+key+'.jpg',album,pin:{x,y,city}
-        }))
-        gallery[0].taken = '2025-01-01'
-        gallery[2].taken = '2023-01-01'
+        const gallery = []
         const posts = ['春雨','夏夜','秋风'].map((title,i)=>({
           id:'journal-'+i,title,date:'2026-11-0'+(3-i),file:'posts/journal-'+i+'.md'
         }))
@@ -366,54 +318,13 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
         await p.keyboard.press('Escape')
         await toc.locator('a[href="'+target+'"][aria-current]').waitFor()
         await bookFits()
-        await p.goto(url+'#personal')
-        await p.locator('.city-pin[data-city="南京"]').waitFor()
-        assert.deepEqual((await p.locator('.atlas-links a').allTextContents()).map(text=>text.trim()),['地图','时间轴','城市'])
-        assert.equal(await p.locator('.city-pin').count(),2)
-        assert.equal(await p.locator('.city-preview img').count(),2)
-        await fit()
-        for(const control of ['.city-pin','.city-preview']){
-          await p.locator(control+'[data-city="南京"]').click()
-          await p.locator('#viewer[open]').waitFor()
-          assert.equal(new URL(p.url()).hash,'#photo/map-sea')
-          await p.keyboard.press('ArrowRight')
-          assert.equal(new URL(p.url()).hash,'#photo/map-leaf')
-          await p.keyboard.press('Escape')
-          await p.locator('#viewer').waitFor({state:'hidden'})
-          assert.equal(new URL(p.url()).hash,'#personal')
+        for (const from of ['personal?view=timeline','gallery']) {
+          await p.goto(url+'#'+from)
+          await p.locator('#album').waitFor()
+          assert.equal(new URL(p.url()).hash,'#album')
+          assert.equal(await p.locator('.frame-count b').textContent(),'000')
+          assert.equal(await p.locator('.frame-status p').innerText(),'暂无照片')
         }
-        const travelTab = name=>p.locator('.atlas-links a[href="#personal?view='+name+'"]')
-        await travelTab('cities').click()
-        await fit()
-        assert.equal(await p.locator('.city-card').count(),2)
-        await p.locator('.city-card[data-city="南京"]').click()
-        await p.locator('#viewer[open]').waitFor()
-        assert.match(await p.locator('#viewer small').textContent(),/1 \/ 2/)
-        await p.keyboard.press('Escape')
-        await p.locator('#viewer').waitFor({state:'hidden'})
-        assert.equal(new URL(p.url()).hash,'#personal?view=cities')
-        await travelTab('timeline').click()
-        assert.deepEqual(await p.locator('.atlas-year h2').allTextContents(),['2025','2023','未标日期'])
-        await p.locator('[data-year="2023"] .city-card').click()
-        await p.locator('#viewer[open]').waitFor()
-        assert.equal(new URL(p.url()).hash,'#photo/map-leaf')
-        assert.match(await p.locator('#viewer small').textContent(),/1 \/ 1/)
-        await p.keyboard.press('Escape')
-        await p.locator('#viewer').waitFor({state:'hidden'})
-        await travelTab('cities').click()
-        await p.locator('.city-card[data-city="南京"]').waitFor()
-        await p.locator('.atlas-links [data-view="map"]').click()
-        const search = p.locator('.city-search input')
-        await search.fill('北京市')
-        await search.press('Enter')
-        assert.match(await p.locator('.city-results').innerText(),/还没有公开/)
-        assert.equal(await p.locator('.city-pin').count(),2)
-        assert.equal(await p.locator('.city-results a').count(),0)
-        await fit()
-        await search.fill('南京')
-        await p.locator('.city-results [data-place="南京"]').click()
-        await p.locator('#viewer[open]').waitFor()
-        assert.equal(new URL(p.url()).hash,'#photo/map-sea')
       }
       console.log('PASS',width)
       await p.close()

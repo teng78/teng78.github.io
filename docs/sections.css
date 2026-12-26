@@ -1,7 +1,7 @@
 body {min-height:100dvh;display:flex;flex-direction:column}
 #main {flex:1}
 #main:focus{outline:0}
-body:not(.theme-home) footer{background:none;color:var(--muted);border-top:1px solid var(--line);margin-top:4em}
+body:not(.theme-home) footer{margin-top:4em}
 footer .wrap{padding-inline:3vw;flex-wrap:wrap}
 footer .signature,.contact{display:flex;align-items:center;gap:0 1.6em;flex-wrap:wrap}
 footer .signature a:hover,.contact a:hover{text-decoration:underline;text-underline-offset:.26em}
@@ -24,11 +24,14 @@ button.qq:hover{text-decoration:underline;text-underline-offset:.26em}
   @keyframes starlight {50%{transform:scale(1.4) rotate(90deg)}to{transform:rotate(180deg)}}
 }
 .small>img.miniature{object-fit:contain;object-position:center;background:#f2f3f1}
-#gallery .album-folder:focus-visible,body:not(.theme-home) a:focus-visible{outline-color:currentColor}
-/* The project desk matches the matte surface of the 3D model. */
+body:not(.theme-home) a:focus-visible{outline-color:currentColor}
+/* Blend the pale grey backing baked into the models with the new page color. */
+:root:not([data-dark]) .theme-works :is(.model-view,.still-model,.detail-intro img){
+  filter:brightness(1.035);mix-blend-mode:darken;
+}
 body.theme-works{
   --ink:#182937;--accent:#176484;--muted:#50606a;--deep:#1d4054;--line:#c8d0d0;
-  color:var(--ink);background:#f2f3f1;
+  color:var(--ink);
 }
 .theme-works .inner{width:min(85vw,1300px);max-width:none;margin-top:clamp(16px,1.9vw,34px)}
 .repo-title{display:flex;align-items:center;justify-content:space-between;padding-bottom:.85em;border-bottom:1px solid var(--line)}
@@ -113,7 +116,7 @@ body.theme-works footer{margin-top:clamp(16px,2vw,36px)}
   .model-view{width:min(100%,var(--size) * 10/9)}
   [data-model="fpga"] .model-view{width:min(100%,var(--size) * 1.25)}
   .monitor{width:min(100%,var(--size) * 1.5)}
-  .model-action{top:auto;bottom:0;right:0;background:#f2f3f1;border-radius:.3em;padding:0 .25em}
+  .model-action{top:auto;bottom:0;right:0;background:var(--paper);border-radius:.3em;padding:0 .25em}
   .repo-grid p{margin:.3em 0 .5em;min-height:0;align-self:start;text-wrap:balance}
   .repo-grid .actions{justify-content:center;column-gap:1em}
   .repository .actions{column-gap:1.1em}
@@ -242,7 +245,7 @@ body.theme-about {
 }
 .stargazer .text-link:hover {color:var(--accent)}
 .theme-about footer .text-link {color:inherit}
-body.theme-about footer {margin-top:0}
+body.theme-about footer {margin-top:0;color:var(--muted);border-color:var(--line)}
 .theme-about button:focus-visible {outline-color:var(--accent)}
 .theme-about ::selection {color:#100f19;background:var(--accent)}
 #about {

@@ -4,7 +4,7 @@ const {chromium} = require('playwright-core')
 const assert = require('node:assert/strict')
 const url = process.argv[2] || 'http://127.0.0.1:55125/'
 const local = new URL(url).hostname === '127.0.0.1'
-const sections = ['works','courses','gallery','paintings','personal','posts','about','home']
+const sections = ['works','courses','album','posts','about','home']
 
 // Subscribe to ready at click time. Sampling after a fixed delay can miss a
 // short animation entirely on a busy runner.
@@ -32,7 +32,7 @@ async function checkTransitions(p,width,settled) {
     assert.equal(await p.locator('nav [aria-current="page"]').getAttribute('href'),'#'+section)
     assert.equal(await p.locator('body.theme-'+section+' #main > :visible').count(),1)
     // A leftover snapshot must not block the new page or the next navigation.
-    await p.locator('#main a:visible:not(.manage-link)').first().click({trial:true})
+    await p.locator('#main :is(a,button):visible:not(.manage-link)').first().click({trial:true})
     await p.locator(width<761 ? '.menu' : 'nav [aria-current]').click({trial:true})
   }
   assert.equal(names.size,sections.length,'each destination has its own animation')
@@ -205,7 +205,14 @@ async function check(browser,width) {
   let release
   if (local) {
     const delay = new Promise(resolve=>{release=resolve})
-    await p.route('**/library.json',async r=>{await delay;await r.continue()},{times:1})
+    await p.route('**/library.json',async r=>{
+      await delay
+      const data=await (await r.fetch()).json()
+      data.gallery=['avatar.jpg','desk.webp','network.webp'].map((src,i)=>({
+        id:'photo-'+i, title:String(i), type:'照片', album:'旅行',src:'assets/'+src
+      }))
+      await r.fulfill({json:data})
+    },{times:1})
   }
   await p.goto(url,{waitUntil:'domcontentloaded'})
   assert(await p.locator('#home').evaluate(e=>e.getBoundingClientRect().left===0))
@@ -218,28 +225,28 @@ async function check(browser,width) {
   await go('works') // Even if the album list is still in flight.
   release?.()
   await settled()
-  await p.locator('.selection a').first().waitFor({state:'attached'})
+  if (local) await p.locator('.selection a').first().waitFor({state:'attached'})
   assert.match(await p.title(),/GitHub/)
   await checkMachine(p,width)
 
   if (width>760) {
     // Browser snapshots must not intercept a second physical click.
-    const box = await p.locator('nav a[href="#gallery"]').boundingBox()
+    const box = await p.locator('nav a[href="#album"]').boundingBox()
     const x = box.x+box.width/2, y = box.y+box.height/2
     const hit = await p.evaluate(async ([x,y])=>{
       document.querySelector('nav a[href="#courses"]').click()
       await document.activeViewTransition?.ready
       return document.elementFromPoint(x,y).closest('a')?.hash
     },[x,y])
-    assert.equal(hit,'#gallery')
+    assert.equal(hit,'#album')
     await p.mouse.click(x,y)
-    await p.locator('body.theme-gallery').waitFor()
+    await p.locator('body.theme-album').waitFor()
     await settled()
   }
 
   // A skipped ViewTransition can still call its update callback later.
   await p.evaluate(()=>{
-    for (const key of ['about','posts','works','courses','paintings','gallery','personal','home']) {
+    for (const key of ['about','posts','works','courses','album','home']) {
       document.querySelector('nav a[href="#'+key+'"]').click()
     }
   })
@@ -254,31 +261,25 @@ async function check(browser,width) {
   await checkBook(p,width)
   await go('home')
   await settled()
-  const highlight = p.locator('.selection a').first()
-  await p.locator('#featured .lead img').evaluate(img=>img.decode())
-  await highlight.scrollIntoViewIfNeeded()
-  const box = await highlight.boundingBox()
-  const y = await p.evaluate(()=>scrollY)
-  // Use viewport coordinates to avoid Playwright scrolling the link again.
-  await p.mouse.click(box.x+box.width/2,box.y+box.height/2)
-  await p.locator('#viewer[open]').waitFor()
-  await p.keyboard.press('Escape')
-  await p.locator('#viewer').waitFor({state:'hidden'})
-  assert.equal(new URL(p.url()).hash,'#home')
-  assert(Math.abs(await p.evaluate(()=>scrollY)-y)<2,'keep the selected thumbnail in place')
-
-  await go('gallery')
+  if (await p.locator('.selection a').count()) {
+    const highlight = p.locator('.selection a').first()
+    await p.locator('#featured .lead img').evaluate(img=>img.decode())
+    await highlight.scrollIntoViewIfNeeded()
+    const box = await highlight.boundingBox()
+    const y = await p.evaluate(()=>scrollY)
+    await p.mouse.click(box.x+box.width/2,box.y+box.height/2)
+    await p.locator('#viewer[open]').waitFor()
+    await p.keyboard.press('Escape')
+    await p.locator('#viewer').waitFor({state:'hidden'})
+    assert.equal(new URL(p.url()).hash,'#home')
+    assert(Math.abs(await p.evaluate(()=>scrollY)-y)<2,'keep the selected thumbnail in place')
+  }
+  await go('album')
   await settled()
-  const roll = p.locator('.film-roll:has([data-frame="2"])').first()
-  if (await roll.count()) {
-    const preview = roll.locator('.viewfinder')
-    await roll.evaluate(el=>{
-      for (const i of [1,0,1,2]) el.querySelector('[data-frame="'+i+'"]').click()
-    })
-    await roll.locator('.viewfinder:not([aria-busy])').waitFor()
-    const selected = await preview.locator('a.print').getAttribute('href')
-    assert.equal(await roll.locator('[aria-pressed="true"]').getAttribute('data-frame'),'2')
-    await preview.locator('a.print').click()
+  if (local) {
+    const preview = p.locator('.frame-grid a').nth(1)
+    const selected = await preview.getAttribute('href')
+    await preview.click()
     await p.locator('#viewer[open]').waitFor()
     for (const key of ['ArrowLeft','ArrowLeft','ArrowRight','ArrowRight']) await p.keyboard.press(key)
     await p.locator('#viewer figure:not([aria-busy])').waitFor()
@@ -287,18 +288,8 @@ async function check(browser,width) {
     await p.keyboard.press('Escape')
     await p.locator('#viewer').waitFor({state:'hidden'})
     await p.locator('.departing').waitFor({state:'detached'})
-    assert.equal(await preview.locator('a.print').getAttribute('href'),selected)
+    assert.equal(await preview.getAttribute('href'),selected)
   }
-
-  await go('personal')
-  await settled()
-  if (await p.locator('.atlas-links').count()) {
-    const rail = await p.locator('.atlas-links').elementHandle()
-    for (const mode of ['timeline','cities','map']) {
-      await p.locator('.atlas-links [data-view="'+mode+'"]').click()
-      assert(await rail.evaluate(e=>e.isConnected && e.querySelector('[aria-current]')===document.activeElement))
-    }
-  } else assert(await p.locator('.first-view .pin-map').isVisible())
   await go('posts')
   await p.locator('.book-spread:not(.book-opening) .toc-list a').first().click()
   await p.locator('.book-spread[data-pages] .prose').first().waitFor()

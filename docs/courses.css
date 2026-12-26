@@ -1,7 +1,7 @@
 /* Two labs share a physical spread. Only the turning leaves get composited. */
 body.theme-courses{
   --ink:#1e3d36;--accent:#277963;--deep:#1c624e;--muted:#455e54;--line:#c6d0bd;
-  color:var(--ink);background:#f3f1e8 url(assets/course-paper.png);
+  color:var(--ink);
 }
 /* A right swipe in the book should turn a leaf, not navigate away. */
 @media(any-pointer:coarse){html:has(body.theme-courses){overscroll-behavior-x:contain}}

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { PassThrough } from 'node:stream'
 import { loadLibrary, publish, tokenRequest, postPage } from '../docs/manage/store.js'
 import { desktopLink, parseLaunch, selectionFrom } from '../docs/manage/entry.js'
+import { photoInfo } from '../docs/manage/exif.js'
 
 const tip = 'a'.repeat(40)
 const baseTree = 'b'.repeat(40)
@@ -21,11 +22,11 @@ const post = { title: '第一篇', date: '2026-12-14', intro: '开头', body: '�
 // Two solid-colour 2×2 WebP fixtures, independent of what is currently on the site.
 const green = 'UklGRhwAAABXRUJQVlA4TA8AAAAvAUAAAAdQwMz+ByKi/wEA'
 const white = 'UklGRh4AAABXRUJQVlA4TBEAAAAvAUAAAAfQ//73v/+BiOh/AAA='
-const art = { title: '绿', album: ' 颜色 ', type: 'AI 油画', image: green, thumb: white }
+const art = { title: '绿', album: ' 颜色 ', type: '照片', image: green, thumb: white }
 const original = {
   gallery: [
-    { id: 'a', title: '山', type: 'AI 油画', album: '甲', src: 'media/a.webp', thumb: 'media/a-sm.webp' },
-    { id: 'b', title: '海', type: '摄影', album: '乙', src: 'media/b.webp', thumb: 'media/b-sm.webp' }
+    { id: 'a', title: '山', type: '照片', album: '甲', src: 'media/a.webp', thumb: 'media/a-sm.webp' },
+    { id: 'b', title: '海', type: '照片', album: '乙', src: 'media/b.webp', thumb: 'media/b-sm.webp' }
   ],
   posts: [{ id: 'p', title: '旧随笔', date: '2025-05-01', file: 'posts/p.md' }]
 }
@@ -69,35 +70,35 @@ function repository(library = original, covers = []) {
   return { request, writes, get tree() { return tree } }
 }
 
-test('photography accepts optional place and date without a travel pin',async()=>{
+test('the album stores dimensions and editable metadata independently of files',async()=>{
   const repo=repository()
-  const photo={...art,type:'摄影',place:'杭州',taken:'2024-02-29'}
+  const photo={...art,place:'杭州',taken:'2024-02-29',camera:'Camera A',width:2,height:2}
   const {library}=await publish(repo.request,tip,{kind:'gallery',add:[photo]})
   const first=library.gallery[0]
-  assert.equal(first.place,'杭州')
-  assert.equal(first.taken,photo.taken)
-  assert(!first.pin)
+  for (const key of ['camera','place','taken','width','height']) assert.equal(first[key],photo[key])
   const move={ids:[first.id],album:'新相册'}
   const renamed=await publish(repo.request,nextTip,{kind:'gallery',move})
-  assert.equal(renamed.library.gallery[0].place,photo.place)
-  const moved=await publish(repo.request,nextTip,{kind:'gallery',move:{...move,type:'个人精选'}})
-  assert(!moved.library.gallery[0].place && !moved.library.gallery[0].taken)
-  await assert.rejects(publish(repository().request,tip,{kind:'gallery',add:[{...photo,place:'错误\n地点'}]}))
+  assert.deepEqual(renamed.library.gallery[0],{...first,album:'新相册'})
+  const edit={ids:[first.id],title:'新标题',alt:'说明',credit:'署名',camera:'Camera B',place:null}
+  const edited=await publish(repo.request,nextTip,{kind:'gallery',edit})
+  const {place,...kept}=renamed.library.gallery[0]
+  assert.deepEqual(edited.library.gallery[0],{...kept,title:'新标题',alt:'说明',credit:'署名',camera:'Camera B'})
+  assert.deepEqual(repo.tree.map(row=>row.path),['docs/library.json'])
 })
 test('optional writing changes only public notes and follows album renames',async()=>{
   const repo=repository()
   const edits=[
     {key:'bio',before:'',value:'  两行\n介绍  '},
-    {key:'油画/甲',before:'',value:'说明'},
+    {key:'相册/甲',before:'',value:'说明'},
     {key:'ics',before:'',value:'心得'}
   ]
   const saved=await publish(repo.request,tip,{kind:'writing',edits})
-  assert.deepEqual(saved.library,{...original,writing:{bio:'两行\n介绍','油画/甲':'说明',ics:'心得'}})
+  assert.deepEqual(saved.library,{...original,writing:{bio:'两行\n介绍','相册/甲':'说明',ics:'心得'}})
   assert.deepEqual(repo.tree.map(entry=>entry.path),['docs/library.json'])
   const cleared=await publish(repo.request,nextTip,{kind:'writing',edits:[{key:'bio',before:'两行\n介绍',value:''}]})
   assert(!Object.hasOwn(cleared.library.writing,'bio'))
   const moved=await publish(repo.request,nextTip,{kind:'gallery',move:{ids:['a'],album:'新名'}})
-  assert.deepEqual(moved.library.writing,{'油画/新名':'说明',ics:'心得'})
+  assert.deepEqual(moved.library.writing,{'相册/新名':'说明',ics:'心得'})
   const removed=await publish(repo.request,nextTip,{kind:'gallery',remove:['a']})
   assert.deepEqual(removed.library.writing,{ics:'心得'})
 })
@@ -110,7 +111,7 @@ test('Marsh Station accepts a project note without changing other content',async
 })
 test('reject invalid, stale or unrelated writing changes before any write',async()=>{
   const repo=repository()
-  for (const [key,before,value] of [['__proto__','','x'],['bio','已被修改','新内容'],['reading','','长'.repeat(101)],['摄影/未知','','a'],['bio','',{}]]) {
+  for (const [key,before,value] of [['__proto__','','x'],['bio','已被修改','新内容'],['reading','','长'.repeat(101)],['相册/未知','','a'],['bio','',{}]]) {
     await assert.rejects(publish(repo.request,tip,{kind:'writing',edits:[{key,before,value}]}))
   }
   assert.deepEqual(repo.writes,[])
@@ -174,6 +175,44 @@ async function connect(t, account) {
 if (process.argv[2] === '--isolated-server') {
   await isolatedServer(process.argv[3])
 } else {
+  test('photo imports read the camera and local capture date and tolerate missing or malformed EXIF',async()=>{
+    function metadata(little, date) {
+      const tiff = Buffer.alloc(101)
+      const short = (little ? tiff.writeUInt16LE : tiff.writeUInt16BE).bind(tiff)
+      const long = (little ? tiff.writeUInt32LE : tiff.writeUInt32BE).bind(tiff)
+      const entry = (pos, tag, type, length, offset) => {
+        short(tag,pos)
+        short(type,pos+2)
+        long(length,pos+4)
+        long(offset,pos+8)
+      }
+      tiff.write(little ? 'II' : 'MM')
+      short(42,2)
+      long(8,4)
+      short(3,8)
+      entry(10,0x010f,2,6,68)
+      entry(22,0x0110,2,7,74)
+      entry(34,0x8769,4,1,50)
+      short(1,50)
+      entry(52,0x9003,2,20,81)
+      tiff.write('Canon\0EOS R5\0'+date+' 08:30:00\0',68)
+      return tiff
+    }
+    const jpeg = data => new Blob([Buffer.from([255,216,255,225,0,109]),'Exif\0\0',data])
+    const info = {taken:'2024-02-29',camera:'Canon EOS R5'}
+    for (const little of [true,false]) {
+      const data = metadata(little,'2024:02:29')
+      assert.deepEqual(await photoInfo(jpeg(data)),info)
+      const png = new Blob([Buffer.from([137,80,78,71,13,10,26,10,0,0,0,101]),'eXIf',data,Buffer.alloc(4)])
+      assert.deepEqual(await photoInfo(png),info)
+      const webp = new Blob(['RIFF',Buffer.from([114,0,0,0]),'WEBPEXIF',Buffer.from([101,0,0,0]),data,Buffer.alloc(1)])
+      assert.deepEqual(await photoInfo(webp),info)
+      assert.deepEqual(await photoInfo(jpeg(metadata(little,'2025:02:29'))),{camera:info.camera})
+      assert.deepEqual(await photoInfo(jpeg(data.subarray(0,70))),{})
+    }
+    assert.deepEqual(await photoInfo(new Blob()),{})
+  })
+
   for (const kind of ['posts', 'gallery']) {
     for (const count of [1, 2]) {
       test(kind + ' publishes and removes ' + count + ' item(s) in one commit each', async () => {
@@ -270,96 +309,61 @@ if (process.argv[2] === '--isolated-server') {
     }
   })
 
-  test('album moves retain IDs, types and files, including when moving across media types', async () => {
+  test('album moves retain IDs and files', async () => {
     const db = repository()
     const out = await publish(db.request, tip, { kind: 'gallery', move: { ids: ['a', 'b'], album: '合集' } })
     assert.deepEqual(out.library.gallery, original.gallery.map(row => ({ ...row, album: '合集' })))
     assert.deepEqual(db.tree.map(f => f.path), ['docs/library.json'])
   })
 
-  test('personal albums accept uploads and preserve links on reclassification', async () => {
-    const db = repository()
-    const {library} = await publish(db.request, tip, {kind:'gallery',move:{ids:['b'], type:'个人精选',album:'旅行'}})
-    assert.deepEqual(library.gallery[0], {...original.gallery[1], type:'个人精选',album:'旅行'})
-    const added = await publish(repository().request, tip, {kind:'gallery',add:[{...art,type:'个人精选',album:'生活'}]})
-    assert.equal(added.library.gallery[0].type,'个人精选')
-    await assert.rejects(publish(repository().request,tip,{kind:'gallery',move:{ids:['a'],type:'无效',album:'旅行'}}))
+  test('legacy albums retain photo IDs, places, dates and notes but no sample images or art', async () => {
+    const before={...original,gallery:[
+      {...original.gallery[0],type:'个人精选',pin:{city:'南京',x:1,y:3},taken:'2025-01-02'},
+      {...original.gallery[1],type:'摄影'},
+      {id:'example',sample:true,type:'摄影',src:'assets/sea.jpg'},
+      {id:'art',type:'AI 油画',src:'media/art.webp'}
+    ],writing:{'个人精选/甲':'第一组'}}
+    const db=repository(before)
+    const {library}=await loadLibrary(db.request)
+    assert.deepEqual(library.gallery,[{...original.gallery[0],place:'南京',taken:'2025-01-02'},original.gallery[1]])
+    assert.deepEqual(library.writing,{'相册/甲':'第一组'})
+    assert.deepEqual(db.writes,[])
   })
 
-  test('travel pins can be added, shared, changed and removed independently of albums', async () => {
-    const pin = {city:'南京', x:75.56, y:49.3}
-    const photos = [{...art, type:'个人精选', album:'旅行', pin}, {...art, image:white, type:'个人精选', album:'生活'}]
-    const {library} = await publish(repository().request, tip, {kind:'gallery', add:photos})
-    assert.deepEqual(library.gallery[0].pin, pin)
-    assert.equal('pin' in library.gallery[1], false)
-    const ids = library.gallery.slice(0,2).map(g=>g.id)
-    const update = async (snapshot, move) => {
-      const db = repository(snapshot)
-      const result = await publish(db.request,tip,{kind:'gallery', move})
-      assert.deepEqual(db.tree.map(row=>row.path), ['docs/library.json'])
-      assert.deepEqual(await loadLibrary(db.request), result)
-      return result.library
-    }
-    const next = {city:'武汉',x:0,y:100}
-    const placed = await update(library,{ids, pin:next})
-    assert.deepEqual(placed.gallery,library.gallery.map((g,i)=>i<2 ? {...g,pin:next} : g))
-    const unchanged = repository(placed)
-    await assert.rejects(publish(unchanged.request,tip,{kind:'gallery',move:{ids,pin:next}}), /没有变化/)
-    assert.deepEqual(unchanged.writes,[])
-    const renamed = await update(placed,{ids,album:'旅途'})
-    assert(renamed.gallery.slice(0,2).every(g=>g.album==='旅途' && g.pin.city==='武汉'))
-    const cleared = await update(renamed,{ids:[ids[0]], pin:null})
-    assert.equal('pin' in cleared.gallery[0],false)
-    assert.deepEqual(cleared.gallery[1].pin,next)
-    const moved = await update(cleared,{ids,album:'街景',type:'摄影'})
-    assert(moved.gallery.slice(0,2).every(g=>g.type==='摄影' && !('pin' in g)))
+  test('bulk edits preserve per-photo data and distinguish clearing a field from keeping it',async()=>{
+    const db = repository(original)
+    const ids = ['a','b']
+    const apply = async (sha,edit)=>(await publish(db.request,sha,{kind:'gallery',edit})).library.gallery
+    await apply(tip,{ids:['b'],camera:'B',place:'乙地'})
+    const dated=await apply(nextTip,{ids,taken:'2024-02-29'})
+    assert.equal(dated[0].camera,undefined)
+    assert.equal(dated[1].camera,'B')
+    assert(dated.every(row=>row.taken==='2024-02-29'))
+    const changed=await apply(nextTip,{ids,camera:'A',taken:null})
+    assert(changed.every(row=>!('taken' in row) && row.camera==='A'))
+    assert.equal(changed[1].place,'乙地')
+    assert.deepEqual((await loadLibrary(db.request)).library.gallery,changed)
+    assert.deepEqual(db.tree.map(row=>row.path),['docs/library.json'])
   })
 
-  test('invalid travel pins and mixed edits are rejected before any writes', async () => {
-    const pin = {city:'杭州',x:70.15,y:49}
-    const photo = {...art,type:'个人精选',pin}
-    const invalid = [{...pin,x:-1},{...pin,y:101},{...pin,x:70.126},{...pin,x:'70'}, {...pin,y:NaN},
-      {...pin,city:''},{...pin,city:'杭州\n西湖'}, {...pin,city:'x'.repeat(41)}, {...pin,lat:20}, {x:12,y:10}, null]
+  test('invalid metadata, impossible dates and mixed operations never write',async()=>{
+    const ids=['a','b']
+    const invalid=[
+      {camera:'x'.repeat(81)},{place:'错误\n地点'},{title:' '},{camera:{}},
+      ...['2025-02-29','2024-04-31','2025-1-01','0000-01-01','2025-06-01 ','',2024,false].map(taken=>({taken}))
+    ]
     for (const input of [
-      ...invalid.map(pin=>({add:[{...photo,pin}]})),
-      {add:[{...art,pin}]}, {move:{ids:['a'],pin}}, {move:{ids:['b'],pin:null}},
-      {move:{ids:['a'],album:'混合修改',pin}}, {move:{ids:['a'],pin:{...pin,x:102}}}
+      ...invalid.map(fields=>({add:[{...art,...fields}]})),
+      ...invalid.map(fields=>({edit:{ids,...fields}})),
+      ...[{width:2},{width:0,height:2},{width:3.5,height:2},{width:1,height:Infinity},{type:'油画'}].map(fields=>({add:[{...art,...fields}]})),
+      {edit:{ids,title:'同一标题'}},{edit:{ids,taken:null}},{edit:{ids,camera:'A'},move:{ids,album:'新'}},
+      {edit:{ids,camera:'A'},remove:['b']},{edit:{ids,src:'media/other.webp'}},{edit:{ids:[],camera:'A'}}
     ]) {
       const db = repository()
       await assert.rejects(publish(db.request,tip,{kind:'gallery',...input}))
       assert.deepEqual(db.writes,[])
     }
-    const db = repository({...original,gallery:[{...original.gallery[0],type:'个人精选',pin:{...pin,y:-1}}]})
-    await assert.rejects(loadLibrary(db.request), /地图位置/)
-  })
-
-  test('travel dates are optional, independent of city and validated as real calendar days', async () => {
-    const pin = {city:'杭州',x:70.15,y:49}
-    const photo = {...art,type:'个人精选',taken:'2024-02-29',pin}
-    const db = repository()
-    const {library} = await publish(db.request,tip,{kind:'gallery',add:[photo,{...art,type:'个人精选',image:white}]})
-    const ids = library.gallery.slice(0,2).map(row=>row.id)
-    assert.equal(library.gallery[0].taken,'2024-02-29')
-    assert.equal('taken' in library.gallery[1],false)
-    const update = async move=>(await publish(db.request,nextTip,{kind:'gallery',move})).library.gallery
-    const dated = await update({ids,taken:'2025-11-13'})
-    assert.deepEqual(dated.slice(0,2),library.gallery.slice(0,2).map(row=>({...row,taken:'2025-11-13'})))
-    const marked = await update({ids,pin})
-    assert(marked.slice(0,2).every(row=>row.taken==='2025-11-13' && row.pin.city==='杭州'))
-    const cleared = await update({ids:[ids[0]],taken:null})
-    assert.equal('taken' in cleared[0],false)
-    assert.deepEqual(cleared[0].pin,pin)
-    const moved = await update({ids,type:'摄影',album:'静物'})
-    assert(moved.slice(0,2).every(row=>!('pin' in row) && !('taken' in row)))
-    for (const taken of ['2025-02-29','2024-04-31','2025-1-01','0000-01-01','2025-06-01 ','',2024,false]) {
-      const bad = repository(library), upload = repository()
-      await assert.rejects(publish(upload.request,tip,{kind:'gallery',add:[{...photo,taken}]}),/日期/)
-      await assert.rejects(publish(bad.request,tip,{kind:'gallery',move:{ids,taken}}),/日期/)
-      assert.deepEqual(upload.writes,[])
-      assert.deepEqual(bad.writes,[])
-    }
-    await assert.rejects(publish(repository().request,tip,{kind:'gallery',add:[{...art,taken:'2025-01-10'}]}))
-    await assert.rejects(loadLibrary(repository({...library, gallery:[{...library.gallery[0],taken:'2026-02-29'}]}).request),/日期/)
+    await assert.rejects(loadLibrary(repository({...original,gallery:[{...original.gallery[0],taken:'2026-02-29'}]}).request),/日期/)
   })
 
   test('deleting an item keeps shared photos and thumbnails', async () => {
@@ -407,10 +411,10 @@ if (process.argv[2] === '--isolated-server') {
   })
 
   test('desktop links carry only a category and an optional city, never write instructions', () => {
-    for (const section of ['', 'personal','gallery','paintings','posts']) {
+    for (const section of ['', 'album','personal','gallery','posts']) {
       const target=selectionFrom(section,'南京')
       assert.deepEqual(parseLaunch(desktopLink(target)),target)
-      assert.equal(target.city, section==='personal'?'南京':'')
+      assert.equal(target.city, target.section==='album'?'南京':'')
     }
     for (const url of ['https://example.org/','teng78-blog://other/personal','teng78-blog://manage/publish',
       'teng78-blog://manage/gallery?remove=abc','teng78-blog://manage/#local=x',

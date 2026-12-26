@@ -11,7 +11,7 @@ import { parseLaunch } from './docs/manage/entry.js'
 
 const launched = process.argv[2] === '--from-blog'
 const destination = launched ? parseLaunch(process.argv[3]) :
-  {section:process.argv[2] === '--personal' ? 'personal' : ''}
+  {section:['--album','--personal'].includes(process.argv[2]) ? 'album' : ''}
 
 const root = await realpath(fileURLToPath(new URL('./docs/', import.meta.url)))
 const owner = 'teng78'

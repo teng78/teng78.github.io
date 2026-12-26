@@ -2,34 +2,20 @@
 function createSiteMotion(preference, site) {
   const nav = document.querySelector('#navigation')
   const links = [...nav.querySelectorAll('a')]
-  const line = document.createElement('span')
-  line.className = 'nav-line'
-  line.ariaHidden = 'true'
-  let slide, transition, fallback, destination
+  let transition, fallback, destination
   const entrances = {
     home:'translateY(-10px)', works:'scaleY(.975)', courses:'perspective(160vw) rotateY(5deg)',
-    gallery:'translateY(18px)', paintings:'scale(.98)', personal:'translateX(-17px)',
+    album:'translateY(18px)',
     posts:'scaleX(.975)', about:'translateY(-5px) scale(.99)'
   }
 
   function mark(section) {
     destination = section
     const next = links.find(link => link.hash === '#' + section)
-    if (line.parentElement === next) return
-    const from = line.getBoundingClientRect()
-    slide?.cancel()
     nav.querySelector('[aria-current]')?.removeAttribute('aria-current')
     next.setAttribute('aria-current','page')
-    next.append(line)
-    if (preference.matches) return
-    const to = line.getBoundingClientRect()
+    const to = next.getBoundingClientRect()
     document.documentElement.style.setProperty('--origin',to.width ? to.left+to.width/2+'px' : '72%')
-    if (!from.width || !to.width) return
-    // Start at the current painted position, even on a second click mid-flight.
-    slide = line.animate([
-      {transform:`translateX(${from.left-to.left}px) scaleX(${from.width/to.width})`},
-      {transform:'none'}
-    ], {duration:300, easing:'cubic-bezier(.2,.82,.25,1)'})
   }
 
   function swap(animate, render) {
@@ -69,7 +55,6 @@ function createSiteMotion(preference, site) {
   }
   preference.addEventListener('change', () => {
     if (!preference.matches) return
-    slide?.cancel()
     transition?.skipTransition()
     fallback?.cancel()
   })
@@ -80,10 +65,7 @@ function createSiteMotion(preference, site) {
     works:site.projects.map(project=>project.model),
     courses:['assets/lab-base.webp','assets/return-key.webp',site.courses[0]?.illustration,
       'assets/book-shade.png','assets/book-edge.png','assets/spine.png'],
-    gallery:['assets/darkroom-workbench.webp'],
-    paintings:['gilt-frame.webp','panelling.webp','golden-light.webp','gallery-lamp.webp',
-      'wall-rails.png','wall-trim.png'].map(file=>'assets/'+file),
-    personal:['assets/night-lake.webp','assets/travel-map.svg'],
+    album:[],
     posts:['assets/lamplight.webp','assets/journal-hide.webp','assets/journal-spread.webp'],
     about:[]
   }
@@ -97,7 +79,6 @@ function createSiteMotion(preference, site) {
       const key = link.hash.slice(1)
       timer = setTimeout(() => {
         if (!images[key]) return
-        if (key === 'gallery') images[key].push(site.gallery.find(g=>g.type==='摄影')?.src)
         if (key !== 'works') document.fonts.load('470 1em Reading').catch(() => {})
         for (const src of images[key]) {
           if (!src) continue
@@ -117,8 +98,7 @@ function createSiteMotion(preference, site) {
   return {mark,swap}
 }
 
-// Leave the last decoded photograph on the desk until the next is ready.
-// Each roll and the dialog can have one pending decode and one outgoing print.
+// Keep the last decoded image visible until the new one is ready.
 function createPhotoMotion(preference) {
   const pending = new WeakMap()
   const playing = new Set()
@@ -133,7 +113,7 @@ function createPhotoMotion(preference) {
       done?.()
     }
   }
-  return async function replace(figure, photo, direction, caption) {
+  return async function replace(figure, photo, direction) {
     const image = new Image()
     image.alt = photo.alt || photo.title
     image.src = photo.src
@@ -155,10 +135,9 @@ function createPhotoMotion(preference) {
     if (pending.get(figure) !== image || !figure.isConnected) return
     pending.delete(figure)
     figure.removeAttribute('aria-busy')
-    const dialog = figure.closest('dialog')
-    if (dialog && !dialog.open) return
+    const stage = figure.closest('dialog')
+    if (!stage.open) return
     const animate = direction && !preference.matches && previous.naturalWidth && figure.offsetWidth
-    const stage = dialog || figure.closest('#gallery')
     stage.querySelector('.departing')?.remove()
     if (animate) {
       const ghost = document.createElement('div')
@@ -178,6 +157,5 @@ function createPhotoMotion(preference) {
       play(figure,[{opacity:.22,transform:`translateX(${direction*16}px)`},{opacity:1,transform:'none'}],235)
     }
     previous.replaceWith(image)
-    if (caption) figure.querySelector('figcaption').innerHTML = caption
   }
 }

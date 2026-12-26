@@ -8,7 +8,7 @@ const MB = 1024 * 1024
 const encoder = new TextEncoder()
 const shaPattern = /^[a-f0-9]{40}$/
 const slug = /^[a-zA-Z0-9_-]{1,128}$/
-const safePhoto = /^(?:media\/[a-zA-Z0-9_-]+\.webp|assets\/(?:sea|tokyo|leaf)\.jpg)$/
+const safePhoto = /^media\/[a-zA-Z0-9_-]+\.webp$/
 const safePost = /^posts\/[a-zA-Z0-9_-]+\.md$/
 
 function check(condition, message) {
@@ -20,18 +20,8 @@ function objectWith(obj, names) {
     Object.keys(obj).every(key => names.includes(key)), '数据格式不正确，请重新选择内容。')
 }
 
-function validatePin(pin, type) {
-  check(type === '个人精选', '只能给个人精选标记城市。')
-  objectWith(pin, ['city','x','y'])
-  check(line(pin.city, '城市名称', 40, true) === pin.city, '城市名称首尾不能有空格。')
-  for (const coordinate of [pin.x, pin.y]) {
-    check(Number.isFinite(coordinate) && coordinate >= 0 && coordinate <= 100 &&
-      Number(coordinate.toFixed(2)) === coordinate, '地图位置无效，请重新标记。')
-  }
-}
-
 function validateTaken(date, type) {
-  check(type === '个人精选' || type === '摄影', '只能给个人精选和摄影设置拍摄日期。')
+  check(type === '照片', '只能给照片设置拍摄日期。')
   check(typeof date === 'string' && /^(?!0000)\d{4}-\d{2}-\d{2}$/.test(date) &&
     Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0,10) === date, '拍摄日期无效。')
 }
@@ -96,11 +86,13 @@ function validateLibrary(library) {
       ids.add(item.id)
       check(typeof item.title === 'string' && item.title.trim(), invalid)
       if (kind === 'gallery') {
-        check(typeof item.src === 'string' && safePhoto.test(item.src) && typeof item.type === 'string', invalid)
+        check(typeof item.src === 'string' && safePhoto.test(item.src) && item.type === '照片', invalid)
         if (item.thumb != null) check(typeof item.thumb === 'string' && safePhoto.test(item.thumb), invalid)
-        if (item.pin !== undefined) validatePin(item.pin, item.type)
         if (item.taken !== undefined) validateTaken(item.taken, item.type)
-        if (item.place !== undefined) check(item.type==='摄影' && line(item.place,'拍摄地点',40,true)===item.place,invalid)
+        for (const [key, max] of [['place',40], ['camera',80]]) {
+          if (item[key] !== undefined) check(line(item[key], '拍摄信息', max, true) === item[key], invalid)
+        }
+        validateDimensions(item)
       } else {
         check(typeof item.file === 'string' && safePost.test(item.file), invalid)
         if (item.share !== undefined) check(['page','card'].includes(item.share), invalid)
@@ -122,6 +114,21 @@ export async function loadLibrary(request) {
     library = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
   } catch {
     throw new Error('内容清单解析失败，请检查 docs/library.json 的编码和 JSON 格式。')
+  }
+  // Preserve existing photo links when opening a pre-album catalog.
+  if (Array.isArray(library?.gallery)) {
+    library.gallery = library.gallery.filter(g => !g?.sample && !['油画','AI 油画'].includes(g?.type))
+    for (const row of library.gallery) {
+      if (!['摄影','个人精选'].includes(row?.type)) continue
+      const key = row.type + '/' + row.album
+      if (library.writing?.[key]) {
+        library.writing['相册/'+row.album] ??= library.writing[key]
+        delete library.writing[key]
+      }
+      if (row.pin?.city) row.place = row.pin.city
+      delete row.pin
+      row.type = '照片'
+    }
   }
   validateLibrary(library)
   return { sha, library }
@@ -245,7 +252,7 @@ export function postPage(post, source) {
   <meta property="og:image" content="${cover}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="${post.share === 'card' ? title + ' · L 的随笔' : 'L · 作品、影像与随笔'}">
+  <meta property="og:image:alt" content="${post.share === 'card' ? title + ' · L 的随笔' : 'L · 作品、照片与随笔'}">
   <meta property="article:published_time" content="${date}">
   <meta name="twitter:card" content="summary_large_image">
   <script>location.replace("../../#post/${id}")</script>
@@ -284,56 +291,60 @@ function selection(items, ids) {
   return selected
 }
 
-const imageTypes = ['摄影','AI 油画','油画','个人精选']
-function moveItems(library, move) {
-  const marking = move?.pin !== undefined || move?.taken !== undefined
-  objectWith(move, marking ? ['ids', 'pin', 'taken'] : ['ids', 'album', 'type'])
-  if (move.type !== undefined) check(imageTypes.includes(move.type), '请选择有效的影像类型。')
-  const selected = selection(library.gallery, move.ids)
-  check(selected.size > 0, '请选择要移动的影像。')
-  // Omitted fields are preserved. Only an explicit null removes a pin or date.
-  if (marking) {
-    const {pin, taken} = move
-    if (pin != null) validatePin(pin, '个人精选')
-    if (taken != null) validateTaken(taken, '个人精选')
-    let changed = false
-    const gallery = library.gallery.map(item => {
-      if (!selected.has(item.id)) return item
-      check(item.type === '个人精选', '只能给个人精选设置城市与日期。')
-      const samePin = pin === undefined || (item.pin?.city === pin?.city && item.pin?.x === pin?.x && item.pin?.y === pin?.y)
-      const sameDate = taken === undefined || item.taken === (taken ?? undefined)
-      if (samePin && sameDate) return item
-      changed = true
-      const updated = {...item}
-      if (pin === null) delete updated.pin
-      else if (pin) updated.pin = pin
-      if (taken === null) delete updated.taken
-      else if (taken) updated.taken = taken
-      return updated
-    })
-    check(changed, '所选照片的城市与日期没有变化。')
-    return {files: [], next: {...library, gallery}, message:'更新个人精选的城市与日期'}
+function validateDimensions(item) {
+  if (item.width === undefined && item.height === undefined) return
+  check([item.width,item.height].every(n => Number.isInteger(n) && n >= 1 && n <= 65535), '图片尺寸无效。')
+}
+
+// An omitted field stays unchanged. Null explicitly clears an optional field.
+function editPhotos(library, edit) {
+  const fields = {title:['标题',120], alt:['图片说明',500], credit:['署名',80], place:['拍摄地点',40], camera:['相机',80]}
+  objectWith(edit, ['ids','taken', ...Object.keys(fields)])
+  const selected = selection(library.gallery, edit.ids)
+  check(selected.size && selected.size <= 500, '请选择 1 到 500 张照片。')
+  const updates = {}
+  for (const [key, [label, max]] of Object.entries(fields)) {
+    if (edit[key] === undefined) continue
+    if (key === 'title' || key === 'alt') check(selected.size === 1, '请逐张编辑标题和图片说明。')
+    updates[key] = key !== 'title' && edit[key] === null ? null : line(edit[key], label, max, true)
   }
+  if (edit.taken !== undefined) {
+    if (edit.taken !== null) validateTaken(edit.taken, '照片')
+    updates.taken = edit.taken
+  }
+  let changed = false
+  const gallery = library.gallery.map(item => {
+    if (!selected.has(item.id)) return item
+    check(item.type === '照片','只能编辑相册中的照片。')
+    const row = {...item}
+    for (const [key,value] of Object.entries(updates)) {
+      if ((item[key] ?? null) === value) continue
+      changed = true
+      if (value === null) delete row[key]
+      else row[key] = value
+    }
+    return row
+  })
+  check(changed, '所选照片的信息没有变化。')
+  return {files:[], next:{...library,gallery}, message:'更新 '+selected.size+' 张照片的信息'}
+}
+
+function moveItems(library, move) {
+  objectWith(move, ['ids', 'album'])
+  const selected = selection(library.gallery, move.ids)
+  check(selected.size > 0, '请选择要移动的照片。')
   const album = line(move.album, '相册名称', 60, true)
   let count = 0
   const gallery = library.gallery.map(item => {
-    const type = move.type ?? item.type
-    if (!selected.has(item.id) || (item.album === album && item.type === type)) return item
+    if (!selected.has(item.id) || item.album === album) return item
     count++
-    const updated = { ...item, type, album }
-    if (type !== item.type) {
-      delete updated.pin
-      delete updated.taken
-      delete updated.place
-    }
-    return updated
+    return {...item, album}
   })
-  check(count, '选中的影像已在这个相册中。')
-  if (move.type === '个人精选') gallery.sort((a,b) => Number(selected.has(b.id)) - Number(selected.has(a.id)))
-  return { files: [], next: { ...library, gallery }, message: '移动 ' + count + ' 张影像到相册「' + album + '」' }
+  check(count, '选中的照片已在这个相册中。')
+  return { files: [], next: { ...library, gallery }, message: '移动 ' + count + ' 张照片到相册「' + album + '」' }
 }
 
-const albumKey = g => (g.type.includes('油画') ? '油画' : g.type) + '/' + (g.album?.trim() || g.type)
+const albumKey = g => '相册/' + (g.album?.trim() || '日常')
 
 // Only the owner can publish these optional fields. Empty strings never
 // create public placeholder text, and no path or HTML is accepted as markup.
@@ -343,7 +354,7 @@ export function writingFields(library) {
     ['graph','Python 图算法库',1200], ['submitready','CodeShift',1200], ['ics','ICS PA 2026',1200],
     ['fpga','Marsh Station',1200]
   ]
-  const albums = new Set(library.gallery.filter(g=>!g.sample).map(albumKey))
+  const albums = new Set(library.gallery.map(albumKey))
   for (const key of albums) fields.push([key,key.replace('/', ' · '),500])
   return fields.map(([key,label,max])=>({key,label,max,value:library.writing?.[key] || ''}))
 }
@@ -389,11 +400,15 @@ function syncAlbumNotes(before,next) {
 
 async function prepare(library, change) {
   if (change?.kind==='writing') return editWriting(library,change)
-  objectWith(change, ['kind', 'add', 'remove', 'move'])
+  objectWith(change, ['kind', 'add', 'remove', 'move', 'edit'])
   const { kind, add = [], remove = [], move } = change
   check(['gallery', 'posts'].includes(kind) && Array.isArray(add) && Array.isArray(remove), '操作类型不正确。')
+  if (change.edit !== undefined) {
+    check(kind === 'gallery' && move === undefined && !add.length && !remove.length, '编辑照片信息时不能同时更改其他内容。')
+    return editPhotos(library, change.edit)
+  }
   if (move !== undefined) {
-    check(kind === 'gallery' && add.length + remove.length === 0, '移动影像时不能同时添加或删除内容。')
+    check(kind === 'gallery' && add.length + remove.length === 0, '移动照片时不能同时添加或删除内容。')
     return moveItems(library, move)
   }
   check(add.length + remove.length > 0, '请选择要添加或删除的内容。')
@@ -408,7 +423,7 @@ async function prepare(library, change) {
   const files = []
   let total = 0
   for (const entry of add) {
-    objectWith(entry, photo ? ['title','type','album','alt','credit','image','thumb','pin','taken','place'] : ['title','date','intro','body','cover'])
+    objectWith(entry, photo ? ['title','type','album','alt','credit','image','thumb','width','height','camera','taken','place'] : ['title','date','intro','body','cover'])
     const title = line(entry.title, '标题', 120, true)
     let bytes, body
     if (photo) {
@@ -427,19 +442,20 @@ async function prepare(library, change) {
     ids.add(id)
     hashes.add(hash)
     if (photo) {
-      const type = line(entry.type, '影像分类', 20, true)
+      const type = line(entry.type, '类型', 20, true)
       const album = line(entry.album, '相册名称', 60, true)
-      check(imageTypes.includes(type), '请选择有效的影像类型。')
-      if (entry.pin !== undefined) validatePin(entry.pin, type)
+      check(type === '照片', '请选择照片。')
+      validateDimensions(entry)
       if (entry.taken !== undefined) validateTaken(entry.taken, type)
-      if (entry.place !== undefined) check(type==='摄影','只有摄影可以填写拍摄地点。')
+      const camera=line(entry.camera,'相机',80)
       const place=line(entry.place,'拍摄地点',40)
       const src = 'media/' + id + '.webp'
       const thumb = 'media/' + id + '-sm.webp'
       additions.push({
         id, title, type, album, src, thumb, alt: line(entry.alt, '图片说明', 500) || title,
         credit: line(entry.credit, '署名', 80) || 'L', digest: hash,
-        ...(entry.pin ? {pin:entry.pin} : {}), ...(entry.taken ? {taken:entry.taken} : {}), ...(place ? {place} : {})
+        ...(entry.width ? {width:entry.width, height:entry.height} : {}),
+        ...(camera ? {camera} : {}), ...(entry.taken ? {taken:entry.taken} : {}), ...(place ? {place} : {})
       })
       files.push({ path: src, data: entry.image }, { path: thumb, data: entry.thumb })
     } else {
@@ -463,7 +479,7 @@ async function prepare(library, change) {
   const retained = new Set(next[kind].flatMap(paths))
   for (const f of files) check(!originals.has(f.path), '目标文件已存在，请重新载入内容。')
   for (const path of originals) if (!retained.has(path)) files.push({ path, sha: null })
-  const message = '更新' + (photo ? '影像' : '随笔') + '（新增 ' + add.length + ' 项，删除 ' + remove.length + ' 项）'
+  const message = '更新' + (photo ? '照片' : '随笔') + '（新增 ' + add.length + ' 项，删除 ' + remove.length + ' 项）'
   return { files, next, message }
 }
 

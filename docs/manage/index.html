@@ -8,19 +8,18 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; img-src 'self' data: blob: https://raw.githubusercontent.com https://teng78.github.io; connect-src 'self' https://api.github.com; object-src 'none'; form-action 'none'; base-uri 'none'">
 <title>内容管理 · L</title>
 <link rel="icon" href="../assets/mark.svg">
-<link rel="stylesheet" href="admin.css?v=07edc28c7f">
-<link rel="stylesheet" href="import.css?v=7e93a0b60b">
-<script defer src="../assets/cities.js?v=e112744543"></script>
-<script type="module" src="admin.js?v=a7dee35a01"></script>
+<link rel="stylesheet" href="admin.css?v=36bcc579af">
+<link rel="stylesheet" href="import.css?v=c86fde9ec6">
+<script type="module" src="admin.js?v=bb34f28d91"></script>
 </head>
 <body>
-<header><div class="bar"><a class="brand" href="https://teng78.github.io/" rel="noopener"><img src="../assets/mark.svg" alt="L">返回网站</a>
+<header><div class="bar"><a class="brand" href="../#album" rel="noopener"><img src="../assets/avatar.jpg" alt="">L&#39;s Blog</a>
 <div class="online" hidden><span id="who"></span><button id="signout">退出</button></div></div></header>
 <main>
 <section id="signin">
 <h1 id="section-name">内容管理</h1>
 <div id="launch" hidden>
-<p id="purpose">先选图预览，站主登录后可编辑和发布。</p>
+<p id="purpose">先在本机选择照片，登录后核对拍摄信息并发布。</p>
 <div id="photo-pick" hidden>
   <div class="pick-actions">
     <button type="button" class="primary" id="pick">打开本机相册</button>
@@ -51,11 +50,11 @@
 </section>
 <section id="console" hidden>
 <div class="title"><h1>内容管理</h1><button id="refresh">重新载入</button></div>
-<nav aria-label="内容类型"><button data-kind="gallery">影像</button><button data-kind="posts">随笔</button><button id="writing">个人文字</button></nav>
+<nav aria-label="内容类型"><button data-kind="gallery">相册</button><button data-kind="posts">随笔</button><button id="writing">个人文字</button></nav>
 <div id="list-panel">
-<div class="toolbar"><select id="medium" aria-label="影像类型"><option value="">全部影像</option><option value="gallery">摄影</option><option value="paintings">油画</option><option value="personal">个人精选</option></select><select aria-label="按相册查看" id="album"></select><input id="find" type="search" placeholder="搜索标题" aria-label="搜索标题"><button id="add" class="primary">添加影像</button></div>
+<div class="toolbar"><select aria-label="按相册查看" id="album"></select><input id="find" type="search" placeholder="搜索标题、日期、相机或地点" aria-label="搜索照片"><button id="add" class="primary">上传照片</button></div>
 <div class="tools"><label><input id="all" type="checkbox">全选当前结果</label><span id="total"></span>
-<div><button id="locate" hidden disabled>城市与日期</button><button id="move" disabled>移至相册</button><button id="remove" class="danger" disabled>删除</button></div>
+<div><button id="edit" hidden disabled>编辑信息</button><button id="move" disabled>移至相册</button><button id="remove" class="danger" disabled>删除</button></div>
 </div>
 <div id="entries"></div>
 </div>
@@ -64,13 +63,13 @@
 </div>
 <p id="notice" role="status"></p>
 <p class="fail" id="issue" role="alert"></p>
-<p class="help">确认后自动更新公开网站。照片、城市和日期都对外可见，请先核对隐私信息。</p>
+<p class="help">确认后自动更新公开网站。照片和填写的拍摄信息都对外可见，请先核对隐私信息。</p>
 </section>
 </main>
 <dialog aria-labelledby="confirm-title">
 <form id="confirm"><h2 id="confirm-title"></h2><p id="warning"></p>
-<div id="location" hidden></div>
-<div id="destination" hidden><label>目标分类<select id="target-type"><option value="">保持原分类</option><option>个人精选</option><option>摄影</option><option>AI 油画</option><option>油画</option></select></label><label>选择或输入新相册名称<input id="target" list="options" maxlength="60"><datalist id="options"></datalist></label></div>
+<div id="photo-edit" hidden></div>
+<div id="destination" hidden><label>选择或输入新相册名称<input id="target" list="options" maxlength="60"><datalist id="options"></datalist></label></div>
 <ul id="checklist"></ul>
 <div class="end"><button id="keep" type="button">取消</button><button class="primary" type="submit" id="commit">确认发布</button></div></form>
 </dialog>

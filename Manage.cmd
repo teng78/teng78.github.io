@@ -12,5 +12,5 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-node.exe "%~dp0manage.mjs" --personal
+node.exe "%~dp0manage.mjs" --album
 if errorlevel 1 pause

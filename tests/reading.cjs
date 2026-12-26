@@ -1,7 +1,7 @@
 // Test only fixture articles on the local preview. No clipboard or library writes.
 const {chromium} = require('playwright-core')
 const assert = require('node:assert/strict')
-const base = 'http://127.0.0.1:55125/'
+const base = process.argv[2] || 'http://127.0.0.1:55125/'
 const post = {id:'notebook-one', title:'书页一', date:'2026-12-10', intro:'第一个段落的摘要。', file:'posts/one.md', share:'card', digest:'a'}
 const legacy = {id:'notebook-two', title:'书页二', date:'2026-12-08', intro:'另一篇的摘要。', file:'posts/two.md'}
 const essay = Array.from({length:36},(_,i) =>

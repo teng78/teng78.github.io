@@ -1,4 +1,4 @@
-import {createPinPicker} from './pin.js?v=d8b4095baf'
+import {photoInfo} from './exif.js?v=839a05c1ea'
 
 const MB = 1024 * 1024
 const encoder = new TextEncoder()
@@ -44,9 +44,11 @@ async function photoData(file) {
   try { bitmap = await createImageBitmap(file) }
   catch { throw new Error('无法解码该图片，请检查文件。') }
   try {
+    const info = await photoInfo(file)
     const full = await scale(bitmap, 2400, .91)
     const small = await scale(bitmap, 600, .82)
-    return {image:full.base64, thumb:small.base64, size:full.size + small.size}
+    return {image:full.base64, thumb:small.base64, size:full.size + small.size,
+      width:bitmap.width, height:bitmap.height, info}
   } finally { bitmap.close() }
 }
 
@@ -108,7 +110,7 @@ export async function postCovers(posts) {
   }
 }
 
-export function createDraftPanel(container, {kind, library, album, initialType = '摄影', initialCity = '', onChange = () => {}}) {
+export function createDraftPanel(container, {kind, library, album, initialCity = '', onChange = () => {}}) {
   const photo = kind === 'gallery'
   const unit = photo ? '张' : '篇'
   const rows = []
@@ -126,15 +128,22 @@ export function createDraftPanel(container, {kind, library, album, initialType =
       <p>${photo ? '拖放 JPG、PNG、WebP 或 AVIF，自动生成缩略图。' : '拖放 UTF-8 编码的 .md 或 .txt 文件。'}<span>每批最多 30 ${unit}。</span></p>
     </div>
     ${photo ? `<div class="draft-settings">
-      <label>类型<select class="draft-type"><option>摄影</option><option>个人精选</option><option>AI 油画</option><option>油画</option></select></label>
       <label>相册<select class="draft-album"></select></label>
-      <label class="draft-new">新相册名称<input maxlength="60" placeholder="输入相册名称"></label>
+      <label class="draft-new">新相册名称<input maxlength="60" placeholder="默认归入日常"></label>
       <label>署名<input class="draft-credit" value="L" maxlength="80"></label>
-    </div><div class="draft-location" hidden></div>
-    <div class="travel-fields photo-place" hidden>
-      <label>拍摄地点（选填）<input class="photo-location" maxlength="40"></label>
-      <label>拍摄日期（选填）<input class="photo-date" type="date" min="0001-01-01" max="9999-12-31"></label>
-    </div>` : ''}
+    </div>
+    <p class="photo-hint">拍摄日期和相机会从可读取的照片信息中自动填入，可逐张修改或清空。地点需手动填写。</p>
+    <details class="batch" hidden>
+      <summary>批量填写拍摄信息</summary>
+      <div class="photo-fields">
+        <label>拍摄日期<input type="date" min="0001-01-01" max="9999-12-31" name="taken"></label>
+        <label>相机<input name="camera" maxlength="80" list="cameras"></label>
+        <label>拍摄地点<input name="place" maxlength="40"></label>
+      </div>
+      <button type="button" class="apply-info">应用到全部</button>
+      <span role="status">空白项保留原值。</span>
+    </details>
+    <datalist id="cameras"></datalist>` : ''}
     <p class="draft-state" role="status"></p>
     <p class="draft-error" role="alert"></p>
     <div class="draft-rows"></div>`
@@ -142,32 +151,34 @@ export function createDraftPanel(container, {kind, library, album, initialType =
   const $ = s => root.querySelector(s)
   const pick = $('.draft-pick'), input = $('input[type=file]'), write = $('.draft-write')
   const list = $('.draft-rows'), notice = $('.draft-state'), error = $('.draft-error')
-  const select = $('.draft-album'), newAlbum = $('.draft-new input'), type = $('.draft-type')
+  const select = $('.draft-album'), newAlbum = $('.draft-new input')
   const drop = $('.draft-drop')
-  let readTravel
   if (photo) {
-    const location = $('.draft-location')
-    type.value = initialType
-    function syncAlbum() {
-      const names = new Set(library.gallery.filter(g=>g.type===type.value && !g.sample).map(g=>g.album))
-      select.replaceChildren(new Option('新建相册',''), ...[...names].map(n=>new Option(n,n)))
-      if (names.has(album)) select.value = album
-      $('.draft-new').hidden = !!select.value
-      newAlbum.placeholder = type.value === '个人精选' ? '默认城市或日常' : '默认分类名'
-      location.hidden = type.value !== '个人精选'
-      $('.photo-place').hidden = type.value !== '摄影'
-      if (!location.hidden && !readTravel) readTravel = createPinPicker(location, library.gallery, [], initialCity)
+    const names = new Set(library.gallery.map(g=>g.album))
+    select.replaceChildren(new Option('新建相册',''), ...[...names].map(n=>new Option(n,n)))
+    if (names.has(album)) select.value = album
+    $('.draft-new').hidden = !!select.value
+    if (initialCity) newAlbum.value = initialCity
+    const cameras = new Set(library.gallery.map(g=>g.camera).filter(Boolean))
+    $('#cameras').replaceChildren(...[...cameras].map(name => new Option(name, name)))
+    $('.apply-info').onclick = () => {
+      const fields = [...root.querySelectorAll('.batch input')]
+      if (!fields.every(field => field.reportValidity())) return
+      const filled = fields.filter(field => field.value.trim())
+      for (const {item} of rows) {
+        for (const field of filled) item.querySelector('[name='+field.name+']').value = field.value.trim()
+      }
+      $('.batch span').textContent = filled.length ? '已更新 '+rows.length+' 张，空白项保留原值。' : '请至少填写一项。'
     }
     select.onchange = () => {
       $('.draft-new').hidden = !!select.value
       if (!select.value) newAlbum.focus()
     }
-    type.onchange = syncAlbum
-    syncAlbum()
   }
 
   function changed() {
     const n = rows.length
+    if (photo) $('.batch').hidden = n < 2
     if (!busy) notice.textContent = n ? '待发布 ' + n + ' ' + unit : ''
     pick.disabled = input.disabled = busy || n >= 30
     if (write) write.disabled = $('.draft-story').disabled = pick.disabled
@@ -181,10 +192,18 @@ export function createDraftPanel(container, {kind, library, album, initialType =
     const titleField = '<label>标题<input class="draft-title" maxlength="120" required placeholder="输入标题"></label>'
     if (photo) {
       item.innerHTML = `<img alt=""><div>${titleField}
-        <label>图片说明<input class="draft-alt" maxlength="500" placeholder="选填，描述画面内容"></label></div>${remove}`
+        <label>图片说明<input class="draft-alt" maxlength="500" placeholder="选填，描述画面内容"></label>
+        <div class="photo-fields">
+          <label>拍摄日期<input name="taken" class="photo-date" type="date" min="0001-01-01" max="9999-12-31"></label>
+          <label>相机<input name="camera" class="photo-camera" list="cameras" maxlength="80" placeholder="选填"></label>
+          <label>拍摄地点<input name="place" class="photo-location" maxlength="40" placeholder="选填"></label>
+        </div></div>${remove}`
       const img = item.querySelector('img')
       img.src = 'data:image/webp;base64,' + data.thumb
       img.alt = title
+      item.querySelector('.photo-date').value = data.info.taken || ''
+      item.querySelector('.photo-camera').value = data.info.camera || ''
+      item.querySelector('.photo-location').value = initialCity
     } else {
       item.innerHTML = `<details><summary></summary>
         <div class="draft-fields">
@@ -299,24 +318,23 @@ export function createDraftPanel(container, {kind, library, album, initialType =
   function getAdditions() {
     if (busy) throw new Error('文件还在处理中，请稍候。')
     if (!rows.length) return []
-    const travel = photo && type.value === '个人精选' ? readTravel() : {}
-    if (photo && type.value==='摄影') {
-      const place=$('.photo-location').value.trim(), date=$('.photo-date')
-      if (!date.validity.valid) fail(date,'请检查拍摄日期。')
-      if (place) travel.place=place
-      if (date.value) travel.taken=date.value
-    }
-    const destination = photo && (select.value || newAlbum.value.trim() || travel.pin?.city ||
-      (type.value === '个人精选' ? '日常' : type.value))
+    const destination = photo && (select.value || newAlbum.value.trim() || '日常')
     const seen = new Set()
     return rows.map(({item,data},i) => {
       const field = item.querySelector('.draft-title')
       const title = field.value.trim()
       if (!title) fail(field, '请填写第 ' + (i + 1) + ' ' + unit + '的标题。')
-      if (photo) return {
-        title, type:type.value, credit:$('.draft-credit').value.trim() || 'L', album:destination,
-        alt:item.querySelector('.draft-alt').value.trim() || title, image:data.image, thumb:data.thumb,
-        ...travel
+      if (photo) {
+        const info = {}
+        for (const input of item.querySelectorAll('.photo-fields input')) {
+          if (!input.validity.valid) fail(input, '请检查拍摄日期。')
+          if (input.value.trim()) info[input.name] = input.value.trim()
+        }
+        return {
+          title, type:'照片', credit:$('.draft-credit').value.trim() || 'L', album:destination,
+          alt:item.querySelector('.draft-alt').value.trim() || title, image:data.image, thumb:data.thumb,
+          width:data.width, height:data.height, ...info
+        }
       }
       const date = item.querySelector('.draft-date')
       if (!date.value || !date.validity.valid) fail(date, '请填写「' + title + '」的日期。')
