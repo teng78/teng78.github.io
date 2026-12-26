@@ -23,17 +23,37 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       assert.equal(new URL(p.url()).hash,'#post/language-curse')
       assert.equal(await p.evaluate(()=>document.activeElement.id),'main')
       await p.goto(url,{waitUntil:'networkidle'})
-      assert.deepEqual(await p.locator('nav a').allTextContents(), ['首页','GitHub项目','课程网站','相册','随笔','关于'])
+      assert.deepEqual(await p.locator('#navigation a').allTextContents(), ['首页','GitHub项目','课程网站','相册','随笔','关于','精选作品'])
+      assert.deepEqual(await p.locator('.home-navigation a:not(details a)').allTextContents(), ['首页','文稿','手记','时光','思考'])
       assert.equal(await p.locator('.logo img').evaluate(img=>img.naturalWidth),1080)
+      assert.equal(await p.locator('.logo span').textContent(),'L')
+      assert.equal(await p.locator('html').getAttribute('data-dark'),'')
+      assert.equal(await p.locator('#home h1').evaluate(h=>h.textContent.trim().replace(/\s+/g,' ')),
+        "Hi, I'm L👋 I orchestrate ideas into prototypes with + AI Agents")
+      assert.equal(await p.locator('.intro p').textContent(),'A CURIOUS NJU STUDENT EXPLORING AI AGENTS, WORKFLOWS, AND INTELLIGENT INTERFACES.')
+      assert.equal(await p.locator('.intro-details>p').first().textContent(),'「什么都无法舍弃的人，什么也改变不了」')
+      assert.match(await p.locator('.site-counts').innerText(),/\d+ 篇.+\d+ 天/)
+      assert.equal(await p.locator('.agent').evaluate(el=>el.getAnimations({subtree:true}).length),0)
+      assert.equal(await p.locator('.intro-links a').count(),7)
+      assert.equal(await p.locator('.intro-links a[href="feed.xml"]').count(),1)
+      const newest = await p.evaluate(()=>[...site.posts].sort((a,b)=>b.date.localeCompare(a.date))[0].id)
+      assert.equal(await p.locator('#latest-post').getAttribute('href'),'#post/'+newest)
+      assert.equal(await p.locator('.reading-home, .colophon, #timeline, #musings, #letters').count(),0)
+      assert(await p.locator('footer').isHidden())
+      assert(await p.evaluate(()=>document.documentElement.scrollHeight === innerHeight),'homepage should fit one screen')
+      assert(await p.locator('#showcase').isHidden())
+      assert.equal(await p.locator('#featured').evaluate(el=>el.childElementCount),0)
+      assert.deepEqual(await p.evaluate(()=>performance.getEntriesByType('resource')
+        .filter(e=>/\/(coast|portrait|bird|lettering|network)\.webp/.test(e.name)).map(e=>e.name)),[])
       const fit=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+p.url()+' '+width)
       const headers = {}
       const nav = async name=>{
-        if(width<761) await p.locator('.menu').click()
+        if(await p.locator('.menu').isVisible()) await p.locator('.menu').click()
         await p.locator('nav a[href="#'+name+'"]').click()
         await p.locator('body.theme-'+name).waitFor()
         assert.equal(await p.locator('.mast nav [aria-current="page"]').getAttribute('href'),'#'+name)
         const bg = await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor)
-        assert.equal(bg,({posts:'rgb(16, 8, 3)',about:'rgb(16, 15, 25)'})[name] || 'rgb(248, 248, 248)')
+        assert.equal(bg,({home:'rgb(250, 249, 247)',posts:'rgb(16, 8, 3)',about:'rgb(16, 15, 25)'})[name] || 'rgb(248, 248, 248)')
         headers[name] = await p.locator('.mast').evaluate(async mast=>{
           await document.fonts.ready
           const box = el=>{
@@ -50,6 +70,20 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       }
       await fit()
       assert.equal(await p.locator('#posts:visible,#about:visible,#album:visible').count(),0)
+      await p.locator('.menu').click()
+      if (width<761) {
+        const group = p.locator('.nav-folder details')
+        await group.nth(0).locator('summary').click()
+        assert(await group.nth(0).locator('a').first().isVisible())
+        await group.nth(1).locator('summary').click()
+        assert(await group.nth(0).locator('a').first().isHidden())
+        assert(await group.nth(1).locator('a').first().isVisible())
+      }
+      await p.locator('#navigation .home-shortcut').click()
+      await p.locator('#featured-works').waitFor()
+      assert.equal(new URL(p.url()).hash,'#featured-works')
+      assert(await p.locator('#home').isHidden())
+      await fit()
       assert.equal(await p.locator('#featured .project').count(),3)
       assert(await p.locator('#featured').getByText('ICS PA 2026').count())
       const checkCodeShift = async selector=>{
@@ -258,7 +292,9 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       await toggle.click()
       await checkSky(false)
       assert.equal(await p.locator('#about .portrait').evaluate(img=>img.naturalWidth),1080)
-      assert.equal(await p.locator('a[href="mailto:17852058303@163.com"]').count(),2)
+      for (const scope of ['.intro-links','#about','footer']) {
+        assert.equal(await p.locator(scope+' a[href="mailto:17852058303@163.com"]').count(),1)
+      }
       assert.match(await p.locator('#about .qq').textContent(),/3514049871/)
       await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText(v){window.copiedValue=v}}}))
       await p.locator('#about .qq').click()
@@ -267,6 +303,11 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       assert.equal(headers.album.background,'rgb(248, 248, 248)')
       assert.equal(headers.album.bar[2],await p.evaluate(()=>document.documentElement.clientWidth))
       for(const [name,header] of Object.entries(headers)){
+        if(name==='home') {
+          assert.equal(header.bar[3],width<761 ? 44 : 63)
+          assert.equal(await p.locator('.mast').evaluate(el=>getComputedStyle(el).position),width<761 ? 'fixed' : 'sticky')
+          continue
+        }
         assert.deepEqual(header,headers.album,'header differs from #album on #'+name+' at '+width+'px')
       }
       await p.goto(url+'manage/')

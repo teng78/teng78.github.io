@@ -8,7 +8,6 @@ footer .signature a:hover,.contact a:hover{text-decoration:underline;text-underl
 footer .text-link{color:inherit}
 .manage-link{font-size:.92em;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:.28em}
 .manage-link:hover{text-decoration:underline}
-#featured-works{margin-top:1.45vw}
 .more-photos{display:flex;align-items:center;gap:1.4em}
 #highlights .heading{flex-wrap:wrap;row-gap:0}
 button.qq{user-select:text;min-height:44px}
@@ -18,8 +17,6 @@ button.qq:hover{text-decoration:underline;text-underline-offset:.26em}
 .selection img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:.8em;margin-bottom:.5em;transition:translate .3s}
 .selection a:is(:hover,:focus-visible) img{translate:0 -5px}
 @media(prefers-reduced-motion:no-preference){
-  .browse .icon {transition:transform .32s cubic-bezier(.2,.76,.22,1)}
-  .browse:is(:hover,:focus-visible) .icon {transform:translateY(3px)}
   .orbit:is(:hover,:focus-within)::after {animation:starlight .65s ease-in-out}
   @keyframes starlight {50%{transform:scale(1.4) rotate(90deg)}to{transform:rotate(180deg)}}
 }
@@ -328,7 +325,6 @@ body.theme-about footer {margin-top:0;color:var(--muted);border-color:var(--line
 
 @media(max-width:760px){
   .subpage .inner{margin-top:1.5em;width:89vw}
-  #featured-works{margin-top:4vw}
   .more-photos{gap:.75em;flex-wrap:wrap}
   .more-photos .text-link{font-size:14px}
   footer .signature a{order:3;flex-basis:100%}

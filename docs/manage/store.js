@@ -215,6 +215,32 @@ function coverSize(data) {
 const escapeHtml = value => String(value).replace(/[&<>"']/g, c =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c])
 
+export function postFeed(posts) {
+  const origin = 'https://teng78.github.io/'
+  const items = [...posts].sort((a,b) => (b.date || '').localeCompare(a.date || '')).slice(0,30)
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>L 的随笔</title>
+    <link>${origin}</link>
+    <description>L 的近期笔墨</description>
+    <language>zh-CN</language>
+    <atom:link href="${origin}feed.xml" rel="self" type="application/rss+xml"/>
+${items.map(post => {
+    const link = origin + (post.share ? 'posts/' + post.id + '/' : '#post/' + post.id)
+    const date = Date.parse(post.date)
+    return `    <item>
+      <title>${escapeHtml(post.title)}</title>
+      <link>${link}</link>
+      <guid>${link}</guid>${Number.isFinite(date) ? '\n      <pubDate>' + new Date(date).toUTCString() + '</pubDate>' : ''}
+      <description>${escapeHtml(post.intro || post.title)}</description>
+    </item>`
+  }).join('\n')}
+  </channel>
+</rss>
+`
+}
+
 // Keep the share URL useful to a preview crawler or a reader without scripts.
 // Only the validated slug enters the redirect. User text is always escaped.
 export function postPage(post, source) {
@@ -463,7 +489,8 @@ async function prepare(library, change) {
       check(/^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) &&
         new Date(date).toISOString().slice(0,10) === date, '随笔日期无效。')
       const file = 'posts/' + id + '.md'
-      const post = { id, title, date, intro: line(entry.intro, '摘要', 500), file, digest: hash, share: entry.cover ? 'card' : 'page' }
+      const words = body.replace(/\s/g,'').length
+      const post = { id, title, date, words, intro: line(entry.intro, '摘要', 500), file, digest: hash, share: entry.cover ? 'card' : 'page' }
       const [,page,cover] = postPaths(post)
       const content = postPage(post, body)
       total += encoder.encode(content).length
@@ -479,6 +506,7 @@ async function prepare(library, change) {
   const retained = new Set(next[kind].flatMap(paths))
   for (const f of files) check(!originals.has(f.path), '目标文件已存在，请重新载入内容。')
   for (const path of originals) if (!retained.has(path)) files.push({ path, sha: null })
+  if (!photo) files.push({ path:'feed.xml', content:postFeed(next.posts) })
   const message = '更新' + (photo ? '照片' : '随笔') + '（新增 ' + add.length + ' 项，删除 ' + remove.length + ' 项）'
   return { files, next, message }
 }

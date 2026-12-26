@@ -8,7 +8,7 @@ import { readFile } from 'node:fs/promises'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { PassThrough } from 'node:stream'
-import { loadLibrary, publish, tokenRequest, postPage } from '../docs/manage/store.js'
+import { loadLibrary, publish, tokenRequest, postPage, postFeed } from '../docs/manage/store.js'
 import { desktopLink, parseLaunch, selectionFrom } from '../docs/manage/entry.js'
 import { photoInfo } from '../docs/manage/exif.js'
 
@@ -227,10 +227,14 @@ if (process.argv[2] === '--isolated-server') {
         assert.equal(db.writes.filter(w => w.method === 'PATCH').length, 1)
         assert.equal(db.writes.filter(w => w.path === '/git/commits').length, 1)
         const paths = created.flatMap(row => kind === 'posts' ? [row.file, `posts/${row.id}/index.html`] : [row.src, row.thumb])
-        assert.deepEqual(db.tree.map(f => f.path), ['docs/library.json', ...paths.map(f => 'docs/' + f)])
+        const changes = paths.map(f => 'docs/' + f)
+        if (kind === 'posts') changes.push('docs/feed.xml')
+        assert.deepEqual(db.tree.map(f => f.path), ['docs/library.json', ...changes])
         if (kind === 'posts') {
           assert.deepEqual(db.tree.filter(f => f.path.endsWith('.md')).map(f => f.content), add.map(p => p.body))
           for (const [i,row] of created.entries()) {
+            assert.equal(row.words,add[i].body.replace(/\s/g,'').length)
+            assert.ok(db.tree.at(-1).content.includes('<title>'+row.title+'</title>'))
             const page = db.tree.find(f => f.path === 'docs/posts/' + row.id + '/index.html').content
             assert.ok(page.includes(`<title>${row.title} · L</title>`))
             assert.ok(page.includes(`<p>${add[i].body}</p>`))
@@ -243,8 +247,12 @@ if (process.argv[2] === '--isolated-server') {
         const deletion = repository(after.library)
         const result = await publish(deletion.request, tip, { kind, remove: created.map(x => x.id) })
         assert.deepEqual(result.library, original)
-        assert.deepEqual(deletion.tree.slice(1).map(f => f.path), paths.map(f => 'docs/' + f))
-        assert.ok(deletion.tree.slice(1).every(row => row.sha === null))
+        assert.deepEqual(deletion.tree.slice(1).map(f => f.path), changes)
+        assert.ok(deletion.tree.slice(1,1 + paths.length).every(row => row.sha === null))
+        if (kind === 'posts') {
+          assert.ok(deletion.tree.at(-1).content.includes('旧随笔'))
+          for (const row of created) assert.ok(!deletion.tree.at(-1).content.includes(row.title))
+        }
         assert.equal(deletion.writes.filter(w => w.method === 'PATCH').length, 1)
       })
     }
@@ -256,6 +264,9 @@ if (process.argv[2] === '--isolated-server') {
       body:'## 海\n\n**第一行**\n第二行\n\n[链接](https://example.org/a?b=1&c=2)\n\n`<br>`\n\n[危险](javascript:alert(1)) <img src=x>'}
     await publish(db.request, tip, {kind:'posts', add:[entry]})
     const html = db.tree.find(f => f.path.endsWith('.html')).content
+    const feed = db.tree.find(f => f.path === 'docs/feed.xml').content
+    assert.ok(feed.includes('&lt;/title&gt; &amp; &quot;岸&quot;'))
+    assert.ok(!feed.includes('<script>'))
     assert.ok(html.includes('<title>海边 &lt;/title&gt; &amp; &quot;岸&quot; · L</title>'))
     assert.ok(html.includes('content="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"'))
     assert.ok(html.includes('<h2>海</h2>'))
@@ -272,9 +283,11 @@ if (process.argv[2] === '--isolated-server') {
   test('the checked-in share page matches its original Markdown and has its own cover', async () => {
     const docs = new URL('../docs/',import.meta.url)
     const {posts} = JSON.parse(await readFile(new URL('library.json', docs),'utf8'))
+    assert.equal((await readFile(new URL('feed.xml',docs),'utf8')).replaceAll('\r\n','\n'),postFeed(posts))
     for (const entry of posts) {
       if (!entry.share) continue
       const body = await readFile(new URL(entry.file,docs),'utf8')
+      assert.equal(entry.words,body.replace(/\s/g,'').length)
       const page = await readFile(new URL(`posts/${entry.id}/index.html`,docs),'utf8')
       assert.equal(page.replaceAll('\r\n','\n'), postPage(entry,body))
       if (entry.share === 'card') {
@@ -291,17 +304,17 @@ if (process.argv[2] === '--isolated-server') {
     const added = await publish(db.request,tip,{kind:'posts',add:[{...post,cover}]})
     const entry = added.library.posts[0]
     const paths = [entry.file,`posts/${entry.id}/index.html`,`posts/${entry.id}/cover.jpg`].map(f=>'docs/'+f)
-    assert.deepEqual(db.tree.slice(1).map(f=>f.path),paths)
+    assert.deepEqual(db.tree.slice(1).map(f=>f.path),[...paths,'docs/feed.xml'])
     assert.equal(db.tree[3].sha,'f'.repeat(40))
     assert.ok(db.tree[2].content.includes(`https://teng78.github.io/posts/${entry.id}/cover.jpg`))
     assert.equal(db.writes.filter(w=>w.method==='PATCH').length,1)
     const removed = await publish(db.request,nextTip,{kind:'posts',remove:[entry.id]})
     assert.deepEqual(removed.library,original)
-    assert.deepEqual(db.tree.slice(1).map(f=>f.path),paths)
-    assert.ok(db.tree.slice(1).every(f=>f.sha===null))
+    assert.deepEqual(db.tree.slice(1).map(f=>f.path),[...paths,'docs/feed.xml'])
+    assert.ok(db.tree.slice(1,-1).every(f=>f.sha===null))
     const legacy = repository()
     await publish(legacy.request,tip,{kind:'posts',remove:['p']})
-    assert.deepEqual(legacy.tree.slice(1).map(f=>f.path),['docs/posts/p.md'])
+    assert.deepEqual(legacy.tree.slice(1).map(f=>f.path),['docs/posts/p.md','docs/feed.xml'])
     for (const cover of [green, {}, 'INVALID']) {
       const broken = repository()
       await assert.rejects(publish(broken.request,tip,{kind:'posts',add:[{...post,cover}]}),/封面/)

@@ -64,14 +64,11 @@
 #updates dd{margin:0}
 @media(max-width:760px){.bio{max-width:100%}#updates dl{text-align:left}}
 
-[data-dark] body:is(.theme-home,.theme-works){
+[data-dark] body.theme-works{
   --ink:var(--text);--muted:var(--subtle);--line:var(--rule);--deep:#a6e2df;--accent:#88d5e8;color:var(--ink)
 }
 [data-dark] .theme-home :is(.copy p,.series-info span),[data-dark] .repository p:not(.report-diff p),
 [data-dark] #model-help{color:var(--subtle)}
-[data-dark] .theme-home .secondary{color:#092e35}
-[data-dark] .theme-home .coast{--accent:#006f76}
-[data-dark] .theme-home .heading h2::before{opacity:.25}
 [data-dark] .work-copy .button:first-child{color:var(--paper)}
 [data-dark] .course-heading h1,[data-dark] .theme-courses footer .manage-link{color:var(--text)}
 [data-dark] .course-heading h1::after{opacity:.22}

@@ -308,7 +308,7 @@ async function test(browser,width) {
     ...original.gallery[0],id:'test-'+i,album,title:'测试相片'+i
   }))
   await page.route('**/library.json', route=>route.fulfill({json:{...original,writing:{...expectedLibrary.writing,learning:'<i>图论</i>'},gallery:[...featured,...original.gallery]}}))
-  await page.goto(origin+'/')
+  await page.goto(origin+'/#featured-works')
   await page.locator('.selection a').first().waitFor()
   assert.equal(await page.locator('.selection a').first().getAttribute('href'),'#photo/test-0')
   await page.goto(origin+'/#about')

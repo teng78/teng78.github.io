@@ -10,9 +10,10 @@ async function checkNavDot(p) {
   const nav = p.locator('#navigation')
   const preview = async hash => {
     assert.equal(await nav.locator('a:has(.nav-dot)').getAttribute('href'),hash)
-    assert.equal(await nav.locator('[aria-current]').getAttribute('href'),'#home')
+    assert.equal(await nav.locator('[aria-current]').getAttribute('href'),'#works')
   }
-  await preview('#home')
+  await p.mouse.move(0,0)
+  await preview('#works')
   // Sample a jump at a known point so the check does not depend on frame rate.
   const flight = await nav.evaluate(el=>{
     const dot = el.querySelector('.nav-dot')
@@ -38,16 +39,43 @@ async function checkNavDot(p) {
   await preview('#album')
   await nav.locator('[href="#about"]').hover()
   await p.mouse.move(0,0)
-  await preview('#home')
+  await preview('#works')
   await p.locator('.logo').focus()
   await p.keyboard.press('Tab')
+  await preview('#home')
   await p.keyboard.press('Tab')
   await preview('#works')
   await p.emulateMedia({reducedMotion:'reduce'})
   await p.waitForFunction(()=>!document.querySelector('.nav-dot').getAnimations({subtree:true}).length)
   await p.locator('#main').focus()
-  await preview('#home')
+  await preview('#works')
   await p.emulateMedia({reducedMotion:'no-preference'})
+}
+
+async function checkAgent(p) {
+  const agent=p.locator('.agent')
+  const read=await agent.evaluate(el=>{
+    const code=el.querySelector('code')
+    const [animation]=code.getAnimations()
+    const position=time=>{
+      animation.currentTime=time
+      return getComputedStyle(code).backgroundPositionX
+    }
+    animation.pause()
+    return {duration:animation.effect.getTiming().duration, start:position(0),mid:position(760),
+      end:position(2016),hold:position(4600),repeat:position(4800)}
+  })
+  assert.equal(read.duration,4800)
+  assert.notEqual(read.start,read.mid)
+  assert.notEqual(read.mid,read.end)
+  assert.equal(read.hold,read.end)
+  assert.equal(read.start,read.repeat)
+  assert.equal(await agent.evaluate(el=>el.getAnimations({subtree:true}).length),3)
+  await p.emulateMedia({reducedMotion:'reduce'})
+  assert.equal(await agent.evaluate(el=>el.getAnimations({subtree:true}).length),0)
+  await p.emulateMedia({reducedMotion:'no-preference'})
+  await p.locator('.logo').click()
+  assert.equal(await agent.evaluate(el=>el.getAnimations({subtree:true}).every(a=>a.playState==='running')),true)
 }
 
 // Subscribe to ready at click time. Sampling after a fixed delay can miss a
@@ -55,7 +83,7 @@ async function checkNavDot(p) {
 async function checkTransitions(p,width,settled) {
   const names = new Set(), effects = new Set()
   for (const section of sections) {
-    if (width<761) await p.locator('.menu').tap()
+    if (await p.locator('.menu').isVisible()) await p.locator('.menu').click()
     const sample = await p.locator('nav a[href="#'+section+'"]').evaluate(async link=>{
       link.click()
       const transition = document.activeViewTransition
@@ -78,7 +106,7 @@ async function checkTransitions(p,width,settled) {
     assert.equal(await p.locator('body.theme-'+section+' #main > :visible').count(),1)
     // A leftover snapshot must not block the new page or the next navigation.
     await p.locator('#main :is(a,button):visible:not(.manage-link)').first().click({trial:true})
-    await p.locator(width<761 ? '.menu' : 'nav [aria-current]').click({trial:true})
+    await p.locator(width<761 || section==='home' ? '.menu' : 'nav [aria-current]').click({trial:true})
   }
   assert.equal(names.size,sections.length,'each destination has its own animation')
   assert.equal(effects.size,sections.length,'different names must not mask duplicate keyframes')
@@ -240,7 +268,7 @@ async function check(browser,width) {
   p.on('pageerror',e=>errors.push(e.message))
   p.on('response',r=>{ if (r.status()>=400) errors.push(r.status()+' '+r.url()) })
   const go = async section => {
-    if (width<761) await p.locator('.menu').tap()
+    if (await p.locator('.menu').isVisible()) await p.locator('.menu').click()
     await p.locator('nav a[href="#'+section+'"]').click()
     await p.locator('body.theme-'+section).waitFor()
   }
@@ -267,11 +295,12 @@ async function check(browser,width) {
     assert(await p.locator('nav .nav-dot').isHidden())
     await p.keyboard.press('Escape')
     assert.equal(await p.locator('.menu').getAttribute('aria-expanded'),'false')
-  } else await checkNavDot(p)
+  }
+  await checkAgent(p)
   await go('works') // Even if the album list is still in flight.
   release?.()
   await settled()
-  if (local) await p.locator('.selection a').first().waitFor({state:'attached'})
+  if (width>760) await checkNavDot(p)
   assert.match(await p.title(),/GitHub/)
   await checkMachine(p,width)
 
@@ -299,7 +328,7 @@ async function check(browser,width) {
   await settled()
   await p.locator('body.theme-home').waitFor()
   assert.equal(await p.locator('nav [aria-current]').getAttribute('href'),'#home')
-  assert.equal(await p.locator('#home.opening,.turning-sheet').count(),0)
+  assert.equal(await p.locator('.turning-sheet').count(),0)
   assert.equal(await p.locator('#main > :visible').count(),1)
   await checkTransitions(p,width,settled)
   await go('courses')
@@ -307,6 +336,9 @@ async function check(browser,width) {
   await checkBook(p,width)
   await go('home')
   await settled()
+  await p.locator('.menu').click()
+  await p.locator('#navigation .home-shortcut').click()
+  if (local) await p.locator('.selection a').first().waitFor()
   if (await p.locator('.selection a').count()) {
     const highlight = p.locator('.selection a').first()
     await p.locator('#featured .lead img').evaluate(img=>img.decode())
@@ -317,7 +349,7 @@ async function check(browser,width) {
     await p.locator('#viewer[open]').waitFor()
     await p.keyboard.press('Escape')
     await p.locator('#viewer').waitFor({state:'hidden'})
-    assert.equal(new URL(p.url()).hash,'#home')
+    assert.equal(new URL(p.url()).hash,'#featured-works')
     assert(Math.abs(await p.evaluate(()=>scrollY)-y)<2,'keep the selected thumbnail in place')
   }
   await go('album')

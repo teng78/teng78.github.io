@@ -5,31 +5,19 @@
   const home = $('#homepage'), inner = $('.inner'), page = $('#page'), viewer = $('#viewer')
   const screens = { home:'首页', works:'GitHub项目', courses:'课程网站', album:'相册', posts:'随笔', about:'关于' }
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
-  const hero = $('.coast')
-  let openingTimer
-  function paint() {
-    if (motion.matches || home.hidden) return
-    const light = $('.light')
-    if (!light.childElementCount) {
-      for (let i=0; i<27; i++) {
-        const glint = document.createElement('i')
-        glint.style.cssText = `left:${(i*37)%97}%;top:${(i*67)%91}%;animation-delay:${.35+(i%11)*.16}s`
-        light.appendChild(glint)
-      }
-    }
-    clearTimeout(openingTimer)
-    if (hero.classList.contains('opening')) {
-      for (const animation of hero.getAnimations({subtree:true})) {
-        if (animation instanceof CSSAnimation) animation.currentTime = 0
-      }
-    } else hero.classList.add('opening')
-    openingTimer = setTimeout(() => hero.classList.remove('opening'), 3800)
-  }
-  function setTheme(section) {
+  function setTheme(section, name) {
     document.body.className = (section==='home' ? '' : 'subpage ') + 'theme-' + section
     home.hidden = section !== 'home'
-    if (home.hidden) hero.classList.remove('opening')
-    else prepareHome()
+    const showcase = name === 'featured-works'
+    $('#home').hidden = showcase
+    $('#showcase').hidden = !showcase
+    if (showcase) {
+      document.title = '精选作品 · L'
+      prepareShowcase()
+    }
+    $('span',menu).textContent = home.hidden ? '目录' : '更多'
+    menu.setAttribute('aria-controls',home.hidden ? 'navigation' : 'home-navigation navigation')
+    setDark(prefersDark(!home.hidden))
     const manage = $('footer .manage-link')
     manage.href = 'manage/' + (['album','posts'].includes(section) ? '#' + section : '')
     manage.textContent = section === 'album' ? '相册管理' : '内容管理'
@@ -38,14 +26,21 @@
   function setDark(value) {
     theme.setAttribute('aria-pressed', String(value))
     document.documentElement.toggleAttribute('data-dark', value)
-    $('meta[name="theme-color"]').content = getComputedStyle($('.mast')).backgroundColor
+    $('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()
+    for (const button of $$('[data-color]')) {
+      button.setAttribute('aria-pressed',String(button.dataset.color === (darkPreference ?? String(value))))
+    }
   }
-  try { setDark(localStorage.getItem('dark') === 'true') } catch {}
-  theme.onclick = () => {
-    const value = theme.getAttribute('aria-pressed') !== 'true'
-    setDark(value)
-    try { localStorage.setItem('dark', String(value)) } catch {}
+  function setPreference(value) {
+    darkPreference = value
+    setDark(prefersDark(!home.hidden))
+    try { localStorage.setItem('dark', value) } catch {}
   }
+  theme.onclick = () => setPreference(String(theme.getAttribute('aria-pressed') !== 'true'))
+  for (const button of $$('[data-color]')) button.onclick = () => setPreference(button.dataset.color)
+  darkSystem.addEventListener('change', () => {
+    if (darkPreference === 'auto') setDark(darkSystem.matches)
+  })
   // The header, work and course pages are usable even on a slow connection.
   const library = fetch('library.json', {cache:'no-cache'})
   site.gallery = []
@@ -59,6 +54,7 @@
   }
   const external = (href, html, style = 'text-link') => `<a class="${style}" href="${url(href)}" target="_blank" rel="noopener noreferrer">${html}</a>`
   const navigation = createSiteMotion(motion,site)
+  setupHomeLinks(site)
   const replacePhoto = createPhotoMotion(motion)
   const updateSky = createNightSky($('#about'),motion)
   const defaultTitle = document.title
@@ -105,10 +101,8 @@
       </div>${p.id === 'graph' && featured ? '<div class="path-demo">'+image+'</div>' : image}
     </article>`
   }
-  function prepareHome() {
-    const art = $('#coast-art')
-    if (!art) return
-    art.replaceWith(art.content)
+  function prepareShowcase() {
+    if ($('#featured').childElementCount) return
     const [first, ...rest] = site.projects
     $('#featured').innerHTML = first ? project(first, true) + `<div class="pair">${rest.slice(0,2).map(p => project(p)).join('')}</div>` : '<p>还没有公开的作品。</p>'
     if ($('.path-demo')) connectPathDemo($('.path-demo'))
@@ -232,8 +226,9 @@
   function toggleMenu(open) {
     if (menu.getAttribute('aria-expanded') === String(open)) return
     $('.mast').classList.toggle('expanded', open)
+    if (!open) for (const folder of $$('.nav-folder details[open]')) folder.open = false
     menu.setAttribute('aria-expanded', String(open))
-    $('span', menu).textContent = open ? '收起' : '目录'
+    $('span', menu).textContent = open ? '收起' : home.hidden ? '目录' : '更多'
   }
   menu.onclick = () => toggleMenu(menu.getAttribute('aria-expanded') !== 'true')
   document.addEventListener('keydown', e => {
@@ -272,7 +267,9 @@
     navigation.swap(changing, () => {
       activeSection = section
       render({name,id,section,art,article,initial})
-      if (replay) paint()
+      if (replay && !motion.matches) {
+        for (const animation of $('.agent').getAnimations({subtree:true})) animation.currentTime = 0
+      }
     })
   }
   function render({name,id,section,art,article,initial}) {
@@ -285,7 +282,7 @@
     }
     viewVersion++
     document.title = article ? article.title + ' · L' : section === 'home' ? defaultTitle : screens[section] + ' · L'
-    setTheme(section)
+    setTheme(section,name)
     $('#album').hidden = section !== 'album'
     $('#posts').hidden = section !== 'posts'
     const about = $('#about')
@@ -335,8 +332,6 @@
     }
     if (wasOpen && returnPoint?.hash === location.hash) {
       window.scrollTo({top:returnPoint.top,behavior:'instant'})
-    } else if (name === 'featured-works' && !wasOpen) {
-      $('#featured-works').scrollIntoView({behavior:initial || motion.matches?'instant':'smooth'})
     } else if (!wasOpen) {
       window.scrollTo({top:0,behavior:'instant'})
       if (!initial) { const main = $('#main'); main.tabIndex=-1; main.focus({preventScroll:true}) }
@@ -351,7 +346,7 @@
       window.scrollTo({top:0,behavior:'instant'})
       return
     }
-    if (a.hash === location.hash && a.closest('.mast') && !a.matches('.logo')) {
+    if (a.hash === location.hash && a.closest('.mast') && !a.matches('.logo') && !a.closest('.home-navigation')) {
       toggleMenu(false)
       if (menu.offsetWidth) menu.focus({preventScroll:true})
       window.scrollTo({top:0,behavior:motion.matches?'instant':'smooth'})
@@ -362,7 +357,6 @@
   })
   window.addEventListener('hashchange', () => route())
   route(true)
-  if (!location.hash || location.hash === '#home') paint()
   try {
     const r = await library
     if (!r.ok) throw Error('内容载入失败')
@@ -382,7 +376,8 @@
     site.loadError = true
   }
   loading = false
-  if (!$('#coast-art')) showHighlights()
+  if (!site.loadError) updateHomeStats(site)
+  if ($('#featured').childElementCount) showHighlights()
   if (/^#(album|photo|posts?)([/?]|$)/.test(location.hash)) route(true)
   if (/^#work\//.test(location.hash) && site.projects.some(p=>p.note && location.hash==='#work/'+p.id)) route(true)
 })()

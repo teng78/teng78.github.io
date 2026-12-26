@@ -2,6 +2,8 @@
 const site = {
   "name": "L",
   "github": "https://github.com/teng78",
+  "since": "2026-12-14",
+  "socials": { "x": "", "music": "", "bilibili": "", "telegram": "" },
   "projects": [
     {
       "id": "graph",

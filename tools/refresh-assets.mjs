@@ -1,8 +1,11 @@
 // Refresh static URLs before publishing. The site itself needs no build or runtime.
 import {createHash} from 'node:crypto'
 import {readFileSync, writeFileSync} from 'node:fs'
+import {postFeed} from '../docs/manage/store.js'
 
 const docs = new URL('../docs/', import.meta.url)
+const {posts} = JSON.parse(readFileSync(new URL('library.json', docs),'utf8'))
+writeFileSync(new URL('feed.xml', docs),postFeed(posts))
 const version = file => createHash('sha256').update(readFileSync(file)).digest('hex').slice(0,10)
 function refresh(name, pattern) {
   const file = new URL(name, docs)

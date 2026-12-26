@@ -1,5 +1,5 @@
 import {desktopLink, selectionFrom} from './entry.js?v=beb3283177'
-import {loadLibrary, publish, tokenRequest, writingFields} from './store.js?v=5f2282fa58'
+import {loadLibrary, publish, tokenRequest, writingFields} from './store.js?v=a815fe9685'
 import {checkPhoto, createDraftPanel, photoAccept, postCovers} from './import.js?v=c47a9cf21d'
 const $ = s => document.querySelector(s)
 const $$ = s => [...document.querySelectorAll(s)]
