@@ -74,7 +74,7 @@
     const primary = demo ? '<a class="button" href="#courses/graph-lab">试走最短路 '+icon('arrow')+'</a>'
       : p.review ? external(p.review,'读项目复盘 '+icon('out'),'button')
       : p.url ? external(p.url,esc(p.action || '打开网站')+' '+icon('out'),'button') : ''
-    const code = p.source ? external(p.source,icon('github')+' GitHub',primary ? 'button secondary' : 'button') : ''
+    const code = p.source ? external(p.source,icon('github')+' <span>GitHub</span>',primary ? 'button secondary' : 'button') : ''
     return primary + code + (demo && p.url ? external(p.url,esc(p.action),'text-link algorithm-index') : '')
   }
 
@@ -411,7 +411,7 @@
   })
   document.addEventListener('click',e=>{ if (!e.target.closest('.mast')) toggleMenu(false) })
   document.addEventListener('focusin',e=>{ if (!e.target.closest('.mast')) toggleMenu(false) })
-  let activeSection, closeCourses
+  let activeSection, closeCourses, closeProjects
   function route(initial = false, replay = false) {
     const [path,query] = location.hash.slice(1).split('?')
     let [name,id=''] = path.split('/')
@@ -460,7 +460,8 @@
       updateSky()
     }
     inner.hidden = section !== 'works' && section !== 'courses'
-    detachMachine?.()
+    closeProjects?.()
+    closeProjects=null
     closeCourses?.()
     closeCourses=null
     page.replaceChildren()
@@ -484,8 +485,8 @@
       const work=name==='work' && site.projects.find(p=>p.id===id)
       if (work) {
         document.title=work.title+' · L'
-        renderProjectDetail(page,site,work,{icon,esc,external,links})
-      } else renderProjects(page,site,{icon,esc,external,links})
+        closeProjects=renderProjectDetail(page,site,work,{icon,esc,external,links})
+      } else closeProjects=renderProjects(page,site,{icon,esc,external,links})
     } else if (isAlbums) {
       $('#gallery h2').textContent = screens[section]
       if (loading) {

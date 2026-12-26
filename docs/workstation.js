@@ -1,4 +1,6 @@
-// A tiny orthographic model of a desktop machine. Dimensions are in decimetres.
+// The four tabletop models share a camera, lighting and one WebGL context.
+importScripts('miniatures.js?v=063315ffc9')
+
 // A cross section is [depth, width, height, corner radius, ambient light].
 function geometry() {
   const data = [], indices = []
@@ -155,12 +157,13 @@ const vertexSource = `
 attribute vec3 position, normal, color, uv;
 uniform vec4 camera;
 uniform vec3 framing;
+uniform vec2 shift;
 varying vec3 p, n, tint, tex;
 void main(){
   float s=camera.x, c=camera.y, a=camera.z, b=camera.w;
   mat3 turn=mat3(c,-s*a,s*b,0.,b,a,-s,-c*a,c*b);
   vec3 q=turn*(position-vec3(0.,framing.z,0.));
-  gl_Position=vec4((q.xy+vec2(.34,.27))*framing.xy,-q.z*.065,1.-q.z*.032);
+  gl_Position=vec4((q.xy+shift)*framing.xy,-q.z*.065,1.-q.z*.032);
   n=turn*normal;
   p=position;
   tint=color;
@@ -170,6 +173,8 @@ const fragmentSource = `
 precision highp float;
 varying vec3 p, n, tint, tex;
 uniform sampler2D display, print;
+uniform int model;
+uniform vec2 viewport;
 float shadow(vec2 offset, vec2 sides, float radius) {
   vec2 d=max(abs(p.xz-offset)-sides,0.)/radius;
   return exp(-dot(d,d));
@@ -177,13 +182,36 @@ float shadow(vec2 offset, vec2 sides, float radius) {
 void main(){
   vec3 base=tint;
   if(tex.z>2.5){
-    float shade=.21*shadow(vec2(.24,-.08),vec2(1.68,1.11),.84)
+    float shade;
+    if(model==1){
+      shade=.099*shadow(vec2(.03,.03),vec2(.6,.38),1.03)
+           +.43*shadow(vec2(-1.15,.66),vec2(.01),.36)+.34*shadow(vec2(1.15,.69),vec2(.01),.33)
+           +.39*shadow(vec2(.075,-.87),vec2(.01),.33)+.14*shadow(vec2(.25,.56),vec2(.01),.64);
+    }else if(model==2){
+      shade=.24*shadow(vec2(.15,.02),vec2(1.31,.62),.39)
+           +.47*shadow(vec2(-1.05,0.),vec2(.68,.69),.09)
+           +.46*shadow(vec2(.55,0.),vec2(.84,.69),.09);
+    }else if(model==3){
+      shade=.23*shadow(vec2(.16,-.05),vec2(2.21,1.59),.46)
+           +.48*shadow(vec2(.02,.03),vec2(2.19,1.62),.19);
+    }else{
+      shade=.21*shadow(vec2(.24,-.08),vec2(1.68,1.11),.84)
            +.52*shadow(vec2(.02,.06),vec2(1.81,1.38),.214)
            +.24*shadow(vec2(-.14,2.65),vec2(1.92,.58),.231)
            +.38*shadow(vec2(-.24,2.68),vec2(1.95,.62),.075)
            +.23*shadow(vec2(2.54,2.32),vec2(.18,.27),.27)
            +.39*shadow(vec2(2.47,2.39),vec2(.17,.27),.15);
+    }
+    // Feather the ground shadow at the crop, including diagonal poses.
+    vec2 edge=min(gl_FragCoord.xy,viewport-gl_FragCoord.xy)/viewport;
+    shade*=smoothstep(0.,.08,min(edge.x,edge.y));
     gl_FragColor=vec4(tint*(1.-shade),1.);
+    return;
+  }
+  if((model==2 || model==3) && tex.z>1.5){
+    vec4 ink=texture2D(print,tex.xy);
+    if(ink.a<.4) discard;
+    gl_FragColor=vec4(ink.rgb,1.);
     return;
   }
   if(tex.z>.5 && tex.z<1.5){
@@ -210,12 +238,12 @@ void main(){
   float bounce=.094*max(0.,-norm.y);
   vec3 light=vec3(sky+bounce)+vec3(.344,.342,.328)*diffuse;
   vec3 halfway=normalize(lamp+vec3(0.,0.,1.));
-  float gloss=.17*pow(max(dot(norm,halfway),0.),26.);
+  float gloss=.17*pow(max(dot(norm,halfway),0.),model==1||model==2 ? 16. : 26.);
   gloss+=.045*pow(max(0.,1.-abs(norm.z)),4.);
   // Occlusion below the monitor, the keyboard and cables.
   float ao=.79+.21*smoothstep(0.,.33,p.y);
-  if (p.y<1.02) ao*=1.-.28*shadow(vec2(0.),vec2(1.315,.97),.52)*smoothstep(.55,.84,p.y);
-  if (p.z>1.96 && p.y<.37) ao*=.77+.23*smoothstep(.21,.37,p.y);
+  if (model==0 && p.y<1.02) ao*=1.-.28*shadow(vec2(0.),vec2(1.315,.97),.52)*smoothstep(.55,.84,p.y);
+  if (model==0 && p.z>1.96 && p.y<.37) ao*=.77+.23*smoothstep(.21,.37,p.y);
   vec3 rgb=base*light+gloss;
   rgb-=max(vec3(0.),rgb-.916)*.58;
   gl_FragColor=vec4(rgb*ao,1.);
@@ -242,7 +270,7 @@ function labels(){
   return canvas
 }
 
-function renderer(canvas, image) {
+function renderer(canvas) {
   const gl=canvas.getContext('webgl',{alpha:false,antialias:true,powerPreference:'low-power'})
   if(!gl) throw new Error('WebGL unavailable')
   const program=gl.createProgram()
@@ -254,28 +282,36 @@ function renderer(canvas, image) {
     gl.deleteShader(shader)
   }
   gl.linkProgram(program)
-  const mesh=geometry()
-  computer(mesh)
   const desk=[242/255,243/255,241/255]
-  mesh.quad(...[[-14,-14],[14,-14],[14,14],[-14,14]].map(([x,z])=>
-    mesh.vertex([x,0,z],[0,1,0],desk,1,0,0,3)))
-  const [vertices,elements]=mesh.pack()
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
-  function buffer(target,array) {
-    gl.bindBuffer(target,gl.createBuffer())
-    gl.bufferData(target,array,gl.STATIC_DRAW)
+  const attributes=['position','normal','color','uv'].map(name=>gl.getAttribLocation(program,name))
+  for (const loc of attributes) gl.enableVertexAttribArray(loc)
+  function build(shape,active) {
+    const mesh=geometry()
+    shape(mesh,active)
+    mesh.quad(...[[-14,-14],[14,-14],[14,14],[-14,14]].map(([x,z])=>
+      mesh.vertex([x,0,z],[0,1,0],desk,1,0,0,3)))
+    const [vertices,elements]=mesh.pack()
+    function buffer(target,array) {
+      const handle=gl.createBuffer()
+      gl.bindBuffer(target,handle)
+      gl.bufferData(target,array,gl.STATIC_DRAW)
+      return handle
+    }
+    const points=buffer(gl.ARRAY_BUFFER,vertices)
+    const faces=buffer(gl.ELEMENT_ARRAY_BUFFER,elements)
+    return ()=>{
+      gl.bindBuffer(gl.ARRAY_BUFFER,points)
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faces)
+      attributes.forEach((loc,index)=>gl.vertexAttribPointer(loc,3,gl.FLOAT,false,48,index*12))
+      gl.drawElements(gl.TRIANGLES,elements.length,gl.UNSIGNED_SHORT,0)
+    }
   }
-  buffer(gl.ARRAY_BUFFER,vertices)
-  buffer(gl.ELEMENT_ARRAY_BUFFER,elements)
-  ;['position','normal','color','uv'].forEach((name,index)=>{
-    const loc=gl.getAttribLocation(program,name)
-    gl.enableVertexAttribArray(loc)
-    gl.vertexAttribPointer(loc,3,gl.FLOAT,false,48,index*12)
-  })
-  function texture(name,unit,source){
+  function texture(unit,source) {
+    const handle=gl.createTexture()
     gl.activeTexture(gl.TEXTURE0+unit)
-    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+    gl.bindTexture(gl.TEXTURE_2D,handle)
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,unit?gl.LINEAR:gl.NEAREST)
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
@@ -285,22 +321,53 @@ function renderer(canvas, image) {
       gl.generateMipmap(gl.TEXTURE_2D)
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
     }
-    gl.uniform1i(gl.getUniformLocation(program,name),unit)
+    return handle
   }
-  texture('print',1,labels())
-  texture('display',0,image)
+  gl.uniform1i(gl.getUniformLocation(program,'print'),1)
+  gl.uniform1i(gl.getUniformLocation(program,'display'),0)
+  const blank=texture(0,new OffscreenCanvas(1,1))
   const camera=gl.getUniformLocation(program,'camera')
   const framing=gl.getUniformLocation(program,'framing')
+  const shift=gl.getUniformLocation(program,'shift')
+  const model=gl.getUniformLocation(program,'model')
+  const viewport=gl.getUniformLocation(program,'viewport')
+  const parts=new Map()
   gl.enable(gl.DEPTH_TEST)
   gl.clearColor(...desk,1)
-  return function draw(yaw=.51,elevation=.34,screen){
-    if(screen) gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,screen)
-    const {width,height:h}=canvas
+  return async function draw({id,angle,active,width}){
+    const {kind,shape,aspect,elevation,height,center,offset,print}=models[id]
+    if(!parts.has(id)){
+      const part={mesh:[],labels:[],screens:[]}
+      if(id==='ics'){
+        const response=await fetch('assets/cape-pixels.png')
+        const coast=await createImageBitmap(await response.blob())
+        part.screens=[texture(0,coast),texture(0,bootScreen())]
+        coast.close()
+      }
+      parts.set(id,part)
+    }
+    const part=parts.get(id)
+    const pose=id==='ics' ? 0 : Number(active)
+    const ink=id==='fpga' ? pose : 0
+    const render=part.mesh[pose] ??= build(shape,active)
+    const stamp=part.labels[ink] ??= print ? texture(1,print(active)) : blank
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D,part.screens[Number(active)] || blank)
+    gl.activeTexture(gl.TEXTURE1)
+    gl.bindTexture(gl.TEXTURE_2D,stamp)
+    const h=Math.round(width/aspect)
+    if(canvas.width!==width) canvas.width=width
+    if(canvas.height!==h) canvas.height=h
     gl.viewport(0,0,width,h)
+    gl.uniform2f(viewport,width,h)
+    const yaw=models[id].yaw+angle
     gl.uniform4f(camera,Math.sin(yaw),Math.cos(yaw),Math.sin(elevation),Math.cos(elevation))
-    gl.uniform3f(framing,2*h/width/6.45,2/6.45,1.55)
+    gl.uniform3f(framing,2*h/width/height,2/height,center)
+    gl.uniform2f(shift,...offset)
+    gl.uniform1i(model,kind)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-    gl.drawElements(gl.TRIANGLES,elements.length,gl.UNSIGNED_SHORT,0)
+    render()
+    if(gl.isContextLost()) throw new Error('WebGL context lost')
   }
 }
 
@@ -322,23 +389,23 @@ function bootScreen() {
 }
 
 
-// Only one request is ever in flight. The page drops superseded positions
-// rather than building a backlog of pointer events on a slower GPU.
-let surface, draw, coast, boot, showingTerminal=false
-self.onmessage=async ({data:{width,angle,terminal}})=>{
+const models={
+  ics:{kind:0,shape:computer,print:labels,aspect:1.5,yaw:.51,elevation:.34,height:6.45,center:1.55,offset:[.34,.27]},
+  graph:{kind:1,shape:network,aspect:10/9,yaw:.355,elevation:.42,height:4.15,center:1.13,offset:[.06,0]},
+  submitready:{kind:2,shape:keycaps,print:keyLabels,aspect:10/9,yaw:.466,elevation:.697,height:3.9,center:.57,offset:[.06,0]},
+  fpga:{kind:3,shape:nexys,print:boardLabels,aspect:1.25,yaw:.45,elevation:.87,height:5.5,center:.37,offset:[.05,.02]}
+}
+
+// The main thread schedules a single frame at a time, even across models.
+let surface, draw
+self.onmessage=async ({data})=>{
   try {
-    if (!surface) {
-      const response=await fetch('assets/cape-pixels.png')
-      coast=await createImageBitmap(await response.blob())
-      surface=new OffscreenCanvas(width,Math.round(width*2/3))
-      draw=renderer(surface,coast)
-      boot=bootScreen()
-    }
-    draw(angle,.34,terminal===showingTerminal ? null : terminal ? boot : coast)
-    showingTerminal=terminal
+    surface ??= new OffscreenCanvas(1,1)
+    draw ??= renderer(surface)
+    await draw(data)
     const bitmap=surface.transferToImageBitmap()
-    self.postMessage({bitmap,angle,terminal},[bitmap])
+    self.postMessage({...data,bitmap},[bitmap])
   } catch {
-    self.postMessage(null)
+    self.postMessage({...data,bitmap:null})
   }
 }

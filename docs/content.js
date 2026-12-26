@@ -8,6 +8,7 @@ const site = {
       "screenshot": "",
       "note": "",
       "title": "Python 图算法库",
+      "short": "最短路、最大流与匹配",
       "type": "课程项目",
       "cover": "assets/network.webp",
       "model": "assets/nodes.webp",
@@ -28,6 +29,7 @@ const site = {
       "screenshot": "",
       "note": "",
       "title": "CodeShift",
+      "short": "代码与实验报告改写",
       "type": "开发工具",
       "model": "assets/keycaps.webp",
       "intro": "代码与实验报告改写",
@@ -41,6 +43,7 @@ const site = {
       "screenshot": "",
       "note": "",
       "title": "ICS PA 2026",
+      "short": "RISC-V 分时多任务",
       "type": "课程项目",
       "model": "assets/workstation.webp",
       "intro": "从一条指令到分时多任务",
@@ -48,6 +51,21 @@ const site = {
       "description": "从执行第一条 RISC-V 指令开始，我在 NEMU 上一步步实现了系统调用、分页和进程调度，让多个程序轮流运行。",
       "source": "https://github.com/teng78/PA-ICS2026",
       "review": "https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md"
+    },
+    {
+      "id": "fpga",
+      "screenshot": "",
+      "note": "",
+      "title": "Marsh Station",
+      "type": "硬件项目",
+      "model": "assets/nexys.webp",
+      "alt": "Nexys A7 开发板模型，中央是 FPGA 芯片，前排有拨码开关和指示灯",
+      "short": "FPGA 图形计算机",
+      "summary": "我们在 Nexys A7 的 FPGA 上搭了一台 RISC-V 计算机。打开桌面上的射击游戏，倾斜开发板就能瞄准。",
+      "description": "我们在 Nexys A7 的 FPGA 上实现了 RV32I 软核，用它驱动 800 × 600 的 VGA 桌面。在终端里可以运行火焰和水波实验，打开 REED RUN，还能倾斜开发板瞄准。",
+      "source": "https://github.com/teng78/marsh-station",
+      "url": "https://github.com/teng78/marsh-station/blob/main/docs/TOUR.md",
+      "action": "实板演示"
     }
   ],
   "courses": [

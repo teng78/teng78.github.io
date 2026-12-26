@@ -53,7 +53,8 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       const checkCodeShift = async selector=>{
         const card = p.locator(selector).filter({has:p.getByRole('heading',{name:'CodeShift',exact:true})})
         assert.equal(await card.count(),1)
-        assert.match(await card.innerText(),/XeLaTeX.*PDF.*实验报告/)
+        const compact=selector==='.repository article' && width<=640
+        assert.match(await card.innerText(),compact ? /代码与实验报告改写/ : /XeLaTeX.*PDF.*实验报告/)
         assert.equal(await card.locator('h2 a, h3 a').getAttribute('href'),'#work/submitready')
         assert.deepEqual(await card.locator('.actions a').evaluateAll(links=>links.map(a=>a.href)),
           ['https://submitready.onrender.com/','https://github.com/teng78/SubmitReady'])
@@ -75,6 +76,18 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       assert.equal(await p.locator('.path-demo').count(),0)
       assert(!((await p.locator('body').innerText()).includes('照片配色')))
       await nav('works')
+      assert.equal(await p.locator('.repo-grid > article').count(),4)
+      assert.equal(await p.locator('.repo-grid .project-model').count(),4)
+      const fpga=p.locator('.repo-grid > article').filter({hasText:'Marsh Station'})
+      assert.equal(await fpga.locator('h2 a').getAttribute('href'),'#work/fpga')
+      assert.deepEqual(await fpga.locator('.actions a').evaluateAll(links=>links.map(a=>a.href)),[
+        'https://github.com/teng78/marsh-station/blob/main/docs/TOUR.md','https://github.com/teng78/marsh-station'
+      ])
+      const nexys=fpga.locator('[data-model=fpga]')
+      await nexys.press('Space')
+      assert.equal(await nexys.locator('.alternate-on').count(),1)
+      await nexys.press('Enter')
+      assert.equal(await nexys.locator('.alternate-on').count(),0)
       await checkCodeShift('.repository article')
       assert(await p.locator('#page a[href$="/PA-ICS2026"]').count())
       assert(await p.locator('#page a[href$="/PA_REVIEW.md"]').count())

@@ -112,14 +112,36 @@ async function checkMachine(p,width) {
     await machine.tap()
     assert(await monitor.evaluate(e=>e.classList.contains('terminal')))
     await machine.tap()
+    const board=p.locator('[data-model=fpga]')
+    const cdp=await p.context().newCDPSession(p)
+    const box=await board.boundingBox()
+    const touch=(type,k)=>cdp.send('Input.dispatchTouchEvent',{
+      type,touchPoints:k===undefined?[]:[{x:box.x+box.width*k,y:box.y+box.height/2}]
+    })
+    await touch('touchStart',.2)
+    for(let i=1;i<=8;i++) await touch('touchMove',.2+.07*i)
+    await touch('touchEnd')
+    await cdp.detach()
+    await board.locator('canvas').waitFor()
+    assert.equal(await board.locator('.alternate-on').count(),0,'dragging should not switch the LEDs')
+    await board.tap()
+    assert.equal(await board.locator('.alternate-on').count(),1)
     // Simulate an older browser and keep the screen switch available.
     await p.evaluate(()=>{ window.savedCanvas=window.OffscreenCanvas;window.OffscreenCanvas=undefined })
     await p.locator('nav a[href="#courses"]').evaluate(a=>a.click())
     await p.waitForFunction(()=>!document.activeViewTransition)
     await p.locator('nav a[href="#works"]').evaluate(a=>a.click())
     await p.waitForFunction(()=>!document.activeViewTransition)
-    await p.locator('.machine.flat').tap()
-    assert.equal(await machine.locator('.monitor.terminal').count(),1)
+    const flat=p.locator('.project-model.flat')
+    assert.equal(await flat.count(),4)
+    for(const button of await flat.all()){
+      await button.tap()
+      assert.equal(await button.locator('.alternate-on').count(),1)
+      assert.equal(await button.locator('.alternate').evaluate(el=>getComputedStyle(el).opacity),'1')
+      await button.tap()
+      assert.equal(await button.locator('.alternate-on').count(),0)
+    }
+    assert.equal(await p.locator('.project-model canvas').count(),0)
     await p.evaluate(()=>{window.OffscreenCanvas=window.savedCanvas;delete window.savedCanvas})
     return
   }
@@ -154,6 +176,15 @@ async function checkMachine(p,width) {
   })
   await machine.click()
   assert.equal(await machine.locator('.monitor.terminal').count(),1)
+  for(const id of ['fpga','graph','submitready']){
+    const button=p.locator('[data-model="'+id+'"]')
+    await button.press('ArrowRight')
+    await button.locator('canvas').waitFor()
+    await button.press('Space')
+    assert.equal(await button.locator('.alternate-on').count(),1)
+    await button.press('Home')
+  }
+  assert.equal(await p.locator('.project-model .alternate-on').count(),4)
   assert.equal(workers().length,1)
 }
 

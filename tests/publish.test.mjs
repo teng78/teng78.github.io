@@ -101,6 +101,13 @@ test('optional writing changes only public notes and follows album renames',asyn
   const removed=await publish(repo.request,nextTip,{kind:'gallery',remove:['a']})
   assert.deepEqual(removed.library.writing,{ics:'心得'})
 })
+test('Marsh Station accepts a project note without changing other content',async()=>{
+  const repo=repository()
+  const edits=[{key:'fpga',before:'',value:'开发板记录'}]
+  const saved=await publish(repo.request,tip,{kind:'writing',edits})
+  assert.deepEqual(saved.library,{...original,writing:{fpga:'开发板记录'}})
+  assert.deepEqual(repo.tree.map(entry=>entry.path),['docs/library.json'])
+})
 test('reject invalid, stale or unrelated writing changes before any write',async()=>{
   const repo=repository()
   for (const [key,before,value] of [['__proto__','','x'],['bio','已被修改','新内容'],['reading','','长'.repeat(101)],['摄影/未知','','a'],['bio','',{}]]) {

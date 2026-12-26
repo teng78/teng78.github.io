@@ -3,6 +3,7 @@ const {chromium} = require('playwright-core')
 const assert = require('node:assert/strict')
 const base = process.argv[2] || 'http://127.0.0.1:55125/'
 const examples = {
+  fpga: ['.fire-demo','lab_model.h','https://github.com/teng78/marsh-station/blob/main/docs/TOUR.md'],
   ics: ['.interrupt-trace','proc.c','#courses/ics-lab'],
   graph: ['.weighted-path','paths.py','#courses/graph-lab'],
   submitready: ['.report-diff','style.ts','https://submitready.onrender.com/']
@@ -12,7 +13,7 @@ const examples = {
   const browser = await chromium.launch({channel:'chrome'})
   const errors = []
   try {
-    for (const width of [320,390,768,1440]) {
+    for (const width of [320,390,768,1024,1440]) {
       const page = await browser.newPage({viewport:{width,height:900}, reducedMotion:'reduce'})
       page.setDefaultTimeout(6500)
       page.on('pageerror', error => errors.push(error.message))
@@ -22,6 +23,22 @@ const examples = {
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),page.url()+' overflows at '+width)
       }
       await page.goto(base+'#works')
+      await fit()
+      const grid=await page.locator('.repo-grid > article').evaluateAll(cards=>cards.map(card=>{
+        const {x,y,width,height}=card.getBoundingClientRect()
+        const title=card.querySelector('h2 a')
+        const rect=title.getBoundingClientRect()
+        const view=card.querySelector('.model-view').getBoundingClientRect()
+        return {x,y,width,height,href:title.hash,overlap:rect.x<view.right && view.left<rect.right &&
+          rect.y<view.bottom && view.top<rect.bottom}
+      }))
+      assert.deepEqual(grid.map(c=>c.href),Object.keys(examples).map(id=>'#work/'+id))
+      const [a,b,c,d]=grid
+      assert(a.x===c.x && b.x===d.x && a.y===b.y && c.y===d.y && a.x<b.x && a.y<c.y)
+      for(const card of grid){
+        assert(Math.abs(card.width-a.width)<1 && Math.abs(card.height-a.height)<1)
+        assert(!card.overlap,'model covers heading at '+width)
+      }
       const detail = page.locator('.project-detail')
       for (const [id,[diagram,file,destination]] of Object.entries(examples)) {
         const hash = '#work/'+id
@@ -41,6 +58,18 @@ const examples = {
         assert(await detail.locator('a[href$="/'+file+'"]').isVisible())
         assert(await detail.locator('a[href="'+destination+'"]').isVisible())
         await detail.locator('.detail-intro img').evaluate(image=>image.decode())
+        if(id==='fpga'){
+          const fire=detail.locator('.fire-demo')
+          const pixels=()=>fire.locator('canvas').evaluate(canvas=>canvas.toDataURL())
+          let last=await pixels()
+          for(const wind of [-1,1,0]){
+            await fire.locator('[data-wind="'+wind+'"]').click()
+            assert.equal(await fire.locator('[aria-pressed=true]').getAttribute('data-wind'),String(wind))
+            const current=await pixels()
+            assert(last!==current)
+            last=current
+          }
+        }
         await fit()
         if(width===390) {
           await page.reload()
