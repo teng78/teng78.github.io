@@ -6,6 +6,50 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
 const local = new URL(url).hostname === '127.0.0.1'
 const sections = ['works','courses','album','posts','about','home']
 
+async function checkNavDot(p) {
+  const nav = p.locator('#navigation')
+  const preview = async hash => {
+    assert.equal(await nav.locator('a:has(.nav-dot)').getAttribute('href'),hash)
+    assert.equal(await nav.locator('[aria-current]').getAttribute('href'),'#home')
+  }
+  await preview('#home')
+  // Sample a jump at a known point so the check does not depend on frame rate.
+  const flight = await nav.evaluate(el=>{
+    const dot = el.querySelector('.nav-dot')
+    const center = () => {
+      const b = dot.firstElementChild.getBoundingClientRect()
+      return [b.x+b.width/2,b.y+b.height/2]
+    }
+    const move = hash => el.querySelector('a[href="'+hash+'"]').dispatchEvent(
+      new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse'}))
+    const start = center()
+    move('#about')
+    for (const a of dot.getAnimations({subtree:true})) {
+      a.pause()
+      a.currentTime = a.effect.getTiming().duration*.4
+    }
+    const mid = center()
+    move('#works')
+    return {start,mid,redirected:center()}
+  })
+  assert(flight.mid[0]>flight.start[0] && flight.mid[1]<flight.start[1],'the dot should rise as it travels')
+  assert(flight.mid.every((v,i)=>Math.abs(v-flight.redirected[i])<1),'a second jump must not snap to a label')
+  await nav.locator('[href="#album"]').hover()
+  await preview('#album')
+  await nav.locator('[href="#about"]').hover()
+  await p.mouse.move(0,0)
+  await preview('#home')
+  await p.locator('.logo').focus()
+  await p.keyboard.press('Tab')
+  await p.keyboard.press('Tab')
+  await preview('#works')
+  await p.emulateMedia({reducedMotion:'reduce'})
+  await p.waitForFunction(()=>!document.querySelector('.nav-dot').getAnimations({subtree:true}).length)
+  await p.locator('#main').focus()
+  await preview('#home')
+  await p.emulateMedia({reducedMotion:'no-preference'})
+}
+
 // Subscribe to ready at click time. Sampling after a fixed delay can miss a
 // short animation entirely on a busy runner.
 async function checkTransitions(p,width,settled) {
@@ -30,6 +74,7 @@ async function checkTransitions(p,width,settled) {
     effects.add(JSON.stringify(sample.frames))
     await settled()
     assert.equal(await p.locator('nav [aria-current="page"]').getAttribute('href'),'#'+section)
+    assert.equal(await p.locator('nav [aria-current] .nav-dot').count(),1)
     assert.equal(await p.locator('body.theme-'+section+' #main > :visible').count(),1)
     // A leftover snapshot must not block the new page or the next navigation.
     await p.locator('#main :is(a,button):visible:not(.manage-link)').first().click({trial:true})
@@ -219,9 +264,10 @@ async function check(browser,width) {
   assert.equal(await p.evaluate(()=>document.getAnimations().some(a=>a.animationName==='place-book')),false)
   if (width<761) {
     await p.locator('.menu').tap()
+    assert(await p.locator('nav .nav-dot').isHidden())
     await p.keyboard.press('Escape')
     assert.equal(await p.locator('.menu').getAttribute('aria-expanded'),'false')
-  }
+  } else await checkNavDot(p)
   await go('works') // Even if the album list is still in flight.
   release?.()
   await settled()

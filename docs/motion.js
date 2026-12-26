@@ -2,18 +2,80 @@
 function createSiteMotion(preference, site) {
   const nav = document.querySelector('#navigation')
   const links = [...nav.querySelectorAll('a')]
-  let transition, fallback, destination
+  const dot = document.createElement('span')
+  dot.className = 'nav-dot'
+  dot.ariaHidden = 'true'
+  const sparks = Array.from({length:5}, () => dot.appendChild(document.createElement('i')))
+  let activeLink, transition, fallback, destination
   const entrances = {
     home:'translateY(-10px)', works:'scaleY(.975)', courses:'perspective(160vw) rotateY(5deg)',
     album:'translateY(18px)',
     posts:'scaleX(.975)', about:'translateY(-5px) scale(.99)'
   }
 
+  function stopJump() {
+    for (const animation of dot.getAnimations({subtree:true})) animation.cancel()
+  }
+
+  // Anchor the resting dot to the link. Measure the moving spark before
+  // cancelling so a change of direction starts where the visitor saw it.
+  function jump(next) {
+    if (dot.parentElement === next) return
+    const from = sparks[0].getBoundingClientRect()
+    stopJump()
+    next.append(dot)
+    if (!from.width || preference.matches) return
+    const to = dot.getBoundingClientRect()
+    if (!to.width) return
+    const dx = from.left + from.width/2 - (to.left + to.width/2)
+    const dy = from.top - to.top
+    // Keep even the longest jump clear of the text above it.
+    const height = 5 + 1.25*Math.min(1,Math.abs(dx)/120)
+    const pulse = t => Math.sin(Math.PI*Math.min(1,Math.max(0,t)))
+    // Four smaller sparks follow the same arc with a short delay. All
+    // movement and fading run on transform and opacity, with no idle loop.
+    sparks.forEach((spark,i) => {
+      const size = i ? (5.4-.8*i)/6 : 1
+      const frames = Array.from({length:21}, (_,step) => {
+        const t = step/20
+        const phase = Math.max(0,t-i*.038)
+        const u = Math.min(1,phase/.82)
+        const remaining = 1-u*u*(3-2*u)
+        const lift = pulse(phase/.72)
+        const bounce = 2.3*pulse((phase-.72)/.11) - 1.6*pulse((phase-.83)/.17)
+        const y = dy*remaining*(1-lift) - height*lift + bounce
+        const stretch = i ? size : 1+.4*pulse(t/.8)
+        return {
+          transform:`translate(${dx*remaining}px,${y}px) scale(${stretch},${size})`,
+          opacity:i ? pulse(t)*(.92-.14*i) : 1
+        }
+      })
+      spark.animate(frames,{duration:475})
+    })
+  }
+
+  // View transitions can fire pointerover again under a stationary cursor.
+  // Only real movement should preview a different link after a route change.
+  nav.addEventListener('pointermove', e => {
+    const link = e.target.closest('a')
+    if (link && e.pointerType !== 'touch') jump(link)
+  })
+  nav.addEventListener('pointerleave', () => jump(nav.querySelector('a:focus-visible') || activeLink))
+  nav.addEventListener('focusin', e => {
+    if (e.target.matches('a:focus-visible')) jump(e.target)
+  })
+  nav.addEventListener('focusout', e => {
+    if (!nav.contains(e.relatedTarget)) jump(activeLink)
+  })
+
   function mark(section) {
     destination = section
     const next = links.find(link => link.hash === '#' + section)
+    if (activeLink === next) return
     nav.querySelector('[aria-current]')?.removeAttribute('aria-current')
     next.setAttribute('aria-current','page')
+    activeLink = next
+    jump(next)
     const to = next.getBoundingClientRect()
     document.documentElement.style.setProperty('--origin',to.width ? to.left+to.width/2+'px' : '72%')
   }
@@ -55,6 +117,7 @@ function createSiteMotion(preference, site) {
   }
   preference.addEventListener('change', () => {
     if (!preference.matches) return
+    stopJump()
     transition?.skipTransition()
     fallback?.cancel()
   })

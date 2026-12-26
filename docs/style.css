@@ -42,7 +42,8 @@ h1,h2,h3{font-weight:800;line-height:1.26;text-wrap:balance}
 .logo span{font:700 30px/1.2 Georgia,"Times New Roman",serif;white-space:nowrap}
 .menu{display:none}
 .mast nav{
-  display:flex;align-items:center;gap:clamp(15px,2.55vw,30px);margin-right:16px;
+  --nav-gap:clamp(15px,2.55vw,30px);
+  display:flex;align-items:center;gap:var(--nav-gap);margin-right:16px;
   letter-spacing:.01em;font-size:clamp(16px,1.95vw,18px);font-weight:400;
 }
 .mast nav a{
@@ -51,6 +52,21 @@ h1,h2,h3{font-weight:800;line-height:1.26;text-wrap:balance}
 }
 .mast nav a:is(:hover,[aria-current]),.theme-toggle:hover{color:var(--text)}
 .mast nav a[aria-current]{-webkit-text-stroke:.036em currentColor}
+@media(min-width:761px){
+  /* Share the gap between neighbouring targets without shifting the labels. */
+  .mast nav a::before{content:"";position:absolute;inset:0 calc(var(--nav-gap) / -2)}
+  .mast nav a:has(.nav-dot){color:#7d4a06}
+  html[data-dark] .mast nav a:has(.nav-dot){color:#fff0d4}
+}
+.nav-dot{
+  position:absolute;bottom:1px;left:calc(50% - 3px);width:6px;height:6px;
+  pointer-events:none;
+}
+.nav-dot i{position:absolute;inset:0;border-radius:50%;background:#c47d0d;opacity:0}
+.nav-dot i:first-child{opacity:1;background:#b36d00;box-shadow:0 0 8px #e5952070}
+html[data-dark] .nav-dot i{background:#ffc978}
+html[data-dark] .nav-dot i:first-child{background:#ffdf98;box-shadow:0 0 9px #ffc35f94}
+@media(forced-colors:active){.nav-dot i:first-child{forced-color-adjust:none;background:LinkText!important;box-shadow:none!important}}
 .theme-toggle{display:grid;place-items:center;width:44px;height:44px;margin-right:-8px;flex:none;color:var(--subtle)}
 .theme-toggle .icon{width:28px;height:28px;stroke-width:1.95}
 .theme-toggle[aria-pressed=false] .icon:last-child,.theme-toggle[aria-pressed=true] .icon:first-child{display:none}
