@@ -7,72 +7,23 @@
   font-weight:300 700;font-display:swap
 }
 
-/* The landing page has its own paper and ink, including the sticky header. */
-html:has(.theme-home){
-  --mast-h:63px;--edge:max(28px,(100% - 1064px)/2);
-  --paper:#faf9f7;--text:#202023;--subtle:#505055;--rule:#e6e3de;--shade:#efeeeb;
-  --gold:#946219;--caption:#6c6a67;
-  --measure:min(calc(100% - 112px),1316px);
-}
-html[data-dark]:has(.theme-home){
-  --paper:#1c1c1e;--text:#f0f0f0;--subtle:#c9c9cb;--rule:#313133;--shade:#252527;
-  --gold:#cea35f;--caption:#89898c;
-}
+/* The masthead and both page backgrounds use the shared site theme. */
+html:has(.theme-home){--measure:min(calc(100% - 112px),1316px)}
 body.theme-home{
+  --gold:#885711;--caption:#696969;
   --ink:var(--text);--line:var(--rule);--accent:var(--gold);--deep:var(--gold);
   color:var(--ink)
 }
-.theme-home ::selection{background:color-mix(in srgb,var(--gold) 38%,transparent);color:var(--text)}
-.theme-home :focus-visible{outline-color:var(--gold)}
-html:has(.theme-home #home:not([hidden])){overflow-y:auto}
-.drawer-shade,.home-navigation,.home-signin,.subpage .mast nav .home-shortcut,
-.subpage .home-theme,.theme-home .theme-toggle,.theme-home:has(#home:not([hidden]))>footer{display:none}
-.theme-home .mast{border:0;font-size:14px}
-.theme-home .logo{gap:10px}
-.theme-home .logo img{width:30px;height:30px;border:0;border-radius:34%}
-.theme-home .logo span{font-size:20px}
-.theme-home .nav-dot{display:none}
-.theme-home .mast nav{
-  display:grid;gap:0;position:absolute;top:100%;right:var(--edge);margin:0;
-  background:var(--paper);border:1px solid var(--rule);box-shadow:0 8px 24px #0002;
-  border-radius:14px;min-width:170px;max-height:calc(100dvh - 78px);overflow:auto;padding:7px
-}
-.theme-home .mast:not(.expanded) nav{visibility:hidden;pointer-events:none}
-.theme-home .mast nav a{padding:0 14px;font-size:14px;border-radius:8px;min-height:39px}
-.theme-home .mast nav a:is(:focus-visible,:hover){background:var(--shade)}
-.theme-home .mast nav a::before{content:none}
-.home-theme{
-  display:flex;flex-basis:100%;justify-content:space-evenly;gap:6px;
-  margin-top:5px;padding-top:5px;border-top:1px solid var(--rule);font-size:13px;color:var(--subtle)
-}
-.home-theme button{min-height:36px;padding:0 5px}
-.home-theme button[aria-pressed=true]{color:var(--gold)}
-.home-theme button:hover{text-decoration:underline}
-@media(min-width:761px){
-  .nav-folder details{display:none}
-  .theme-home .mast{gap:25px}
-  .theme-home .home-navigation{display:flex;gap:inherit}
-  .home-navigation a,.theme-home .menu{
-    display:flex;align-items:center;min-height:44px;position:relative;color:var(--subtle);
-    font-weight:500;letter-spacing:.01em
-  }
-  .home-navigation a:is([aria-current],:hover),.theme-home .menu:hover{color:var(--text)}
-  .home-navigation a[aria-current]::after{
-    content:"";position:absolute;inset:auto -5px 3px;height:5px;background:var(--gold);
-    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 6'%3E%3Cpath d='M1.5 4C10 2 16 5 25 3S34 2 38.5 1.5' fill='none' stroke='black' stroke-linecap='round' stroke-width='2.4'/%3E%3C/svg%3E") center/100% 100% no-repeat
-  }
-  .theme-home .menu .icon,.home-signin span{display:none}
-  .theme-home .home-signin{display:flex;align-items:center;min-height:44px;color:var(--subtle);margin-left:9px}
-  .home-signin::before{content:"";width:1px;height:24px;margin-right:22px;background:var(--rule)}
-  .home-signin .icon{width:28px;height:28px;padding:7px;border-radius:50%;background:var(--shade);stroke-width:1.9}
-  .home-signin:hover{color:var(--text)}
-}
+[data-dark] .theme-home{--gold:#cea35f;--caption:#939393}
+#homepage ::selection{background:color-mix(in srgb,var(--gold) 38%,transparent);color:var(--text)}
+#homepage :focus-visible{outline-color:var(--gold)}
+.theme-home:has(#home:not([hidden]))>footer{display:none}
 
 /* Keep the introduction and the links in one viewport. Allow taller text to reflow. */
 #home{
   display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto 1.5fr auto .8fr;justify-items:center;
   min-height:calc(100vh - var(--mast-h));min-height:calc(100dvh - var(--mast-h));
-  padding:56px 24px 84px;text-align:center;letter-spacing:.14px
+  padding:28px 24px 84px;text-align:center;letter-spacing:.14px
 }
 .intro{grid-row:2;max-width:100%;min-width:0;font-family:Manrope,Arial,sans-serif}
 .intro-avatar{width:98px;height:98px;margin:0 auto 28px;border-radius:50%;object-fit:cover}
@@ -147,7 +98,7 @@ html:has(.theme-home #home:not([hidden])){overflow-y:auto}
 .intro-links .icon{width:17.5px;height:17.5px;stroke-width:1.9}
 .intro-links a[href]:is(:hover,:focus-visible){color:var(--gold);opacity:1;transform:translateY(-2px)}
 
-/* The previous project showcase has a dedicated link in the More menu. */
+/* The project showcase is linked from the GitHub projects page. */
 #featured-works{margin-top:35px}
 #homepage .heading{margin:0 0 28px;align-items:end;gap:12px}
 #homepage .heading h2{font:470 24px/1.45 Reading,serif;color:var(--subtle);letter-spacing:.06em}
@@ -177,11 +128,8 @@ html:has(.theme-home #home:not([hidden])){overflow-y:auto}
   .intro p{font-size:11px;letter-spacing:1.25px}
 }
 @media(max-width:760px){
-  html:has(.theme-home){
-    --measure:min(calc(100% - 56px),570px);
-    scroll-padding-block:18px calc(76px + env(safe-area-inset-bottom))
-  }
-  #home{min-height:100vh;min-height:100dvh;padding:56px 7.2% calc(77px + env(safe-area-inset-bottom))}
+  html:has(.theme-home){--measure:min(calc(100% - 56px),570px)}
+  #home{padding:16px 7.2% max(48px,env(safe-area-inset-bottom))}
   .intro-avatar{width:70px;height:70px}
   .intro h1{font-size:clamp(17px,5.85vw,24px);line-height:1.62}
   .intro p{max-width:44em;font-size:10px;letter-spacing:1.1px;line-height:1.4}
@@ -192,73 +140,18 @@ html:has(.theme-home #home:not([hidden])){overflow-y:auto}
   #homepage .heading h2 span{font-size:10px}
   #homepage .heading .text-link{font-size:13px}
   #homepage .actions{gap:.6em}
-  .theme-home footer{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
-
-  /* The compact mobile bar clears the safe area, with the menu opening upwards. */
-  .theme-home .mast{
-    position:fixed;inset:auto 0 calc(12px + env(safe-area-inset-bottom));margin:auto;
-    width:min(74%,420px);height:44px;padding-inline:15px 8px;border-radius:24px;
-    border:1px solid var(--rule);background:var(--shade);box-shadow:0 4px 18px #0002
-  }
-  .theme-home .logo{min-width:44px}
-  .theme-home .logo img{display:none}
-  .theme-home .logo span{font-size:18px}
-  .theme-home .menu{order:1;justify-content:center;margin:0;width:44px}
-  .theme-home .menu span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .theme-home .mast:not(.expanded) nav{display:none}
-  .theme-home .expanded+.drawer-shade{display:block;position:fixed;inset:0;z-index:8;background:#0005}
-  .theme-home .mast.expanded{
-    display:grid;grid-template-columns:1fr 44px;grid-template-areas:"main main" "more more" "account account" "name menu";
-    width:min(calc(100% - 24px),480px);padding:18px 17px 0;height:auto;border-radius:20px;
-    max-height:calc(100dvh - 24px - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain
-  }
-  .theme-home .expanded .logo{grid-area:name;margin-left:-4px}
-  .theme-home .expanded .menu{grid-area:menu;transform:translateX(12px)}
-  .theme-home .expanded .home-navigation{display:grid;grid-area:main}
-  .home-navigation a{display:flex;align-items:center;height:44px;font:470 15px Reading,serif;border-bottom:1px solid var(--rule)}
-  .nav-folder{position:relative}
-  .nav-folder summary{
-    display:grid;place-items:center;position:absolute;inset:0 0 auto auto;width:44px;height:44px;
-    cursor:pointer;list-style:none;color:var(--subtle)
-  }
-  .nav-folder summary::-webkit-details-marker{display:none}
-  .nav-folder summary::after{
-    content:"";width:5px;height:5px;transform:rotate(45deg);border-right:1px solid;border-bottom:1px solid
-  }
-  .nav-folder details[open] summary::after{transform:rotate(225deg)}
-  .nav-folder details[open]{padding:5px 14px;border-bottom:1px solid var(--rule)}
-  .nav-folder details a{height:32px;border:0;font:400 13px Harbor,sans-serif}
-  .theme-home .mast.expanded nav{
-    grid-area:more;display:flex;position:static;flex-wrap:wrap;gap:0 18px;
-    padding:11px 0 9px;min-width:0;max-height:none;overflow:visible;
-    border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;box-shadow:none
-  }
-  .theme-home .expanded nav::before{
-    content:"更多";flex:0 0 100%;font:470 11px/1.6 Reading,serif;color:var(--caption);letter-spacing:.15em
-  }
-  .theme-home .mast nav a{font-size:13px;padding:0}
-  .theme-home .mast nav :is([href="#home"],[href="#posts"]){display:none}
-  .theme-home .expanded .home-signin{
-    grid-area:account;display:block;line-height:50px;color:var(--gold);text-align:right;
-    font-size:12px;border-bottom:1px solid var(--rule)
-  }
-  .theme-home .home-signin .icon{display:none}
 }
 @media(max-height:650px){
-  #home{padding-top:24px}
+  #home{padding-block:24px max(36px,env(safe-area-inset-bottom))}
   .intro-avatar{width:70px;height:70px;margin-bottom:18px}
   .intro-details{margin-top:20px}
 }
 @media(max-height:520px){
-  html:has(.theme-home){--mast-h:48px}
-  #home{padding:10px 20px 16px}
+  #home{padding:10px 20px max(16px,env(safe-area-inset-bottom))}
   .intro-avatar{width:46px;height:46px;margin-bottom:10px}
   .intro h1{font-size:clamp(17px,3.45vw,23px);line-height:1.3}
   .intro p{font-size:10px;line-height:1.4;margin-top:8px}
   .intro-details{margin-top:12px}
   .site-counts{margin-top:2px}
   .intro-links{margin-top:4px}
-}
-@media(max-width:760px) and (max-height:520px){
-  #home{padding-bottom:calc(65px + env(safe-area-inset-bottom))}
 }

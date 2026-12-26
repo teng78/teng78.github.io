@@ -33,6 +33,7 @@ function renderProjects(root, site, {icon, esc, external, links}) {
         <span class="rotate-help">拖动旋转，</span>点击模型互动
       </span>
       ${external(site.github,icon('github') + ' teng78 ' + icon('out'))}
+      <a class="text-link showcase-link" href="#featured-works">精选作品 ${icon('arrow')}</a>
     </div>
     <div class="repo-grid">${projects.map(p=>`<article>
       <h2>${p.id ? `<a href="#work/${encodeURIComponent(p.id)}" title="查看项目详情">${esc(p.title)}${icon('arrow')}</a>` : esc(p.title)}</h2>

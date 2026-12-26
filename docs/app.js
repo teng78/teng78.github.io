@@ -15,9 +15,6 @@
       document.title = '精选作品 · L'
       prepareShowcase()
     }
-    $('span',menu).textContent = home.hidden ? '目录' : '更多'
-    menu.setAttribute('aria-controls',home.hidden ? 'navigation' : 'home-navigation navigation')
-    setDark(prefersDark(!home.hidden))
     const manage = $('footer .manage-link')
     manage.href = 'manage/' + (['album','posts'].includes(section) ? '#' + section : '')
     manage.textContent = section === 'album' ? '相册管理' : '内容管理'
@@ -27,17 +24,13 @@
     theme.setAttribute('aria-pressed', String(value))
     document.documentElement.toggleAttribute('data-dark', value)
     $('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()
-    for (const button of $$('[data-color]')) {
-      button.setAttribute('aria-pressed',String(button.dataset.color === (darkPreference ?? String(value))))
-    }
   }
-  function setPreference(value) {
-    darkPreference = value
-    setDark(prefersDark(!home.hidden))
-    try { localStorage.setItem('dark', value) } catch {}
+  setDark(prefersDark())
+  theme.onclick = () => {
+    darkPreference = String(!prefersDark())
+    setDark(prefersDark())
+    try { localStorage.setItem('dark', darkPreference) } catch {}
   }
-  theme.onclick = () => setPreference(String(theme.getAttribute('aria-pressed') !== 'true'))
-  for (const button of $$('[data-color]')) button.onclick = () => setPreference(button.dataset.color)
   darkSystem.addEventListener('change', () => {
     if (darkPreference === 'auto') setDark(darkSystem.matches)
   })
@@ -226,9 +219,8 @@
   function toggleMenu(open) {
     if (menu.getAttribute('aria-expanded') === String(open)) return
     $('.mast').classList.toggle('expanded', open)
-    if (!open) for (const folder of $$('.nav-folder details[open]')) folder.open = false
     menu.setAttribute('aria-expanded', String(open))
-    $('span', menu).textContent = open ? '收起' : home.hidden ? '目录' : '更多'
+    $('span', menu).textContent = open ? '收起' : '目录'
   }
   menu.onclick = () => toggleMenu(menu.getAttribute('aria-expanded') !== 'true')
   document.addEventListener('keydown', e => {
@@ -346,7 +338,7 @@
       window.scrollTo({top:0,behavior:'instant'})
       return
     }
-    if (a.hash === location.hash && a.closest('.mast') && !a.matches('.logo') && !a.closest('.home-navigation')) {
+    if (a.hash === location.hash && a.closest('.mast') && !a.matches('.logo')) {
       toggleMenu(false)
       if (menu.offsetWidth) menu.focus({preventScroll:true})
       window.scrollTo({top:0,behavior:motion.matches?'instant':'smooth'})

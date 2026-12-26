@@ -21,7 +21,7 @@ Windows 可选用 `Connect.cmd`，确认后仅为当前用户注册 `teng78-blog
 也可使用[在线管理](https://teng78.github.io/manage/)，仅给 `teng78.github.io` 这个仓库创建短期 GitHub 细粒度令牌，授予 Contents 读写权限。令牌只用于本页会话并直接发给 GitHub。请勿保存到源码、截图或聊天里。访客无需登录即可正常浏览。
 
 - **个人文字**　登录后点「个人文字」，可以填补充介绍、在研究、刚完成、在读、四个项目的心得及已有相册的说明。空白项自动隐藏。点「核对改动」后确认发布。清空一项可从网页撤下，公开仓库历史仍可能保留。文字保存在 `docs/library.json` 的 `writing` 中，无需重传照片。整册改名时说明会随新名称移动，合并到已有相册时保留目标相册的说明。
-- **上传照片**　可批量选择 JPG、PNG、WebP 或 AVIF，选择已有相册或输入新名称。留空时归入「日常」。浏览器会生成展示图和缩略图，「更多 → 精选作品」会显示最近加入的三张照片。没有照片时，相册显示「暂无照片」，精选作品页隐藏照片区域。
+- **上传照片**　可批量选择 JPG、PNG、WebP 或 AVIF，选择已有相册或输入新名称。留空时归入「日常」。浏览器会生成展示图和缩略图，「GitHub项目 → 精选作品」会显示最近加入的三张照片。没有照片时，相册显示「暂无照片」，精选作品页隐藏照片区域。
 - **核对拍摄信息**　管理器会尝试从 JPG、PNG 和 WebP 文件开头的 1 MiB 中读取 EXIF 拍摄日期和相机型号。可逐张补填、修改或清空，也可用「批量填写拍摄信息」统一设置。照片会重新编码，地点只来自手动填写的内容。
 - **整理相册**　可按相册筛选，或搜索标题、日期、相机和地点。勾选照片后点「编辑信息」可批量调整日期、相机、地点和署名。单选时还可修改标题和图片说明。用「移至相册」将照片移到另一相册，或将整册移至新名称。空相册自动隐藏，单张照片的分享地址保持不变。
 - **发布随笔**　点「随笔 → 添加随笔」，可直接写，也能批量导入 UTF-8 的 Markdown 或 TXT 文件。填写标题、日期和摘要，检查正文后发布。「写建站故事」提供空白草稿，输入框里的提示不会发布。正文用空行分段，支持标题、加粗、行内代码、HTTP 和 HTTPS 链接。
@@ -34,9 +34,9 @@ Windows 可选用 `Connect.cmd`，确认后仅为当前用户注册 `teng78-blog
 
 首页排版参考 [Innei](https://innei.in/)。在 [docs/index.html](docs/index.html) 修改自我介绍和引语，[docs/content.js](docs/content.js) 的 `since` 用于计算建站天数，`socials` 可填入各平台的 HTTPS 个人主页地址。留空时只显示图标。首页使用本地 [Manrope](docs/assets/OFL-manrope.txt) 和 [Fira Code](docs/assets/OFL-fira-code.txt) 字体。
 
-首页只保留一屏个人介绍。「手记」打开最新随笔，「时光」进入相册，「思考」进入关于页。在「更多」中可以切换浅色、随系统或深色主题。篇数与字数来自 [docs/library.json](docs/library.json)，管理页增删随笔时会同步更新 [RSS](docs/feed.xml)。
+首页保留一屏个人介绍，与其他页面共用顶部导航。点击右上角的月亮或太阳切换浅色和深色模式，选择会保存在当前浏览器。篇数与字数来自 [docs/library.json](docs/library.json)，管理页增删随笔时会同步更新 [RSS](docs/feed.xml)。
 
-从「更多」打开[精选作品](https://teng78.github.io/#featured-works)，可在七节点插画上点选起终点。蓝色路线由 [path-demo.js](docs/path-demo.js) 计算，绿色路线来自原画。仅打开精选作品时加载演示。
+从「GitHub项目」打开[精选作品](https://teng78.github.io/#featured-works)，可在七节点插画上点选起终点。蓝色路线由 [path-demo.js](docs/path-demo.js) 计算，绿色路线来自原画。仅打开精选作品时加载演示。
 
 [GitHub 项目](https://teng78.github.io/#works)按两列展示。第一行是 [Marsh Station](https://teng78.github.io/#work/fpga) 和 [ICS PA 2026](https://teng78.github.io/#work/ics)，第二行是 [Python 图算法库](https://teng78.github.io/#work/graph) 和 [CodeShift](https://teng78.github.io/#work/submitready)。点项目标题进入详情。Marsh Station 的详情页可以调节风向，观察热量怎样在 96 × 48 的网格中传播。网页演示做了简化，实板画面见[演示目录](https://github.com/teng78/marsh-station/blob/main/docs/TOUR.md)。
 

@@ -14,10 +14,6 @@ function setupHomeLinks(site) {
 
 // Keep the first screen independent of the individual article bodies.
 function updateHomeStats(site) {
-  const latest = site.posts.reduce((last,post) =>
-    !last || (post.date || '') > (last.date || '') ? post : last, null)
-  if (latest) document.querySelector('#latest-post').href = '#post/' + encodeURIComponent(latest.id)
-
   const counts = [site.posts.length + ' 篇']
   if (site.posts.every(post => Number.isInteger(post.words))) {
     const total = site.posts.reduce((sum,post) => sum + post.words, 0)

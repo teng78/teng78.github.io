@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1c1c1e">
+  <meta name="theme-color" content="#f8f8f8">
   <title>L · 作品、影像与随笔</title>
   <meta name="description" content="A curious NJU student exploring AI agents, workflows, and intelligent interfaces.">
   <meta property="og:title" content="L · 作品、影像与随笔">
@@ -17,34 +17,32 @@
     // Apply the saved theme before the first paint.
     let darkPreference = null
     try { darkPreference = localStorage.getItem('dark') } catch {}
-    const homeRoute = !location.hash || /^#(home|featured-works)$/.test(location.hash)
     const darkSystem = matchMedia('(prefers-color-scheme: dark)')
-    function prefersDark(onHome) {
-      if (darkPreference === 'auto') return darkSystem.matches
-      return darkPreference === null ? onHome : darkPreference === 'true'
+    function prefersDark() {
+      return darkPreference === 'auto' ? darkSystem.matches : darkPreference === 'true'
     }
-    document.documentElement.toggleAttribute('data-dark', prefersDark(homeRoute))
+    document.documentElement.toggleAttribute('data-dark', prefersDark())
   </script>
   <link rel="stylesheet" href="style.css?v=5377e7241e">
   <link rel="stylesheet" href="responsive.css?v=17978f3655">
-  <link rel="stylesheet" href="sections.css?v=d52ce7916f">
+  <link rel="stylesheet" href="sections.css?v=450f9351e0">
   <link rel="stylesheet" href="courses.css?v=d34ba5dee6">
   <link rel="stylesheet" href="album.css?v=9305e3eecf">
   <link rel="stylesheet" href="notebook.css?v=24aaef6f02">
   <link rel="stylesheet" href="contents.css?v=e1209756df">
   <link rel="stylesheet" href="portfolio.css?v=4dcffe23d9">
-  <link rel="stylesheet" href="home.css?v=4586b98a38">
+  <link rel="stylesheet" href="home.css?v=ad981f29cf">
   <script defer src="content.js?v=3204d30a7f"></script>
   <script defer src="courses.js?v=6de6b8e0fb"></script>
-  <script defer src="sections.js?v=e4e15961ac"></script>
+  <script defer src="sections.js?v=ad19b0f6a3"></script>
   <script defer src="path-demo.js?v=2baf745d3c"></script>
   <script defer src="album.js?v=6cbb790d1b"></script>
   <script defer src="book-pages.js?v=e077e4a6fb"></script>
   <script defer src="notebook.js?v=d6fc988eff"></script>
   <script defer src="night-sky.js?v=4252fa9cff"></script>
   <script defer src="motion.js?v=22db4316ae"></script>
-  <script defer src="home.js?v=5095909153"></script>
-  <script defer src="app.js?v=18461d1916"></script>
+  <script defer src="home.js?v=50b9782184"></script>
+  <script defer src="app.js?v=9d3f555bef"></script>
 </head>
 <body>
   <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -64,49 +62,16 @@
   </svg>
   <a class="skip" href="#main">跳到正文</a>
   <header class="mast">
-    <a href="#home" class="logo" aria-label="L 的首页"><img src="assets/avatar.jpg" alt="" width="30" height="30" fetchpriority="high"><span>L</span></a>
-    <div id="home-navigation" class="home-navigation" role="navigation" aria-label="首页导航">
-      <div class="nav-folder">
-        <a href="#home" aria-current="page">首页</a>
-        <details name="drawer"><summary aria-label="首页栏目"></summary>
-          <a href="#featured-works">精选作品</a><a href="feed.xml">RSS 订阅</a><a href="#about">关于我</a>
-        </details>
-      </div>
-      <div class="nav-folder">
-        <a href="#posts">文稿</a>
-        <details name="drawer"><summary aria-label="文稿栏目"></summary>
-          <a href="#posts">随笔</a><a href="#works">项目</a><a href="#courses">课程</a>
-        </details>
-      </div>
-      <a href="#posts" id="latest-post">手记</a>
-      <div class="nav-folder">
-        <a href="#album">时光</a>
-        <details name="drawer"><summary aria-label="时光栏目"></summary>
-          <a href="#posts">随笔</a><a href="#album">相册</a>
-        </details>
-      </div>
-      <a href="#about">思考</a>
-    </div>
+    <a href="#home" class="logo" aria-label="L 的首页"><img src="assets/avatar.jpg" alt="" width="56" height="56" fetchpriority="high"><span>L</span></a>
     <button class="menu" type="button" aria-expanded="false" aria-controls="navigation"><span>目录</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg></button>
     <nav aria-label="主导航" id="navigation">
       <a href="#home" aria-current="page">首页</a><a href="#works">GitHub项目</a><a href="#courses">课程网站</a><a href="#album">相册</a><a href="#posts">随笔</a><a href="#about">关于</a>
-      <a class="home-shortcut" href="#featured-works">精选作品</a>
-      <div class="home-theme" role="group" aria-label="主题">
-        <button type="button" data-color="false">浅色</button>
-        <button type="button" data-color="auto">随系统</button>
-        <button type="button" data-color="true">深色</button>
-      </div>
     </nav>
-    <a class="home-signin" href="manage/" aria-label="内容管理登录" title="内容管理">
-      <span>站主登录</span>
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="7" r="4"/><path d="M14 21H4q-2 0-2-2c0-3 3-5 8-5q2 0 3 .5M19 12v6m-3-3h6"/></svg>
-    </a>
     <button class="theme-toggle" type="button" aria-label="深色模式" aria-pressed="false">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.9A9.2 9.2 0 0 1 11.1 3 9.3 9.3 0 1 0 21 12.9Z"/></svg>
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg>
     </button>
   </header>
-  <div class="drawer-shade" aria-hidden="true"></div>
   <main id="main" tabindex="-1">
     <div id="homepage">
       <section id="home" aria-label="你好，我是 L">

@@ -23,11 +23,29 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       assert.equal(new URL(p.url()).hash,'#post/language-curse')
       assert.equal(await p.evaluate(()=>document.activeElement.id),'main')
       await p.goto(url,{waitUntil:'networkidle'})
-      assert.deepEqual(await p.locator('#navigation a').allTextContents(), ['首页','GitHub项目','课程网站','相册','随笔','关于','精选作品'])
-      assert.deepEqual(await p.locator('.home-navigation a:not(details a)').allTextContents(), ['首页','文稿','手记','时光','思考'])
+      assert.deepEqual(await p.locator('#navigation a').allTextContents(), ['首页','GitHub项目','课程网站','相册','随笔','关于'])
+      assert.equal(await p.locator('.mast :is(nav,[role="navigation"])').count(),1)
+      assert.equal(await p.locator('.mast').evaluate(el=>getComputedStyle(el).position),'sticky')
+      assert.equal(await p.locator('.mast').evaluate(el=>el.getBoundingClientRect().top),0)
+      assert.equal(await p.locator('.menu').isVisible(),width<761)
+      assert.equal(await p.locator('#navigation [aria-current]').getAttribute('href'),'#home')
       assert.equal(await p.locator('.logo img').evaluate(img=>img.naturalWidth),1080)
       assert.equal(await p.locator('.logo span').textContent(),'L')
-      assert.equal(await p.locator('html').getAttribute('data-dark'),'')
+      const checkTheme = async dark => {
+        const shade = dark ? 'rgb(25, 25, 25)' : 'rgb(248, 248, 248)'
+        assert.equal(await p.locator('.theme-toggle').getAttribute('aria-pressed'),String(dark))
+        assert.equal(await p.locator('.theme-toggle .icon:visible').count(),1)
+        for (const selector of ['body','.mast']) {
+          assert.equal(await p.locator(selector).evaluate(el=>getComputedStyle(el).backgroundColor),shade)
+        }
+      }
+      await checkTheme(false)
+      await p.locator('.theme-toggle').click()
+      await checkTheme(true)
+      await p.reload({waitUntil:'networkidle'})
+      await checkTheme(true)
+      await p.locator('.theme-toggle').click()
+      await checkTheme(false)
       assert.equal(await p.locator('#home h1').evaluate(h=>h.textContent.trim().replace(/\s+/g,' ')),
         "Hi, I'm L👋 I orchestrate ideas into prototypes with + AI Agents")
       assert.equal(await p.locator('.intro p').textContent(),'A CURIOUS NJU STUDENT EXPLORING AI AGENTS, WORKFLOWS, AND INTELLIGENT INTERFACES.')
@@ -36,8 +54,6 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       assert.equal(await p.locator('.agent').evaluate(el=>el.getAnimations({subtree:true}).length),0)
       assert.equal(await p.locator('.intro-links a').count(),7)
       assert.equal(await p.locator('.intro-links a[href="feed.xml"]').count(),1)
-      const newest = await p.evaluate(()=>[...site.posts].sort((a,b)=>b.date.localeCompare(a.date))[0].id)
-      assert.equal(await p.locator('#latest-post').getAttribute('href'),'#post/'+newest)
       assert.equal(await p.locator('.reading-home, .colophon, #timeline, #musings, #letters').count(),0)
       assert(await p.locator('footer').isHidden())
       assert(await p.evaluate(()=>document.documentElement.scrollHeight === innerHeight),'homepage should fit one screen')
@@ -53,7 +69,7 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
         await p.locator('body.theme-'+name).waitFor()
         assert.equal(await p.locator('.mast nav [aria-current="page"]').getAttribute('href'),'#'+name)
         const bg = await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor)
-        assert.equal(bg,({home:'rgb(250, 249, 247)',posts:'rgb(16, 8, 3)',about:'rgb(16, 15, 25)'})[name] || 'rgb(248, 248, 248)')
+        assert.equal(bg,({posts:'rgb(16, 8, 3)',about:'rgb(16, 15, 25)'})[name] || 'rgb(248, 248, 248)')
         headers[name] = await p.locator('.mast').evaluate(async mast=>{
           await document.fonts.ready
           const box = el=>{
@@ -70,16 +86,8 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       }
       await fit()
       assert.equal(await p.locator('#posts:visible,#about:visible,#album:visible').count(),0)
-      await p.locator('.menu').click()
-      if (width<761) {
-        const group = p.locator('.nav-folder details')
-        await group.nth(0).locator('summary').click()
-        assert(await group.nth(0).locator('a').first().isVisible())
-        await group.nth(1).locator('summary').click()
-        assert(await group.nth(0).locator('a').first().isHidden())
-        assert(await group.nth(1).locator('a').first().isVisible())
-      }
-      await p.locator('#navigation .home-shortcut').click()
+      await nav('works')
+      await p.locator('.repo-title .showcase-link').click()
       await p.locator('#featured-works').waitFor()
       assert.equal(new URL(p.url()).hash,'#featured-works')
       assert(await p.locator('#home').isHidden())
@@ -303,11 +311,6 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       assert.equal(headers.album.background,'rgb(248, 248, 248)')
       assert.equal(headers.album.bar[2],await p.evaluate(()=>document.documentElement.clientWidth))
       for(const [name,header] of Object.entries(headers)){
-        if(name==='home') {
-          assert.equal(header.bar[3],width<761 ? 44 : 63)
-          assert.equal(await p.locator('.mast').evaluate(el=>getComputedStyle(el).position),width<761 ? 'fixed' : 'sticky')
-          continue
-        }
         assert.deepEqual(header,headers.album,'header differs from #album on #'+name+' at '+width+'px')
       }
       await p.goto(url+'manage/')
