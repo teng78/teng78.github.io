@@ -228,6 +228,43 @@ async function test(browser,width) {
   // The public picker must open a real file chooser before any login or upload.
   let reads = 0
   const previousUpdates = updates.length
+  let signedOut=false, expired=true
+  const albumUpdates=[]
+  const albumService='https://teng78-album.netlify.app/album/'
+  await page.route(albumService+'**',async route=>{
+    const req=route.request(), action=req.url().slice(albumService.length)
+    const json={sha:'a'.repeat(40),library:original}
+    const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Authorization, Content-Type'}
+    if(req.method()==='OPTIONS') return route.fulfill({status:204,headers})
+    try{
+      assert.equal(req.method(),'POST')
+      const data=req.postDataJSON()
+      if(action==='login'){
+        assert.equal(req.headers().authorization,undefined)
+        if(data.password!=='album_fixture') return route.fulfill({status:401,headers,json:{error:'相册密码不正确，请重新输入。'}})
+        return route.fulfill({headers,json:{...json,session:'mock-session'}})
+      }
+      assert.equal(req.headers().authorization,'Bearer mock-session')
+      if(action==='exit'){
+        signedOut=true
+        return route.fulfill({headers,json:{ok:true}})
+      }
+      if(action==='publish'){
+        assert.equal(data.baseSha,json.sha)
+        assert.equal(data.change.kind,'gallery')
+        if(expired){
+          expired=false
+          return route.fulfill({status:401,headers,json:{error:'已过期'}})
+        }
+        albumUpdates.push(data.change)
+        json.library={...original,gallery:[...data.change.add.map((a,i)=>({...a,id:'new-'+i})),...original.gallery]}
+      }else assert.equal(action,'load')
+      return route.fulfill({headers,json})
+    }catch(e){
+      errors.push(e.message)
+      return route.fulfill({status:400,headers,json:{error:'Mock error'}})
+    }
+  })
   await page.route('https://api.github.com/repos/teng78/teng78.github.io**',route=>{
     const req = route.request()
     assert.equal(req.method(),'GET')
@@ -259,19 +296,24 @@ async function test(browser,width) {
   await click('#clear-pick')
   assert.equal(await page.locator('#picked img').count(),0)
   await choose([picture,other])
-  await page.locator('#credential').waitFor()
+  await page.locator('#album-password').waitFor()
+  assert(await page.locator('#remote').isHidden())
   assert.equal(await page.locator('#picked img').count(),2)
   await page.locator('#picked img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())))
   assert(await page.locator('#console').isHidden())
   assert.equal(reads,0)
   await fit()
-  await page.fill('#credential','bad')
-  await click('#auth button')
-  assert.match(await page.innerText('#login-error'),/令牌/)
+  await page.fill('#album-password','bad')
+  await click('#album-auth button')
+  await page.locator('#login-error:not([data-loading])').filter({hasText:'密码'}).waitFor()
+  assert.equal(await page.inputValue('#album-password'),'')
   assert.equal(await page.locator('#picked img').count(),2)
-  await page.fill('#credential','fixture_ONLY')
-  await click('#auth button')
+  await page.fill('#album-password','album_fixture')
+  await page.locator('#album-password').press('Enter')
   await page.locator('#save:enabled').waitFor()
+  assert(await page.locator('#console nav').isHidden())
+  assert.equal(await page.inputValue('#album-password'),'')
+  assert(!await page.evaluate(()=>[localStorage,sessionStorage].some(store=>JSON.stringify(store).includes('mock-session'))))
   assert.equal(await page.locator('.photo-date').count(),2)
   await page.locator('.photo-location').first().fill('杭州')
   await page.locator('.photo-date').first().fill('2025-04-28')
@@ -282,24 +324,45 @@ async function test(browser,width) {
   assert.equal(await page.locator('#picked img').count(),0)
   assert.equal(updates.length,previousUpdates)
   await fit()
-  page.once('dialog',d=>d.accept())
-  await click('#cancel')
+  await click('#save')
+  await click('#commit')
+  await page.locator('#album-password').waitFor()
+  assert.match(await page.innerText('#login-error'),/草稿已保留/)
+  assert.equal(albumUpdates.length,0)
+  await page.fill('#album-password','album_fixture')
+  await click('#album-auth button')
+  await page.locator('#save:enabled').waitFor()
+  assert.equal(await page.locator('.photo-location').first().inputValue(),'杭州')
+  await click('#save')
+  await click('#commit')
+  await page.locator('#list-panel').waitFor()
+  assert.equal(albumUpdates.length,1)
+  assert.equal(albumUpdates[0].add.length,2)
+  assert.equal(reads,0)
+  await click('#signout')
+  await page.waitForURL(origin+'/#album')
+  assert(signedOut)
   await page.goto(origin+'/manage/#posts')
   await page.reload()
   await page.locator('#desktop').waitFor()
   assert.equal(await page.innerText('#desktop'),'打开本机随笔')
   assert(await page.locator('#pick').isHidden())
+  assert(await page.locator('#album-password').isHidden())
+  await click('#remote > summary')
+  await page.fill('#credential','fixture_ONLY')
+  await click('#auth button')
+  await page.locator('#console nav').waitFor()
+  assert.equal(reads,3)
   // City deep links only prefill a draft after a normal sign-in (mock network).
   await page.goto(origin+'/manage/#personal?city='+encodeURIComponent('南京'))
   await page.reload()
   await page.locator('#desktop').waitFor()
   assert.equal(decodeURIComponent(await page.locator('#desktop').getAttribute('href')),'teng78-blog://manage/album?city=南京')
   assert(await page.locator('#credential').isHidden())
-  await click('#remote > summary')
-  await page.locator('#credential').waitFor()
+  await page.locator('#album-password').waitFor()
   assert(await page.locator('#console').isHidden())
-  await page.fill('#credential','fixture_ONLY')
-  await click('#auth button')
+  await page.fill('#album-password','album_fixture')
+  await click('#album-auth button')
   await page.locator('#composer:visible').waitFor()
   assert.equal(await page.inputValue('.draft-new input'),'南京')
   await fit()

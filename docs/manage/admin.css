@@ -34,9 +34,17 @@ h1{font:700 clamp(1.8rem,4vw,2.65rem)/1.3 Reading,SimSun,serif}
 h2{font-size:1.32rem;margin-bottom:14px}
 #signin{margin:clamp(36px,10vh,140px) auto;max-width:610px}
 #section-name{font-weight:700}
+#album-auth{margin-top:26px}
+#album-auth input,#album-auth button{min-height:51px}
+#album-auth button{padding-inline:1.75em;white-space:nowrap}
+#album-auth input::placeholder{color:#707070}
+#photo-pick{margin-top:30px;border-top:1px solid var(--line)}
+.album-only .local-help p:first-child{display:none}
+.album-only #desktop{font-size:14px;color:var(--muted);font-weight:450}
+.title:has(+nav[hidden]){margin-bottom:26px}
 .pick-actions,#picked{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px}
 .pick-actions{margin:1.7em 0 .25em}
-#pick{padding:.75em 1.45em;font-weight:600}
+#pick{padding-inline:1.1em;font-weight:500}
 #formats,#pick-status,.local-help{font-size:.9rem;color:var(--muted)}
 #picked:not(:empty){margin-top:20px;gap:8px;color:var(--muted)}
 #picked img{width:min(16%,76px);aspect-ratio:1;object-fit:cover;border-radius:8px;background:#ededed}
@@ -111,6 +119,9 @@ dialog::backdrop{background:#1119}
 #checklist{max-height:32vh;overflow:auto;padding-left:1.25em;margin-top:15px;overflow-wrap:anywhere;color:var(--muted)}
 @media(max-width:830px){#entries.photos{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){
+ #album-auth button{padding-inline:1em}
+ .pick-actions{gap:10px}
+ #formats{flex-basis:100%}
  main{margin-top:24px}.bar{min-height:65px}.brand img{width:30px}.brand,.online,.tools,.toolbar{gap:8px}
  .brand{font-size:21px}.online span{font-size:13px}button{padding:8px 11px}.toolbar{flex-wrap:wrap}#album{flex-basis:50%}
  #album:not([hidden])+#find{order:1;flex-basis:100%}

@@ -297,6 +297,7 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       }
       await p.goto(url+'manage/')
       await p.waitForSelector('#desktop')
+      assert(await p.locator('#album-password[type="password"]').isVisible())
       assert(await p.locator('#credential').isHidden())
       assert(await p.locator('#console').isHidden())
       await p.waitForFunction(()=>typeof document.querySelector('#auth').onsubmit === 'function')

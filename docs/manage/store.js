@@ -1,4 +1,4 @@
-// Browser and local publishing use the same validation and atomic Git update.
+// The desktop manager, browser and album service share the same validation.
 const repo = 'https://api.github.com/repos/teng78/teng78.github.io'
 const index = 'docs/library.json'
 const owner = { name: 'teng78', email: '243075136+teng78@users.noreply.github.com' }
@@ -13,6 +13,13 @@ const safePost = /^posts\/[a-zA-Z0-9_-]+\.md$/
 
 function check(condition, message) {
   if (!condition) throw new Error(message)
+}
+
+// A large WebP should not need an intermediate array of millions of strings.
+function binaryBytes(data) {
+  const bytes = new Uint8Array(data.length)
+  for (let i=0; i<data.length; i++) bytes[i] = data.charCodeAt(i)
+  return bytes
 }
 
 function objectWith(obj, names) {
@@ -108,9 +115,15 @@ export async function loadLibrary(request) {
   const file = await request('GET', '/contents/' + index + '?ref=' + sha)
   check(file?.type === 'file' && file.encoding === 'base64' && typeof file.content === 'string',
     '无法读取内容清单，请确认 docs/library.json 存在且小于 1 MiB。')
+  let bytes
+  try { bytes = binaryBytes(atob(file.content)) }
+  catch { throw new Error('内容清单解析失败，请检查 docs/library.json 的编码和 JSON 格式。') }
+  return { sha, library: parseLibrary(bytes) }
+}
+
+export function parseLibrary(bytes) {
   let library
   try {
-    const bytes = Uint8Array.from(atob(file.content), c => c.charCodeAt(0))
     library = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
   } catch {
     throw new Error('内容清单解析失败，请检查 docs/library.json 的编码和 JSON 格式。')
@@ -131,7 +144,7 @@ export async function loadLibrary(request) {
     }
   }
   validateLibrary(library)
-  return { sha, library }
+  return library
 }
 
 function line(value, name, max, required = false) {
@@ -151,7 +164,7 @@ function imageBytes(base64, max) {
   let data
   try { data = atob(base64) } catch { throw new Error(invalid) }
   check(data.length <= max && btoa(data) === base64 && data.startsWith('RIFF') && data.slice(8,12) === 'WEBP', invalid)
-  const bytes = Uint8Array.from(data, c => c.charCodeAt(0))
+  const bytes = binaryBytes(data)
   const view = new DataView(bytes.buffer)
   check(view.getUint32(4, true) === bytes.length - 8, invalid)
   let found = false
@@ -511,15 +524,20 @@ async function prepare(library, change) {
   return { files, next, message }
 }
 
+export async function prepareUpdate(library,change) {
+  const { files, next, message } = await prepare(library, change)
+  if (change.kind==='gallery') syncAlbumNotes(library,next)
+  const content = JSON.stringify(next, null, 2) + '\n'
+  check(encoder.encode(content).length < MB, '内容清单已达到 1 MiB，请先精简说明。')
+  return {files,next,message,content}
+}
+
 export async function publish(request, baseSha, change, onProgress = () => {}) {
   check(typeof baseSha === 'string' && shaPattern.test(baseSha), conflict)
   onProgress('正在核对最新版本…')
   const { sha, library } = await loadLibrary(request)
   if (baseSha !== sha) throw stale()
-  const { files, next, message } = await prepare(library, change)
-  if (change.kind==='gallery') syncAlbumNotes(library,next)
-  const content = JSON.stringify(next, null, 2) + '\n'
-  check(encoder.encode(content).length < MB, '内容清单已达到 1 MiB，请先精简说明。')
+  const { files, next, message, content } = await prepareUpdate(library,change)
   const base = await request('GET', '/git/commits/' + sha)
   const baseTree = shaOf(base.tree)
   const blob = { mode: '100644', type: 'blob' }

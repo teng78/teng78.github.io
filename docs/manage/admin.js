@@ -1,5 +1,6 @@
 import {desktopLink, selectionFrom} from './entry.js?v=beb3283177'
-import {loadLibrary, publish, tokenRequest, writingFields} from './store.js?v=49ee10a889'
+import {albumClient} from './album-api.js?v=a085106912'
+import {loadLibrary, publish, tokenRequest, writingFields} from './store.js?v=ac3e1837d0'
 import {checkPhoto, createDraftPanel, photoAccept, postCovers} from './import.js?v=c47a9cf21d'
 const $ = s => document.querySelector(s)
 const $$ = s => [...document.querySelectorAll(s)]
@@ -29,7 +30,15 @@ if (kind==='posts') {
   $('#purpose').textContent='撰写、导入或删除随笔。只有站主可以更改网站。'
 } else {
   $('#photo-pick').hidden=false
-  if (initialCity) $('#purpose').textContent='已填入拍摄地点，确认发布前可以修改。'
+  if (!ownerKey) {
+    $('#album-auth').hidden=false
+    $('#album-auth').after($('#login-error'))
+    if (section==='album'){
+      $('#remote').hidden=true
+      $('#launch').classList.add('album-only')
+    } else $('#remote > summary').textContent='管理随笔和个人文字'
+  }
+  if (initialCity) $('#purpose').textContent='登录后会自动填入拍摄地点，发布前可以修改。'
 }
 
 // Keep files in this tab until sign-in succeeds. The desktop manager runs in a separate session.
@@ -51,7 +60,7 @@ function showPicked(files) {
   $('#pick').textContent = files.length ? '重新选图' : '打开本机相册'
   $('#local-repick').hidden = $('#clear-pick').hidden = !files.length
   $('#pick-error').textContent = ''
-  $('#pick-status').textContent = files.length ? '已选 ' + files.length + ' 张，尚未上传。在线登录后可继续编辑。' : ''
+  $('#pick-status').textContent = files.length ? '已选 ' + files.length + ' 张，尚未上传。输入相册密码后可继续编辑。' : ''
 }
 photos.onchange = () => {
   const files = [...photos.files]
@@ -65,14 +74,14 @@ photos.onchange = () => {
     return
   }
   showPicked(files)
-  $('#remote').open = true
+  $('#album-password').focus()
 }
 $('#clear-pick').onclick = () => {
   showPicked([])
   $('#pick').focus()
 }
 
-let request, snapshot, draft, pending
+let request, snapshot, draft, pending, albumApi, expiry
 let busy = false, visible = []
 const selected = new Set()
 const previews = new Map()
@@ -101,7 +110,7 @@ function lock(value) {
 }
 function imageSrc(item) {
   const file = item.thumb || item.src
-  return previews.get(item.id) || (ownerKey
+  return previews.get(item.id) || (ownerKey || albumApi
     ? 'https://raw.githubusercontent.com/teng78/teng78.github.io/' + snapshot.sha + '/docs/' + file
     : '../' + file + '?v=' + snapshot.sha)
 }
@@ -192,18 +201,36 @@ function abandon(force=false) {
   pending = null
   return true
 }
-async function load() {
+function expire(){
+  if (!albumApi) return
+  clearTimeout(expiry)
+  if (busy) { expiry=setTimeout(expire,250);return }
+  albumApi=null
+  dialog.close()
+  panel.hidden=$('.online').hidden=true
+  $('#photo-pick').hidden=$('#remote').hidden=true
+  signIn.hidden=false
+  $('#login-error').textContent='登录已过期，请重新输入相册密码。'+(draft?'当前草稿已保留。':'')
+  $('#album-password').focus()
+}
+async function load(password) {
   if (busy) return
   const opening = panel.hidden
+  const login=typeof password==='string', first=!snapshot
   if (!opening) hint('正在读取最新内容…')
   $('#login-error').dataset.loading='true'
   $('#login-error').textContent = '正在载入最新内容…'
   lock(true)
   try {
-    snapshot = ownerKey ? await localApi('load',{}) : await loadLibrary(request)
+    if (login) albumApi=albumClient()
+    snapshot = ownerKey ? await localApi('load',{}) : login ? await albumApi.login(password)
+      : albumApi ? await albumApi.load() : await loadLibrary(request)
+    if (login) expiry=setTimeout(expire,60*60*1000)
     signIn.hidden = true
     panel.hidden = $('.online').hidden = false
-    $('#who').textContent = ownerKey ? '站主管理' : '已登录'
+    $('#console nav').hidden=!!albumApi
+    $('#who').textContent = ownerKey ? '站主管理' : albumApi ? '站主' : '已登录'
+    $('#login-error').textContent=''
     if (draft) {
       hint('已载入最新版本，草稿已保留。请核对相册或正文后再次确认发布。')
     } else {
@@ -214,6 +241,7 @@ async function load() {
     const msg = e instanceof TypeError ? '无法连接，请检查网络或重新启动本机管理。' : e.message
     if (opening) {
       request = null
+      albumApi = null
       $('#login-error').textContent = msg
       if(ownerKey) {
         $('#auth').hidden=true
@@ -221,18 +249,26 @@ async function load() {
         retry.onclick=load
         $('#login-error').append(' ',retry)
       }
-    } else hint(msg,true)
+    } else if (albumApi && e.status===401) expire()
+    else hint(msg,true)
   } finally {
     delete $('#login-error').dataset.loading
     lock(false)
   }
-  if (opening && !panel.hidden && (initialCity || pickedFiles.length)) {
+  if (first && !panel.hidden && (initialCity || pickedFiles.length)) {
     openDraft(initialCity)
     if (pickedFiles.length) {
       draft.addFiles(pickedFiles)
       showPicked([])
     }
   }
+}
+$('#album-auth').onsubmit = e => {
+  e.preventDefault()
+  const input=$('#album-password')
+  const password=input.value
+  input.value=''
+  load(password).then(()=>{ if(!signIn.hidden) input.focus() })
 }
 $('#auth').onsubmit = e => {
   e.preventDefault()
@@ -244,12 +280,14 @@ $('#auth').onsubmit = e => {
 }
 $('#signout').onclick = async () => {
   if (!abandon()) return
-  if (ownerKey) {
+  clearTimeout(expiry)
+  if (ownerKey || albumApi) {
     lock(true)
-    try { await localApi('exit',{}) } catch {}
+    try { if(albumApi) await albumApi.exit(); else await localApi('exit',{}) } catch {}
     busy=false
   }
   request=null
+  albumApi=null
   snapshot=null
   ownerKey=''
   previews.clear()
@@ -352,7 +390,7 @@ $('#cancel').onclick = () => {
   if (!abandon()) return
   hint()
   renderView($('#album').value)
-  $('nav [aria-pressed="true"]').focus()
+  $(albumApi ? '#add' : 'nav [aria-pressed="true"]').focus()
 }
 // A mixed field is blank until the owner explicitly replaces or clears it.
 function photoEditor(rows) {
@@ -469,6 +507,7 @@ $('#confirm').onsubmit = async e=>{
       change.add.forEach((row,i)=>{ if (covers[i]) row.cover = covers[i] })
     }
     const result = ownerKey ? await localApi('publish',{baseSha:snapshot.sha,change})
+      : albumApi ? await albumApi.publish(snapshot.sha,change,msg=>hint(msg))
       : await publish(request,snapshot.sha,change,msg=>hint(msg))
     if (change.kind==='gallery') {
       change.add.forEach((row,i)=>previews.set(result.library.gallery[i].id,'data:image/webp;base64,'+row.thumb))
@@ -483,14 +522,20 @@ $('#confirm').onsubmit = async e=>{
     hint(update+'，网站正在同步。')
     $('#notice').scrollIntoView({block:'nearest'})
   } catch(err) {
-    hint(err instanceof TypeError ? '连接中断，请重新载入核对结果。' : err.message,true)
+    if (albumApi && err.status===401) expire()
+    else hint(err instanceof TypeError ? '连接中断，请重新载入核对结果。' : err.message,true)
   } finally {lock(false)}
 }
 window.addEventListener('beforeunload',e=>{
   if (busy || draft?.hasDrafts()) {e.preventDefault();e.returnValue=''}
 })
+window.addEventListener('pageshow',e=>{
+  if(e.persisted && albumApi) expire()
+})
 if (window.top !== window.self) {
   $('#auth').remove()
+  $('#album-auth').remove()
+  signIn.append($('#login-error'))
   $('#login-error').textContent='请在独立窗口中打开管理页面。'
 } else if(ownerKey) {
   $('#auth').hidden=true
