@@ -268,7 +268,7 @@ export function postPage(post, source) {
     <time datetime="${date}">${date}</time>
     ${article}
   </article>
-  <a href="../../#post/${id}">在随笔本中阅读</a>
+  <a href="../../#post/${id}">在手记页阅读</a>
 </body>
 </html>
 `

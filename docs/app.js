@@ -3,7 +3,7 @@
   const $ = (s, el = document) => el.querySelector(s)
   const $$ = (s, el = document) => [...el.querySelectorAll(s)]
   const home = $('#homepage'), inner = $('.inner'), page = $('#page'), viewer = $('#viewer')
-  const screens = { home:'首页', works:'GitHub项目', courses:'课程网站', album:'相册', posts:'随笔', about:'关于' }
+  const screens = { home:'首页', works:'GitHub项目', courses:'课程网站', album:'相册', posts:'手记', about:'关于' }
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const hero = $('.coast')
   let openingTimer
@@ -62,7 +62,7 @@
   const replacePhoto = createPhotoMotion(motion)
   const updateSky = createNightSky($('#about'),motion)
   const defaultTitle = document.title
-  let viewVersion = 0, items = [], currentImage = 0
+  let items = [], currentImage = 0
   $('#year').textContent = new Date().getFullYear()
   for (const button of $$('.qq')) {
     const label = button.textContent
@@ -192,42 +192,7 @@
       openViewer(site.gallery.filter(g => albumName(g) === albumName(pick)),id)
     }
   }
-  const reader = $('.notebook-reader')
-  onSwipe(reader, delta => $(delta > 0 ? '.page-next' : '.page-prev',reader)?.click())
-  let currentPost = -1
-  // 文章只解析标题、自然段、加粗、短代码与链接。不把正文当作 HTML 运行。
-  function markdown(source) {
-    const inline = s => esc(s)
-      .replace(/\x60([^\x60]+)\x60/g, '<code>$1</code>')
-      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s()]+)\)/g, '<a target="_blank" rel="noopener noreferrer" href="$2">$1</a>')
-    return source.trim().split(/\r?\n\s*\r?\n/).map(block => {
-      if (/^#{1,3}\s/.test(block)) return '<h2>' + inline(block.replace(/^#{1,3}\s+/,'')) + '</h2>'
-      return '<p>' + inline(block).replaceAll('\n','<br>') + '</p>'
-    }).join('')
-  }
-  async function readPost(post, version) {
-    if (!reader.querySelector('.book-spread')) reader.innerHTML = '<p class="book-status">正在翻开随笔…</p>'
-    reader.setAttribute('aria-busy','true')
-    let text
-    try {
-      const r = await fetch(post.file)
-      if (!r.ok) throw Error()
-      text = await r.text()
-    } catch {
-      if (version !== viewVersion) return
-      closeNotebook(reader)
-      reader.innerHTML = '<p class="book-status">文章加载失败。<button class="text-link">重新加载</button> · <a class="text-link" href="#posts">查看目录</a></p>'
-      $('button',reader).onclick = () => readPost(post, version)
-      return
-    } finally {
-      if (version === viewVersion) reader.removeAttribute('aria-busy')
-    }
-    if (version !== viewVersion) return
-    const html = markdown(text) + (post.url ? external(post.url,'阅读完整原文 ' + icon('out')) : '')
-    currentPost = site.posts.indexOf(post)
-    renderNotebook(reader,{post:{...post,html}})
-  }
+  const journal = createNotes($('#posts'), {esc, icon, external})
   const menu = $('.menu')
   function toggleMenu(open) {
     if (menu.getAttribute('aria-expanded') === String(open)) return
@@ -278,12 +243,7 @@
   function render({name,id,section,art,article,initial}) {
     const wasOpen = viewer.open
     if (wasOpen && !art) viewer.close()
-    if (section !== 'posts' && !$('#posts').hidden) {
-      closeNotebook(reader)
-      currentPost = -1
-      reader.removeAttribute('aria-busy')
-    }
-    viewVersion++
+    if (!$('#posts').hidden) journal.close(section !== 'posts')
     document.title = article ? article.title + ' · L' : section === 'home' ? defaultTitle : screens[section] + ' · L'
     setTheme(section)
     $('#album').hidden = section !== 'album'
@@ -300,16 +260,10 @@
     closeCourses?.()
     closeCourses=null
     page.replaceChildren()
+    let top = 0
     if (section === 'posts') {
-      reader.removeAttribute('aria-busy')
-      if (loading) reader.innerHTML = '<p class="book-status" role="status">正在翻开随笔…</p>'
-      else if (article) readPost(article,viewVersion)
-      else if (site.loadError) {
-        reader.innerHTML='<p class="book-status">随笔加载失败。<button class="text-link">重新加载</button></p>'
-        $('button',reader).onclick=()=>location.reload()
-      } else renderNotebook(reader,{posts:site.posts,selected:currentPost})
-    }
-    else if (section === 'courses') {
+      top = journal.show(site.posts, article, loading, site.loadError)
+    } else if (section === 'courses') {
       const course=site.courses.find(c=>c.id===id)
       if (course) document.title=course.title+' · L'
       closeCourses=renderCourses(page,site.courses,{icon,esc,external,id,onSelect(course){
@@ -338,7 +292,7 @@
     } else if (name === 'featured-works' && !wasOpen) {
       $('#featured-works').scrollIntoView({behavior:initial || motion.matches?'instant':'smooth'})
     } else if (!wasOpen) {
-      window.scrollTo({top:0,behavior:'instant'})
+      window.scrollTo({top,behavior:'instant'})
       if (!initial) { const main = $('#main'); main.tabIndex=-1; main.focus({preventScroll:true}) }
     }
   }
@@ -370,7 +324,7 @@
     if (!Array.isArray(data.gallery) || !Array.isArray(data.posts)) throw Error('清单格式错误')
     site.gallery = data.gallery.filter(g => g && !g.sample && !['油画','AI 油画'].includes(g.type))
     album.setPhotos(site.gallery, data.writing)
-    site.posts = data.posts
+    site.posts = data.posts.sort((a,b) => b.date.localeCompare(a.date))
     const notes=site.writing=data.writing || {}
     for (const p of site.projects) if (notes[p.id]) p.note=notes[p.id]
     const recent=[['learning','在研究'],['finished','刚完成'],['reading','在读']]

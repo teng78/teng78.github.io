@@ -10,7 +10,7 @@ function createSiteMotion(preference, site) {
   const entrances = {
     home:'translateY(-10px)', works:'scaleY(.975)', courses:'perspective(160vw) rotateY(5deg)',
     album:'translateY(18px)',
-    posts:'scaleX(.975)', about:'translateY(-5px) scale(.99)'
+    posts:'translateY(8px)', about:'translateY(-5px) scale(.99)'
   }
 
   function stopJump() {
@@ -129,7 +129,7 @@ function createSiteMotion(preference, site) {
     courses:['assets/lab-base.webp','assets/return-key.webp',site.courses[0]?.illustration,
       'assets/book-shade.png','assets/book-edge.png','assets/spine.png'],
     album:[],
-    posts:['assets/lamplight.webp','assets/journal-hide.webp','assets/journal-spread.webp'],
+    posts:[],
     about:[]
   }
   if (!navigator.connection?.saveData && !/2g/.test(navigator.connection?.effectiveType)) {
@@ -143,6 +143,8 @@ function createSiteMotion(preference, site) {
       timer = setTimeout(() => {
         if (!images[key]) return
         if (key !== 'works') document.fonts.load('470 1em Reading').catch(() => {})
+        const latest = site.posts[0]
+        if (key === 'posts' && latest?.share === 'card') images.posts.push('posts/'+encodeURIComponent(latest.id)+'/cover.jpg')
         for (const src of images[key]) {
           if (!src) continue
           const img = new Image()
