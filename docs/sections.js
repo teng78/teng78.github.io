@@ -1,5 +1,4 @@
-// The homepage keeps its three featured works. The two systems projects
-// share the first row here, with any further projects following in file order.
+// The two systems projects share the first row. The rest follow in file order.
 const projectModels={
   fpga:{part:'开发板',actions:['关闭指示灯','点亮指示灯'],second:'assets/nexys-off.webp?v=8b8acad22b',size:[900,720]},
   ics:{part:'复古电脑',actions:['切换到终端','切换到海岸'],second:'assets/terminal.webp?v=08f6376c4b',size:[1200,800]},
@@ -33,7 +32,6 @@ function renderProjects(root, site, {icon, esc, external, links}) {
         <span class="rotate-help">拖动旋转，</span>点击模型互动
       </span>
       ${external(site.github,icon('github') + ' teng78 ' + icon('out'))}
-      <a class="text-link showcase-link" href="#featured-works">精选作品 ${icon('arrow')}</a>
     </div>
     <div class="repo-grid">${projects.map(p=>`<article>
       <h2>${p.id ? `<a href="#work/${encodeURIComponent(p.id)}" title="查看项目详情">${esc(p.title)}${icon('arrow')}</a>` : esc(p.title)}</h2>

@@ -356,7 +356,8 @@ async function check(browser,width) {
   await settled()
   await go('works')
   await settled()
-  await p.locator('.repo-title .showcase-link').click()
+  await p.goto(url+'#featured-works')
+  await p.locator('#featured-works').waitFor()
   await settled()
   if (local) await p.locator('.selection a').first().waitFor()
   if (await p.locator('.selection a').count()) {

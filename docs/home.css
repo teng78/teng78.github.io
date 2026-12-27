@@ -98,7 +98,7 @@ body.theme-home{
 .intro-links .icon{width:17.5px;height:17.5px;stroke-width:1.9}
 .intro-links a[href]:is(:hover,:focus-visible){color:var(--gold);opacity:1;transform:translateY(-2px)}
 
-/* The project showcase is linked from the GitHub projects page. */
+/* Keep the showcase available at its original URL. */
 #featured-works{margin-top:35px}
 #homepage .heading{margin:0 0 28px;align-items:end;gap:12px}
 #homepage .heading h2{font:470 24px/1.45 Reading,serif;color:var(--subtle);letter-spacing:.06em}
