@@ -206,6 +206,10 @@ function createPhotoMotion(preference) {
     const stage = figure.closest('dialog')
     const status = stage.querySelector('.photo-status')
     const zoom = stage.querySelector('.photo-zoom')
+    // Disabling or hiding the focused control would send arrow keys to the page.
+    if (stage.open && (document.activeElement === zoom || status.contains(document.activeElement))) {
+      stage.querySelector('.close').focus({preventScroll:true})
+    }
     zoom.disabled = true
     status.hidden = false
     status.querySelector('button').hidden = true
