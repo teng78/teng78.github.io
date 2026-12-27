@@ -176,11 +176,25 @@ async function checkBook(p,width) {
   }
 }
 
+async function checkTransparentCorners(layers) {
+  for (const layer of await layers.all()) {
+    const alpha=await layer.evaluate(async el=>{
+      if (el instanceof HTMLImageElement) await el.decode()
+      const ctx=document.createElement('canvas').getContext('2d')
+      ctx.drawImage(el,0,0)
+      return ctx.getImageData(0,0,1,1).data[3]
+    })
+    assert.equal(alpha,0,'model background must let the page theme show through')
+  }
+}
+
 async function checkMachine(p,width) {
   const machine = p.locator('.machine')
   const monitor = machine.locator('.monitor')
   const workers = () => p.workers().filter(w=>new URL(w.url()).pathname.endsWith('/workstation.js'))
   assert.equal(workers().length,0,'static poster should not require WebGL')
+  // The terminal is a cropped screen overlay, not a full model.
+  await checkTransparentCorners(p.locator('.model-view img:not(.monitor .alternate)'))
   if (width<761) {
     await machine.tap()
     assert(await monitor.evaluate(e=>e.classList.contains('terminal')))
@@ -211,6 +225,7 @@ async function checkMachine(p,width) {
       await button.tap()
       assert.equal(await button.locator('.alternate-on').count(),1)
       assert.equal(await button.locator('.alternate').evaluate(el=>getComputedStyle(el).opacity),'1')
+      assert.equal(await button.locator('img:first-child').isVisible(),await button.evaluate(b=>b.dataset.model==='ics'))
       await button.tap()
       assert.equal(await button.locator('.alternate-on').count(),0)
     }
@@ -258,6 +273,8 @@ async function checkMachine(p,width) {
     await button.press('Home')
   }
   assert.equal(await p.locator('.project-model .alternate-on').count(),4)
+  assert.equal(await p.locator('.model-view img:visible').count(),0,'posters must disappear behind live models')
+  await checkTransparentCorners(p.locator('.model-view canvas'))
   assert.equal(workers().length,1)
 }
 

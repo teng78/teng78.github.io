@@ -1,10 +1,10 @@
 // The homepage keeps its three featured works. The two systems projects
 // share the first row here, with any further projects following in file order.
 const projectModels={
-  fpga:{part:'开发板',actions:['关闭指示灯','点亮指示灯'],second:'nexys-off',size:[900,720]},
-  ics:{part:'复古电脑',actions:['切换到终端','切换到海岸'],second:'terminal',size:[1200,800]},
-  graph:{part:'七节点图',actions:['高亮路径','还原节点'],second:'nodes-path',size:[600,540]},
-  submitready:{part:'键帽',actions:['按下 Shift','松开 Shift'],second:'shift-down',size:[600,540]}
+  fpga:{part:'开发板',actions:['关闭指示灯','点亮指示灯'],second:'assets/nexys-off.webp?v=8b8acad22b',size:[900,720]},
+  ics:{part:'复古电脑',actions:['切换到终端','切换到海岸'],second:'assets/terminal.webp?v=08f6376c4b',size:[1200,800]},
+  graph:{part:'七节点图',actions:['高亮路径','还原节点'],second:'assets/nodes-path.webp?v=4732998d96',size:[600,540]},
+  submitready:{part:'键帽',actions:['按下 Shift','松开 Shift'],second:'assets/shift-down.webp?v=a252071b37',size:[600,540]}
 }
 
 function renderProjects(root, site, {icon, esc, external, links}) {
@@ -20,7 +20,7 @@ function renderProjects(root, site, {icon, esc, external, links}) {
       aria-label="${model.part}，${model.actions[0]}" aria-describedby="model-help">
       <span class="model-view${p.id==='ics'?' monitor':''}" style="aspect-ratio:${width}/${height}">
         <img src="${esc(p.model)}" width="${width}" height="${height}" alt="">
-        <img class="alternate" src="assets/${model.second}.webp" alt="" fetchpriority="low">
+        <img class="alternate" src="${model.second}" alt="" fetchpriority="low">
       </span>
       <span class="model-action" aria-hidden="true">${model.actions[0]}</span>
     </button>`
@@ -254,7 +254,7 @@ function connectModels(root) {
       frame=0
       if(!available) return
       try{
-        if(!studio) studio=new Worker('workstation.js?v=99d6c3ce94')
+        if(!studio) studio=new Worker('workstation.js?v=c546304c47')
         clearTimeout(disposeTimer)
         const model=queue.values().next().value
         queue.delete(model)
@@ -274,6 +274,7 @@ function connectModels(root) {
     const id=button.dataset.model
     const {actions,part}=projectModels[id]
     const view=button.querySelector('.model-view')
+    const alternate=view.querySelector('.alternate')
     const action=button.querySelector('.model-action')
     const on=(type,fn)=>button.addEventListener(type,fn,{signal:events.signal})
     const canvas=document.createElement('canvas')
@@ -339,9 +340,14 @@ function connectModels(root) {
       else return
       event.preventDefault()
     })
+    // Keep the first pose visible while the low-priority image is loading.
+    function updatePoster(){
+      view.classList.toggle('alternate-on',active && alternate.complete && alternate.naturalWidth>0)
+    }
+    alternate.addEventListener('load',updatePoster,{once:true,signal:events.signal})
     function toggle(){
       active=!active
-      view.classList.toggle('alternate-on',active)
+      updatePoster()
       if(id==='ics') view.classList.toggle('terminal',active)
       action.textContent=actions[Number(active)]
       button.setAttribute('aria-label',part+'，'+action.textContent)

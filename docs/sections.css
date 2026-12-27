@@ -20,9 +20,10 @@ button.qq:hover{text-decoration:underline;text-underline-offset:.26em}
   .orbit:is(:hover,:focus-within)::after {animation:starlight .65s ease-in-out}
   @keyframes starlight {50%{transform:scale(1.4) rotate(90deg)}to{transform:rotate(180deg)}}
 }
-.small>img.miniature{object-fit:contain;object-position:center;background:#f2f3f1}
+.small>img.miniature{object-fit:contain;object-position:center}
+:root:not([data-dark]) .small>img.miniature{background:#f2f3f1}
 body:not(.theme-home) a:focus-visible{outline-color:currentColor}
-/* Blend the pale grey backing baked into the models with the new page color. */
+/* Keep the light theme's original exposure and highlight ceiling. */
 :root:not([data-dark]) .theme-works :is(.model-view,.still-model,.detail-intro img){
   filter:brightness(1.035);mix-blend-mode:darken;
 }
@@ -90,6 +91,8 @@ body.theme-works{
 .model-view img,.model-view canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
 .model-view .alternate{opacity:0}
 .model-view.alternate-on .alternate{opacity:1}
+/* Transparent poses replace one another. Only the cropped CRT screen overlays its poster. */
+.model-view:has(canvas) img,.model-view.alternate-on:not(.monitor) img:first-child{visibility:hidden}
 .monitor .alternate{left:30.66667%;top:14.125%;width:34%;height:48%}
 .model-action{
   position:absolute;top:calc(100% - 6px);font-size:clamp(13px,.96vw,15px);color:var(--accent);

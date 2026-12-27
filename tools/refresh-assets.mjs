@@ -14,6 +14,8 @@ function refresh(name, pattern) {
   if (before !== after) writeFileSync(file,after)
 }
 // Update dependencies before fingerprinting their importers.
+refresh('content.js', /("model":\s*")(assets\/[\w-]+\.webp)(?:\?v=[a-f\d]+)?(?=")/g)
+refresh('sections.js', /(second:')(assets\/[\w-]+\.webp)(?:\?v=[a-f\d]+)?(?=')/g)
 refresh('workstation.js', /(importScripts\(')(miniatures\.js)(?:\?v=[a-f\d]+)?(?=')/g)
 refresh('sections.js', /(new Worker\(')(workstation\.js)(?:\?v=[a-f\d]+)?(?=')/g)
 refresh('night-sky.js', /(const source = ')(\.\/night-layers\.js)(?:\?v=[a-f\d]+)?(?=')/g)

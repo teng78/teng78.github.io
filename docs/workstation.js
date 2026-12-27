@@ -205,7 +205,8 @@ void main(){
     // Feather the ground shadow at the crop, including diagonal poses.
     vec2 edge=min(gl_FragCoord.xy,viewport-gl_FragCoord.xy)/viewport;
     shade*=smoothstep(0.,.08,min(edge.x,edge.y));
-    gl_FragColor=vec4(tint*(1.-shade),1.);
+    // Only the shadow is visible on the ground. The page supplies its color.
+    gl_FragColor=vec4(0.,0.,0.,shade);
     return;
   }
   if((model==2 || model==3) && tex.z>1.5){
@@ -271,7 +272,7 @@ function labels(){
 }
 
 function renderer(canvas) {
-  const gl=canvas.getContext('webgl',{alpha:false,antialias:true,powerPreference:'low-power'})
+  const gl=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power'})
   if(!gl) throw new Error('WebGL unavailable')
   const program=gl.createProgram()
   for(const [kind,src] of [[gl.VERTEX_SHADER,vertexSource],[gl.FRAGMENT_SHADER,fragmentSource]]){
@@ -282,7 +283,6 @@ function renderer(canvas) {
     gl.deleteShader(shader)
   }
   gl.linkProgram(program)
-  const desk=[242/255,243/255,241/255]
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
   const attributes=['position','normal','color','uv'].map(name=>gl.getAttribLocation(program,name))
@@ -291,7 +291,7 @@ function renderer(canvas) {
     const mesh=geometry()
     shape(mesh,active)
     mesh.quad(...[[-14,-14],[14,-14],[14,14],[-14,14]].map(([x,z])=>
-      mesh.vertex([x,0,z],[0,1,0],desk,1,0,0,3)))
+      mesh.vertex([x,0,z],[0,1,0],[0,0,0],1,0,0,3)))
     const [vertices,elements]=mesh.pack()
     function buffer(target,array) {
       const handle=gl.createBuffer()
@@ -333,7 +333,7 @@ function renderer(canvas) {
   const viewport=gl.getUniformLocation(program,'viewport')
   const parts=new Map()
   gl.enable(gl.DEPTH_TEST)
-  gl.clearColor(...desk,1)
+  gl.clearColor(0,0,0,0)
   return async function draw({id,angle,active,width}){
     const {kind,shape,aspect,elevation,height,center,offset,print}=models[id]
     if(!parts.has(id)){
