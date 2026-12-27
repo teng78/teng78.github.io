@@ -2,17 +2,27 @@
 function createAlbum(root, {openViewer, albumName, esc, url}) {
   const $ = selector => root.querySelector(selector)
   const grid = $('.frame-grid'), status = $('.frame-status'), note = $('.album-note')
-  const camera = $('#frame-camera'), folder = $('#frame-album'), years = $('.frame-years')
+  const camera = $('#frame-camera'), years = $('.frame-years')
+  const directory = $('.album-directory'), albums = new Map()
   const sort = $('.frame-sort')
   const layoutButtons = root.querySelectorAll('[data-layout]')
-  let photos = [], notes, visible = [], year = '', oldest = false, masonry = false
+  let photos = [], collection = [], selected = '', notes, visible = [], year = '', oldest = false, masonry = false
 
   const getYear = g => g.taken?.slice(0,4) || '未注明'
   const device = g => g.camera?.trim() || '未注明'
   function setPhotos(list, writing) {
     photos = list
     notes = writing
-    const unique = key => [...new Set(photos.map(key))]
+    albums.clear()
+    for (const photo of list) {
+      const name = albumName(photo)
+      if (!albums.has(name)) albums.set(name, [])
+      albums.get(name).push(photo)
+    }
+  }
+
+  function setFilters() {
+    const unique = key => [...new Set(collection.map(key))]
     const dates = unique(getYear).sort((a,b) => (Number(b) || 0) - (Number(a) || 0))
     years.replaceChildren(...['', ...dates].map(value => {
       const button = document.createElement('button')
@@ -24,40 +34,67 @@ function createAlbum(root, {openViewer, albumName, esc, url}) {
     const cameras = unique(device).sort((a,b) => Number(a === '未注明') - Number(b === '未注明'))
     camera.replaceChildren(new Option('全部相机',''), ...cameras.map(name => new Option(name,name)))
     camera.disabled = !cameras.length
-    const names = unique(albumName)
-    folder.replaceChildren(new Option('全部相册',''), ...names.map(name => new Option(name,name)))
-    folder.parentElement.hidden = names.length < 2
+    year = camera.value = ''
+  }
+
+  function count(total, isDirectory = false) {
+    const digits = String(total).padStart(3,'0')
+    $('.frame-count > span').textContent = isDirectory ? 'Albums' : 'Frames No.'
+    $('.frame-count b').innerHTML = [...digits].map(n => '<span>'+n+'</span>').join('')
+    $('.frame-count').setAttribute('aria-label', '共 ' + total + (isDirectory ? ' 本相册' : ' 张照片'))
+  }
+
+  function showStatus(empty, loading, error, isDirectory = false) {
+    status.hidden = !empty
+    if (!empty) return
+    $('.frame-status p').textContent = loading ? '正在载入相册…' : error ? '相册载入失败'
+      : isDirectory ? '暂无相册' : photos.length ? '没有符合条件的照片' : '暂无照片'
+    const action = $('.frame-status button')
+    action.hidden = !error && !photos.length
+    action.textContent = error ? '重新加载' : '清除筛选'
+    action.onclick = error ? () => location.reload() : () => {
+      year = camera.value = ''
+      refresh()
+      years.firstElementChild.focus()
+    }
+  }
+
+  function showAlbums(loading, error) {
+    count(albums.size, true)
+    showStatus(!albums.size, loading, error, true)
+    note.hidden = true
+    grid.replaceChildren()
+    directory.innerHTML = [...albums].map(([name, list]) => {
+      const shots = list.slice(0,3).map(g => {
+        const ratio = g.width > 0 && g.height > 0 ? g.width / g.height : 1
+        return `<img style="flex:${ratio}" src="${url(g.thumb || g.src)}" alt="" loading="lazy" decoding="async">`
+      }).join('')
+      const date = list[0].taken
+      const when = date && list.every(g => g.taken === date)
+        ? `<time datetime="${esc(date)}">${esc(date.replaceAll('-','.'))}</time>` : ''
+      return `<a href="#album/${encodeURIComponent(name)}">
+        <div class="album-cover">${shots}</div>
+        <div class="album-caption"><h2>${esc(name)}</h2><span>${list.length} 张</span>${when}
+          <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+      </a>`
+    }).join('')
   }
 
   function refresh(loading = false, error = false) {
     for (const button of years.children) button.setAttribute('aria-pressed', String(button.dataset.year === year))
-    visible = photos.filter(g => (!year || getYear(g) === year) &&
-      (!camera.value || device(g) === camera.value) && (!folder.value || albumName(g) === folder.value))
+    visible = collection.filter(g => (!year || getYear(g) === year) && (!camera.value || device(g) === camera.value))
     // Publication order breaks ties. Undated photos always follow dated ones.
     if (oldest) visible.reverse()
     visible.sort((a,b) => {
       if (!a.taken || !b.taken) return Number(!!b.taken) - Number(!!a.taken)
       return (oldest ? 1 : -1) * a.taken.localeCompare(b.taken)
     })
-    const digits = String(visible.length).padStart(3,'0')
-    $('.frame-count b').innerHTML = [...digits].map(n => '<span>'+n+'</span>').join('')
-    $('.frame-count').setAttribute('aria-label', '共 ' + visible.length + ' 张照片')
-    const group = folder.value || (folder.options.length === 2 ? folder.options[1].value : '')
+    count(visible.length)
+    const group = selected || (albums.size === 1 ? albumName(photos[0]) : '')
     note.textContent = group && (notes?.['相册/'+group] || notes?.['照片/'+group] || '')
     note.hidden = !note.textContent
-    status.hidden = !!visible.length
-    if (!visible.length) {
-      $('.frame-status p').textContent = loading ? '正在载入相册…' : error ? '相册载入失败'
-        : photos.length ? '没有符合条件的照片' : '暂无照片'
-      const action = $('.frame-status button')
-      action.hidden = !error && !photos.length
-      action.textContent = error ? '重新加载' : '清除筛选'
-      action.onclick = error ? () => location.reload() : () => {
-        history.replaceState(null, '', '#album')
-        show('')
-        years.firstElementChild.focus()
-      }
-    }
+    showStatus(!visible.length, loading, error)
     grid.innerHTML = visible.map((g,i) => {
       const size = g.width > 0 && g.height > 0 ? `width="${Number(g.width)}" height="${Number(g.height)}"` : ''
       return `<a href="#photo/${encodeURIComponent(g.id)}" aria-label="查看大图，${esc(g.title)}">
@@ -68,10 +105,25 @@ function createAlbum(root, {openViewer, albumName, esc, url}) {
     return visible
   }
 
-  function show(name, loading, error) {
+  function show(name, loading, error, isDirectory = false) {
+    selected = albums.has(name) ? name : ''
+    const title = isDirectory ? '相册' : selected || '摄影'
+    document.title = title + ' · L'
+    $('#album-title').textContent = title
+    $('#album-title').classList.toggle('album-name', !!selected)
+    $('.album-intro p').textContent = isDirectory ? 'PHOTO ALBUMS' : 'LIGHT & FRAMES'
+    $('.album-link[href="#albums"]').hidden = isDirectory
+    $('.album-link[href="#album"]').hidden = !isDirectory
+    $('.album-tools').hidden = grid.hidden = isDirectory
+    directory.hidden = !isDirectory
+    if (isDirectory) {
+      showAlbums(loading, error)
+      return []
+    }
+    directory.replaceChildren()
     $('.album-tools').inert = !!(loading || error)
-    folder.value = [...folder.options].some(o => o.value === name) ? name : ''
-    year = camera.value = ''
+    collection = albums.get(selected) || photos
+    setFilters()
     return refresh(loading, error)
   }
   years.onclick = e => {
@@ -81,10 +133,6 @@ function createAlbum(root, {openViewer, albumName, esc, url}) {
     refresh()
   }
   camera.onchange = () => refresh()
-  folder.onchange = () => {
-    history.replaceState(null, '', '#album' + (folder.value ? '/' + encodeURIComponent(folder.value) : ''))
-    refresh()
-  }
   sort.onclick = () => {
     oldest = !oldest
     sort.firstElementChild.textContent = oldest ? '最早优先' : '最新优先'
@@ -170,4 +218,106 @@ function createAlbum(root, {openViewer, albumName, esc, url}) {
   }, true)
   setPhotos([])
   return {setPhotos, show}
+}
+
+// The fitted photo swipes between frames. Once enlarged, the same gesture pans
+// a single photo. Zoom around the finger, cursor or midpoint of a pinch.
+function createPhotoZoom(viewer, step) {
+  const figure = viewer.querySelector('figure')
+  const button = viewer.querySelector('.photo-zoom')
+  const points = new Map()
+  let image, left, top, fit, scale = 0, start, moved, swipe
+  const active = () => scale > 0
+  function restore() {
+    if (!active()) return
+    image.style.removeProperty('transform')
+    viewer.classList.remove('zoomed')
+    button.title = '放大照片'
+    button.setAttribute('aria-label',button.title)
+    scale = 0
+  }
+  function reset() {
+    restore()
+    points.clear()
+  }
+  function limit(value, space) {
+    return space >= 0 ? space / 2 : Math.max(space, Math.min(value, 0))
+  }
+  function zoom(factor, to, from = to) {
+    if (button.disabled || !viewer.open) return
+    if (!active()) {
+      if (factor <= 1) return
+      image = figure.querySelector('img')
+      const rect = image.getBoundingClientRect()
+      if (!image.naturalWidth || !rect.width) return
+      fit = scale = rect.width / image.naturalWidth
+      left = rect.left
+      top = rect.top
+      for (const animation of figure.getAnimations()) animation.cancel()
+      viewer.classList.add('zoomed')
+      button.title = '还原照片'
+      button.setAttribute('aria-label',button.title)
+    }
+    const next = Math.min(Math.max(1,fit * 3), scale * factor)
+    if (next <= fit * 1.01) return restore()
+    left = limit(to.x - (from.x-left)*next/scale, viewer.clientWidth - image.naturalWidth*next)
+    top = limit(to.y - (from.y-top)*next/scale, viewer.clientHeight - image.naturalHeight*next)
+    scale = next
+    image.style.transform = `translate3d(${left}px,${top}px,0) scale(${scale})`
+  }
+  const center = () => ({x:viewer.clientWidth/2, y:viewer.clientHeight/2})
+  button.onclick = () => active() ? restore() : zoom(2.5,center())
+  viewer.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.key === '0') restore()
+    else if (['+','=','-'].includes(e.key)) zoom(e.key === '-' ? .8 : 1.25,center())
+  })
+  viewer.addEventListener('wheel', e => {
+    if (e.ctrlKey || e.metaKey || (!active() && e.target.tagName !== 'IMG')) return
+    e.preventDefault()
+    zoom(Math.exp(-Math.max(-200, Math.min(200,e.deltaY)) * .002),e)
+  },{passive:false})
+
+  const middle = (a,b) => ({x:(a.x+b.x)/2, y:(a.y+b.y)/2})
+  const distance = (a,b) => Math.max(1, Math.hypot(a.x-b.x, a.y-b.y))
+  viewer.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('button,figcaption') || points.size >= 2) return
+    if (!points.size) {
+      start = e
+      moved = false
+      swipe = !active()
+    } else {
+      moved = true
+      swipe = false
+    }
+    points.set(e.pointerId,e)
+    e.target.setPointerCapture(e.pointerId)
+  })
+  viewer.addEventListener('pointermove', e => {
+    const prev = points.get(e.pointerId)
+    if (!prev) return
+    points.set(e.pointerId,e)
+    if (distance(start,e) > 7) moved = true
+    if (points.size === 2) {
+      const other = [...points.values()].find(p => p.pointerId !== e.pointerId)
+      zoom(distance(e,other)/distance(prev,other),middle(e,other),middle(prev,other))
+    } else if (active() && moved) zoom(1,e,prev)
+  })
+  viewer.addEventListener('pointerup', e => {
+    if (!points.delete(e.pointerId) || points.size || !swipe || active()) return
+    const dx = e.x - start.x, dy = e.y - start.y
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)*1.7) {
+      moved = true
+      step(dx < 0 ? 1 : -1)
+    }
+  })
+  viewer.addEventListener('pointercancel', () => points.clear())
+  viewer.addEventListener('click', e => {
+    if (e.target.closest('button,a,figcaption')) return
+    if (moved && e.detail) e.preventDefault()
+    else if (active()) restore()
+    else if (e.target.tagName === 'IMG') zoom(2.5,e)
+  })
+  window.addEventListener('resize', reset)
+  return {active,reset}
 }

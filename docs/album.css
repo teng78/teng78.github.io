@@ -11,6 +11,10 @@ body.theme-album{
   font:700 54px/1.2 Reading,"Songti SC",SimSun,serif;letter-spacing:0;
 }
 .album-intro p{margin-top:13px;font:16px/1.4 var(--mono);letter-spacing:.225em;color:var(--muted)}
+.album-side{align-self:stretch;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:4px}
+.album-link{display:inline-flex;align-items:center;gap:.44em;font-size:16px;min-height:44px;color:var(--muted);white-space:nowrap}
+.album-link .icon{width:1.25em;height:1.25em;stroke-width:1.65}
+.album-link:hover{color:var(--ink);text-decoration:underline}
 .frame-count{display:flex;align-items:center;gap:12px;color:var(--muted);font:19px/1 var(--mono);white-space:nowrap}
 .frame-count b{display:flex;border:1px solid var(--line);color:var(--ink);font-size:22px}
 .frame-count b span{width:32px;height:33px;display:grid;place-items:center}
@@ -39,6 +43,16 @@ body.theme-album{
 .album-tools button:hover,.frame-select select:enabled:hover{background:var(--shade)}
 .album-tools [aria-pressed=true],.album-tools button[aria-pressed=true]:hover{background:var(--ink);color:var(--paper)}
 #album .album-note{margin:1.5em 0 0}
+.album-directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:42px 30px;border-top:1px solid var(--line);padding-top:40px}
+.album-directory a{display:block;min-width:0}
+.album-cover{display:flex;gap:5px;aspect-ratio:2.85}
+.album-cover img{min-width:0;width:0;height:100%;object-fit:cover;background:var(--shade)}
+.album-caption{display:flex;align-items:center;gap:.75em;color:var(--muted);font-size:16px;padding-top:14px}
+.album-caption h2{font:700 26px/1.4 Reading,"Songti SC",SimSun,serif;color:var(--ink)}
+.album-caption span{margin-right:auto;white-space:nowrap}
+.album-caption time{font:15px/1 var(--mono)}
+.album-caption .icon{color:var(--ink);stroke-width:1.7}
+.album-directory a:hover h2{text-decoration:underline;text-decoration-thickness:1px}
 .frame-grid{--columns:3;position:relative;column-gap:12px;margin-top:48px}
 .frame-grid a{display:block;position:absolute;cursor:zoom-in;background:var(--shade)}
 .frame-grid img{width:100%;height:100%;object-fit:cover;transition:opacity .2s}
@@ -50,15 +64,44 @@ body.theme-album{
 .frame-status button:hover{border-color:currentColor}
 .theme-album footer .wrap{width:auto;margin-inline:var(--edge);padding-inline:0}
 .theme-album footer .manage-link{color:var(--ink)}
+
+/* Keep the enlarged image at its intrinsic size and pan within the dialog. */
+#viewer .photo-zoom{left:3vw;top:4vh}
+#viewer .photo-zoom:disabled{opacity:.42;cursor:wait}
+#viewer .photo-zoom svg{stroke-width:1.8}
+#viewer .photo-status{position:absolute;z-index:1;top:4vh;left:50%;transform:translateX(-50%);font-size:16px}
+#viewer .photo-status span,#viewer .photo-status button{
+  display:block;padding:9px 14px;color:white;background:#161616dc;white-space:nowrap;border-radius:4px;
+}
+#viewer .photo-status span{animation:photo-wait .15s .45s backwards}
+#viewer .photo-status button{text-decoration:underline;text-underline-offset:4px}
+@keyframes photo-wait{from{opacity:0}}
+#viewer img{cursor:zoom-in;touch-action:none;user-select:none;-webkit-user-drag:none}
+#viewer figure[aria-busy] img{cursor:progress}
+#viewer.zoomed figure{position:absolute;inset:0;max-width:none;overflow:hidden;touch-action:none;cursor:grab}
+#viewer.zoomed img{position:absolute;left:0;top:0;max-width:none;max-height:none;transform-origin:0 0;cursor:grab}
+#viewer.zoomed :is(img,figure):active{cursor:grabbing}
+#viewer.zoomed figcaption,#viewer.zoomed .plus{visibility:hidden}
+#viewer.zoomed .circle{background:#111b;border-color:#fffa}
+#viewer.zoomed .circle:hover{background:#111}
 @media(min-width:1150px){.frame-grid{--columns:4}}
 @media(max-width:1050px){
   .album-filters{flex-basis:100%}
 }
 @media(max-width:760px){
+  #viewer .photo-zoom{left:5vw;top:max(12px,env(safe-area-inset-top))}
+  #viewer .photo-status{top:max(12px,env(safe-area-inset-top));font-size:14px}
   body.theme-album{font-size:16px}
   .album-intro{padding:36px 0}
   .album-intro h1{font-size:42px}
   .album-intro p{margin-top:10px;font-size:12px;letter-spacing:.18em}
+  .album-link{font-size:14px}
+  .album-side{gap:0}
+  .album-directory{grid-template-columns:1fr;gap:30px;padding-top:28px}
+  .album-cover{gap:4px}
+  .album-caption{padding-top:10px;font-size:14px;gap:.6em}
+  .album-caption h2{font-size:22px}
+  .album-caption time{font-size:13px}
   .frame-count{font-size:14px;gap:7px}
   .frame-count b{font-size:17px}
   .frame-count b span{width:23px;height:26px}
@@ -71,6 +114,7 @@ body.theme-album{
   .frame-status{min-height:25vh}
 }
 @media(max-width:600px){
+  .album-intro h1.album-name{font-size:clamp(24px,8vw,42px)}
   .frame-grid{--columns:2}
   .album-tools{font-size:15px}
   .frame-years:has(:nth-child(3)){flex-basis:100%}

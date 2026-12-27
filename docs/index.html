@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="alternate" type="application/rss+xml" title="L 的随笔" href="feed.xml">
-  <link rel="preload" as="font" type="font/woff2" href="assets/harbor.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/harbor.woff2?v=ee289a6bc2" crossorigin>
   <script>
     // Apply the saved theme before the first paint.
     let darkPreference = null
@@ -23,11 +23,11 @@
     }
     document.documentElement.toggleAttribute('data-dark', prefersDark())
   </script>
-  <link rel="stylesheet" href="style.css?v=4132a4c138">
+  <link rel="stylesheet" href="style.css?v=4c36a3e848">
   <link rel="stylesheet" href="responsive.css?v=17978f3655">
   <link rel="stylesheet" href="sections.css?v=eb97e1a5f0">
   <link rel="stylesheet" href="courses.css?v=d34ba5dee6">
-  <link rel="stylesheet" href="album.css?v=9305e3eecf">
+  <link rel="stylesheet" href="album.css?v=3bbde93286">
   <link rel="stylesheet" href="notes.css?v=d108332201">
   <link rel="stylesheet" href="portfolio.css?v=4dcffe23d9">
   <link rel="stylesheet" href="home.css?v=3b15bda0f5">
@@ -35,13 +35,13 @@
   <script defer src="courses.js?v=6de6b8e0fb"></script>
   <script defer src="sections.js?v=8c80914f95"></script>
   <script defer src="path-demo.js?v=2baf745d3c"></script>
-  <script defer src="album.js?v=6cbb790d1b"></script>
+  <script defer src="album.js?v=767772f7cd"></script>
   <script defer src="reading.js?v=d0f0a0779e"></script>
   <script defer src="notes.js?v=bc0cc1c108"></script>
   <script defer src="night-sky.js?v=4252fa9cff"></script>
-  <script defer src="motion.js?v=f9b8e11cbe"></script>
+  <script defer src="motion.js?v=e247d2303f"></script>
   <script defer src="home.js?v=50b9782184"></script>
-  <script defer src="app.js?v=f5e5bb0f34"></script>
+  <script defer src="app.js?v=220ab5062b"></script>
 </head>
 <body>
   <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -64,7 +64,7 @@
     <a href="#home" class="logo" aria-label="L 的首页"><img src="assets/avatar.jpg" alt="" width="56" height="56" fetchpriority="high"><span>L</span></a>
     <button class="menu" type="button" aria-expanded="false" aria-controls="navigation"><span>目录</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg></button>
     <nav aria-label="主导航" id="navigation">
-      <a href="#home" aria-current="page">首页</a><a href="#works">GitHub项目</a><a href="#courses">课程网站</a><a href="#album">相册</a><a href="#posts">手记</a><a href="#about">关于</a>
+      <a href="#home" aria-current="page">首页</a><a href="#works">GitHub项目</a><a href="#courses">课程网站</a><a href="#album">摄影</a><a href="#posts">手记</a><a href="#about">关于</a>
     </nav>
     <button class="theme-toggle" type="button" aria-label="深色模式" aria-pressed="false">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.9A9.2 9.2 0 0 1 11.1 3 9.3 9.3 0 1 0 21 12.9Z"/></svg>
@@ -130,14 +130,17 @@
     </div>
     <section id="album" aria-labelledby="album-title" hidden>
       <div class="album-intro">
-        <div><h1 id="album-title">相册</h1><p lang="en">LIGHT &amp; FRAMES</p></div>
-        <div class="frame-count" role="status" aria-atomic="true"><span lang="en">Frames No.</span><b></b></div>
+        <div><h1 id="album-title">摄影</h1><p lang="en">LIGHT &amp; FRAMES</p></div>
+        <div class="album-side">
+          <a class="album-link" href="#albums"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M6 3h12M3 18l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="10.8" r="1"/></svg>相册</a>
+          <a class="album-link" href="#album" hidden><svg class="icon prev" aria-hidden="true"><use href="#arrow"/></svg>全部照片</a>
+          <div class="frame-count" role="status" aria-atomic="true"><span lang="en">Frames No.</span><b></b></div>
+        </div>
       </div>
       <div class="album-tools">
         <div class="album-filters">
           <div class="frame-years" role="group" aria-label="拍摄年份"></div>
           <label class="frame-select"><select id="frame-camera" aria-label="筛选相机"></select></label>
-          <label class="frame-select" hidden><select id="frame-album" aria-label="筛选相册"></select></label>
         </div>
         <div class="frame-options">
           <button type="button" class="frame-sort"><span>最新优先</span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></button>
@@ -148,6 +151,7 @@
         </div>
       </div>
       <p class="album-note" hidden></p>
+      <div class="album-directory" hidden></div>
       <div class="frame-grid"></div>
       <div class="frame-status" role="status">
         <svg viewBox="0 0 64 52" aria-hidden="true"><path d="M5 15a4 4 0 0 1 4-4h10l4-6h18l4 6h10a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4Z"/><circle cx="32" cy="28" r="12"/><path d="M48 18h4M11 7h4"/></svg>
@@ -183,6 +187,10 @@
   <footer><div class="wrap"><div class="signature"><span>© <span id="year"></span> L</span><a href="mailto:17852058303@163.com">17852058303@163.com</a><button type="button" class="qq" aria-label="复制 QQ 号 3514049871" aria-live="polite">QQ 3514049871</button></div><a href="manage/" class="manage-link">内容管理</a><a href="#home" class="text-link">返回首页 <svg class="icon prev"><use href="#down"/></svg></a></div></footer>
   <dialog id="viewer" aria-label="大图浏览">
     <button class="close circle" aria-label="关闭大图"><svg class="icon"><use href="#close"/></svg></button>
+    <button class="photo-zoom circle" aria-label="放大照片" title="放大照片" disabled>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path class="plus" d="M10 7v6"/></svg>
+    </button>
+    <div class="photo-status" role="status"><span>正在加载高清图…</span><button type="button" hidden>重试高清图</button></div>
     <button class="previous circle" aria-label="上一张"><svg class="icon prev"><use href="#arrow"/></svg></button>
     <figure><img alt=""><figcaption aria-live="polite"></figcaption></figure>
     <button class="next circle" aria-label="下一张"><svg class="icon"><use href="#arrow"/></svg></button>

@@ -2,7 +2,7 @@
 
 **[L 的个人作品集与博客](https://teng78.github.io/)** 里有一册可以动手玩的[课程手册](https://teng78.github.io/#courses)。按下回车键看 `hello` 如何运行，或在八座小岛之间找一条去灯塔的最短路。
 
-[首页](https://teng78.github.io/) · [GitHub项目](https://teng78.github.io/#works) · [课程网站](https://teng78.github.io/#courses) · [相册](https://teng78.github.io/#album) · [手记](https://teng78.github.io/#posts) · [关于](https://teng78.github.io/#about)
+[首页](https://teng78.github.io/) · [GitHub项目](https://teng78.github.io/#works) · [课程网站](https://teng78.github.io/#courses) · [摄影](https://teng78.github.io/#album) · [相册](https://teng78.github.io/#albums) · [手记](https://teng78.github.io/#posts) · [关于](https://teng78.github.io/#about)
 
 网站用原生 HTML、CSS 和 JavaScript 编写。GitHub Pages 直接发布 `main` 分支的 [docs](docs/) 目录，部署进度见 [Actions](https://github.com/teng78/teng78.github.io/actions)。
 
@@ -61,7 +61,9 @@ Windows 可选用 `Connect.cmd`，确认后仅为当前用户注册 `teng78-blog
 
 相册和随笔的清单为 [docs/library.json](docs/library.json)。正文在 `docs/posts`，用户图片在 `docs/media`。保留已有 ID 即可沿用文章和大图分享链接。页面路由和展示逻辑见 `docs/app.js` 与 `docs/sections.js`。管理界面位于 `docs/manage`，本机入口为 `manage.mjs`。
 
-相册的筛选和布局见 [docs/album.js](docs/album.js) 与 [docs/album.css](docs/album.css)。`#album` 展示全部照片，`#album/<相册名>` 打开指定相册，`#photo/<id>` 打开单张大图。可按拍摄年份、相机和相册组合筛选，按日期排序，切换等高排版和瀑布流。未填写拍摄日期的照片排在有日期的照片之后。浏览大图时用方向键或左右滑动切换，按 Esc 返回筛选结果。
+摄影页的筛选和布局见 [docs/album.js](docs/album.js) 与 [docs/album.css](docs/album.css)。`#album` 展示全部照片，点右上角「相册」进入 `#albums`，每本相册取最近加入的三张照片做封面。`#album/<相册名>` 打开指定相册，`#photo/<id>` 打开单张大图。可按拍摄年份和相机筛选，按日期排序，切换等高排版和瀑布流。未填写拍摄日期的照片排在有日期的照片之后。
+
+大图先显示预览，高清图加载后可点按照片或放大镜放大，拖动查看细节。支持双指缩放、滚轮及加减键，按 0 还原。正常大小时可用方向键或左右滑动切换，按 Esc 退出放大或返回筛选结果。
 
 [手记](https://teng78.github.io/#posts)按日期倒序排列，最新一篇展示封面和正文试读。从第二篇开始，较早的文章按年归档。第一篇《语言的诅咒》使用原有的 [分享封面](docs/posts/language-curse/cover.jpg)。封面中已有篇名与日期，图片缺失时会自动换成文字标题。列表和正文由 [notes.js](docs/notes.js) 与 [notes.css](docs/notes.css) 渲染。
 

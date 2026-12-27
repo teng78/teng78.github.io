@@ -1,5 +1,5 @@
-@font-face{font-family:Harbor;src:url(assets/harbor.woff2) format("woff2");font-weight:100 900;font-display:swap}
-@font-face{font-family:Reading;src:url(assets/reader.woff2) format("woff2");font-weight:470;font-display:swap}
+@font-face{font-family:Harbor;src:url(assets/harbor.woff2?v=ee289a6bc2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Reading;src:url(assets/reader.woff2?v=d9f886dccc) format("woff2");font-weight:470;font-display:swap}
 :root{
   --mast-h:91px;--edge:max(24px,(100% - 1248px)/2);
   --paper:#f8f8f8;--text:#0e0e0e;--subtle:#565656;--rule:#dcdcdc;--shade:#ededed;

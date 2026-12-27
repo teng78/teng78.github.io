@@ -14,6 +14,7 @@ function refresh(name, pattern) {
   if (before !== after) writeFileSync(file,after)
 }
 // Update dependencies before fingerprinting their importers.
+refresh('style.css', /(url\()(assets\/[\w-]+\.woff2)(?:\?v=[a-f\d]+)?(?=\))/g)
 refresh('content.js', /("model":\s*")(assets\/[\w-]+\.webp)(?:\?v=[a-f\d]+)?(?=")/g)
 refresh('sections.js', /(second:')(assets\/[\w-]+\.webp)(?:\?v=[a-f\d]+)?(?=')/g)
 refresh('workstation.js', /(importScripts\(')(miniatures\.js)(?:\?v=[a-f\d]+)?(?=')/g)
@@ -23,5 +24,5 @@ for (const name of ['manage/import.js','manage/admin.js']) {
   refresh(name, /(from ')(\.\/[\w-]+\.js)(?:\?v=[a-f\d]+)?(?=')/g)
 }
 for (const name of ['index.html','manage/index.html']) {
-  refresh(name, /((?:src|href)=")([\w./-]+\.(?:js|css))(?:\?v=[a-f\d]+)?(?=")/g)
+  refresh(name, /((?:src|href)=")([\w./-]+\.(?:js|css|woff2))(?:\?v=[a-f\d]+)?(?=")/g)
 }

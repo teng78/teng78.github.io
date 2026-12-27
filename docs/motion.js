@@ -163,7 +163,7 @@ function createSiteMotion(preference, site) {
   return {mark,swap}
 }
 
-// Keep the last decoded image visible until the new one is ready.
+// A cached preview can arrive well before the high-resolution photo.
 function createPhotoMotion(preference) {
   const pending = new WeakMap()
   const playing = new Set()
@@ -178,33 +178,12 @@ function createPhotoMotion(preference) {
       done?.()
     }
   }
-  return async function replace(figure, photo, direction) {
-    const image = new Image()
-    image.alt = photo.alt || photo.title
-    image.src = photo.src
-    pending.set(figure,image)
-    figure.setAttribute('aria-busy','true')
+  function display(figure, image, direction) {
     const previous = figure.querySelector('img')
-    // Show the thumbnail straight away when opening from the wall.
-    if (!direction) {
-      previous.alt = image.alt
-      previous.src = photo.thumb || photo.src
-    }
-    try {
-      await image.decode()
-    } catch {
-      // A broken original should never leave the previous photograph labelled
-      // as the next one. Show the thumbnail, or the image's own alt text.
-      if (photo.thumb) image.src = photo.thumb
-    }
-    if (pending.get(figure) !== image || !figure.isConnected) return
-    pending.delete(figure)
-    figure.removeAttribute('aria-busy')
     const stage = figure.closest('dialog')
-    if (!stage.open) return
     const animate = direction && !preference.matches && previous.naturalWidth && figure.offsetWidth
-    stage.querySelector('.departing')?.remove()
     if (animate) {
+      stage.querySelector('.departing')?.remove()
       const ghost = document.createElement('div')
       ghost.className = 'departing'
       ghost.inert = true
@@ -222,5 +201,47 @@ function createPhotoMotion(preference) {
       play(figure,[{opacity:.22,transform:`translateX(${direction*16}px)`},{opacity:1,transform:'none'}],235)
     }
     previous.replaceWith(image)
+  }
+  return async function replace(figure, photo, direction) {
+    const stage = figure.closest('dialog')
+    const status = stage.querySelector('.photo-status')
+    const zoom = stage.querySelector('.photo-zoom')
+    zoom.disabled = true
+    status.hidden = false
+    status.querySelector('button').hidden = true
+    status.querySelector('span').hidden = false
+    figure.setAttribute('aria-busy','true')
+    const make = src => {
+      const img = new Image()
+      img.alt = photo.alt || photo.title
+      img.draggable = false
+      img.fetchPriority = 'high'
+      img.src = src
+      return img
+    }
+    const image = make(photo.src)
+    const preview = photo.thumb && photo.thumb !== photo.src ? make(photo.thumb) : null
+    pending.set(figure,image)
+    const current = () => pending.get(figure) === image && stage.open
+    if (!direction) display(figure, preview || image, 0)
+    else if (preview) {
+      preview.decode().then(() => {
+        if (!current()) return
+        display(figure, preview, direction)
+        direction = 0
+      }).catch(() => {})
+    }
+    let ready = true
+    try { await image.decode() } catch { ready = false }
+    if (!current()) return
+    pending.delete(figure)
+    if (ready) {
+      if (image !== figure.querySelector('img')) display(figure, image, direction)
+    } else if (direction) display(figure, preview || image, 0)
+    figure.removeAttribute('aria-busy')
+    status.hidden = ready
+    status.querySelector('span').hidden = true
+    status.querySelector('button').hidden = ready
+    zoom.disabled = !ready
   }
 }

@@ -3,7 +3,7 @@
   const $ = (s, el = document) => el.querySelector(s)
   const $$ = (s, el = document) => [...el.querySelectorAll(s)]
   const home = $('#homepage'), inner = $('.inner'), page = $('#page'), viewer = $('#viewer')
-  const screens = { home:'首页', works:'GitHub项目', courses:'课程网站', album:'相册', posts:'手记', about:'关于' }
+  const screens = { home:'首页', works:'GitHub项目', courses:'课程网站', album:'摄影', posts:'手记', about:'关于' }
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   function setTheme(section, name) {
     document.body.className = (section==='home' ? '' : 'subpage ') + 'theme-' + section
@@ -105,6 +105,7 @@
   const credit = g => g.url ? external(g.url, esc(g.credit || site.name) + icon('out'), 'author') : esc(g.credit || site.name)
   const albumName = g => g.album?.trim() || '日常'
   const album = createAlbum($('#album'), {openViewer, albumName, esc, url})
+  const photoZoom = createPhotoZoom(viewer, step)
   let returnPoint
   function openViewer(group, id) {
     items = group
@@ -113,10 +114,12 @@
     showImage(id)
   }
   function showImage(id, direction = 0) {
+    photoZoom.reset()
     currentImage = items.findIndex(g => g.id === id)
     const g = items[currentImage]
     document.title = g.title + ' · L 的影像'
-    const details = [albumName(g), g.place || g.pin?.city, g.taken, g.camera]
+    const place = g.place || g.pin?.city
+    const details = [albumName(g), place === albumName(g) ? '' : place, g.taken, g.camera]
     $('figcaption',viewer).innerHTML = `<strong>${esc(g.title)}</strong><span>${[...details.filter(Boolean).map(esc), credit(g)].join(' · ')}</span><small>${currentImage + 1} / ${items.length}</small>`
     for (const b of $$('.previous, .next', viewer)) b.hidden = items.length < 2
     replacePhoto($('figure',viewer),g,direction)
@@ -141,26 +144,18 @@
   $('.close', viewer).onclick = closeImage
   $('.previous', viewer).onclick = () => step(-1)
   $('.next', viewer).onclick = () => step(1)
-  viewer.addEventListener('cancel', e => { e.preventDefault(); closeImage() })
-  viewer.onclick = e => { if (e.target === viewer) closeImage() }
+  $('.photo-status button', viewer).onclick = () => showImage(items[currentImage].id)
+  viewer.addEventListener('cancel', e => {
+    e.preventDefault()
+    if (photoZoom.active()) photoZoom.reset()
+    else closeImage()
+  })
+  viewer.onclick = e => { if (e.target === viewer && !e.defaultPrevented) closeImage() }
   viewer.onkeydown = e => {
     if (e.altKey || e.metaKey || e.ctrlKey || !['ArrowLeft','ArrowRight'].includes(e.key)) return
     e.preventDefault()
     step(e.key === 'ArrowLeft' ? -1 : 1)
   }
-  function onSwipe(root, move) {
-    let start
-    root.addEventListener('touchstart', e => { start = e.touches.length === 1 ? e.touches[0] : null }, {passive:true})
-    root.addEventListener('touchcancel', () => { start = null }, {passive:true})
-    root.addEventListener('touchend', e => {
-      if (!start || e.touches.length) return
-      const dx = e.changedTouches[0].clientX - start.clientX
-      const dy = e.changedTouches[0].clientY - start.clientY
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.7) move(dx < 0 ? 1 : -1, e.target)
-      start = null
-    }, {passive:true})
-  }
-  onSwipe(viewer, step)
   function showHighlights() {
     const highlights = site.gallery.slice(0,3)
     $('#highlights').hidden = !highlights.length
@@ -216,7 +211,7 @@
       return
     }
     const article = name === 'post' && site.posts.find(p=>p.id === id)
-    const section = name === 'photo' ? 'album'
+    const section = name === 'photo' || name === 'albums' ? 'album'
       : name === 'post' ? 'posts' : name === 'projects' || name === 'work' ? 'works'
       : Object.hasOwn(screens,name) ? name : 'home'
     navigation.mark(section)
@@ -231,7 +226,10 @@
   }
   function render({name,id,section,art,article,initial}) {
     const wasOpen = viewer.open
-    if (wasOpen && !art) viewer.close()
+    if (wasOpen && !art) {
+      photoZoom.reset()
+      viewer.close()
+    }
     if (!$('#posts').hidden) journal.close(section !== 'posts')
     document.title = article ? article.title + ' · L' : section === 'home' ? defaultTitle : screens[section] + ' · L'
     setTheme(section,name)
@@ -267,8 +265,8 @@
       } else closeProjects=renderProjects(page,site,{icon,esc,external,links})
     } else if (section === 'album') {
       if (!wasOpen || returnPoint?.hash !== location.hash) {
-        items = album.show(name === 'photo' ? '' : id, loading, site.loadError)
-      }
+        items = album.show(name === 'album' ? id : '', loading, site.loadError, name === 'albums')
+      } else document.title = $('#album-title').textContent + ' · L'
       if (art) {
         returnPoint = null
         showImage(id)
@@ -324,6 +322,6 @@
   loading = false
   if (!site.loadError) updateHomeStats(site)
   if ($('#featured').childElementCount) showHighlights()
-  if (/^#(album|photo|posts?)([/?]|$)/.test(location.hash)) route(true)
+  if (/^#(albums?|photo|posts?)([/?]|$)/.test(location.hash)) route(true)
   if (/^#work\//.test(location.hash) && site.projects.some(p=>p.note && location.hash==='#work/'+p.id)) route(true)
 })()
