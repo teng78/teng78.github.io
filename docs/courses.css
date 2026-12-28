@@ -1,4 +1,4 @@
-/* Two labs share a physical spread. Only the turning leaves get composited. */
+/* The labs share a physical spread. Only the turning leaves get composited. */
 body.theme-courses{
   --ink:#1e3d36;--accent:#277963;--deep:#1c624e;--muted:#455e54;--line:#c6d0bd;
   color:var(--ink);
@@ -18,7 +18,7 @@ body.theme-courses{
   content:"";position:absolute;inset:54% -5% -15%;z-index:-1;
   background:url(assets/course-brush.png) center/100% 100% no-repeat;
 }
-.course-heading img{width:27%;height:auto;margin-right:auto;margin-bottom:1em}
+.course-heading img{width:27%;min-width:0;height:auto;margin-right:auto;margin-bottom:1em}
 .course-tabs{display:flex;gap:.48em;align-self:flex-end}
 .course-tabs button{
   --tab:#21654e;display:flex;align-items:center;justify-content:center;gap:.55em;
@@ -27,7 +27,8 @@ body.theme-courses{
   border-radius:11px 11px 0 0;border:1px solid #b2bdad;
   transform-origin:bottom;transition:transform .2s,color .2s,background-color .2s;
 }
-.course-tabs button:nth-child(2){--tab:#225a77;background:#dce5e6;border-color:#b4c2c2;color:#20485f}
+.course-tabs [id=tab-graph-lab]{--tab:#225a77;background:#dce5e6;border-color:#b4c2c2;color:#20485f}
+.course-tabs [id=tab-logic-lab]{--tab:#5b438d;background:#e9e3f2;border-color:#c4b6d6;color:#493565}
 .course-tabs button[aria-selected=true]{background:var(--tab);color:#fffef2;border-color:var(--tab);transform:translateY(-4px)}
 .course-tabs .icon{width:1.24em;height:1.24em;stroke-width:1.7}
 .course-tabs button:focus-visible{outline-offset:2px;z-index:1}
@@ -49,11 +50,15 @@ body.theme-courses{
   border-image:url(assets/book-edge.png) 0 18 28 / 0 18px 28px / 0 0 10px stretch;
 }
 .course-spread:has(#book-graph-lab:not([inert]))::before{background-color:#225a77;border-color:#183a4c}
+.course-spread:has(#book-logic-lab:not([inert]))::before{background-color:#5b438d;border-color:#402d64}
 .course-book{grid-area:1/1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
 .course-book[inert]:not(.turning){visibility:hidden}
 .course-book.turning{pointer-events:none}
 .course-book.turning,.course-book.turning>div{backface-visibility:hidden}
 .course-book[data-course=graph-lab]{--ink:#1c3f54;--accent:#267394;--deep:#225a77;--muted:#425d69;color:var(--ink)}
+.course-book[data-course=logic-lab]{
+  --ink:#342753;--accent:#7653a8;--deep:#5b438d;--muted:#574c67;--line:#d9d1e3;color:var(--ink)
+}
 .course-lab,.course-copy{
   position:relative;display:flex;min-width:0;flex-direction:column;justify-content:center;
   background:#fffef8;border:1px solid #d5d4c3;
@@ -67,7 +72,7 @@ body.theme-courses{
 .course-lab::before{content:"";position:absolute;inset:5px;pointer-events:none;background:url(assets/course-grid.png)}
 .course-lab h3{font:470 clamp(20px,1.68vw,29px)/1.55 Reading,"Songti SC",serif;text-align:center;letter-spacing:.025em;-webkit-text-stroke:.018em}
 .experiment{width:100%;text-align:center}
-.lab-board,.lab-route{width:100%;position:relative;container-type:inline-size;margin:1.4em auto 1em}
+.lab-board,.lab-route,.lab-adder{width:100%;position:relative;container-type:inline-size;margin:1.4em auto 1em}
 .experiment img{display:block;width:100%;height:auto;pointer-events:none;user-select:none}
 .signal{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .signal path{opacity:0;stroke:#fffa94;fill:none;stroke-width:9;stroke-linecap:round;stroke-dasharray:.42 1.15}
@@ -110,6 +115,42 @@ body.theme-courses{
 .lab-step.passed b{background:#c8e6d8}
 .lab-step[aria-pressed=true] b,.lab-step:hover b{background:var(--deep);color:white;border-color:var(--deep)}
 .lab-step[aria-pressed=true]{color:var(--deep)}
+/* Match the switches and display to the angled 1200 × 640 half-adder board. */
+.bit-key{
+  position:absolute;left:22.27%;top:33.29%;translate:-50% -50%;
+  width:20.333%;height:32%;min-height:44px;border-radius:15%;
+}
+.bit-key+.bit-key{left:25.1%;top:65.44%}
+.bit-key::before{
+  content:attr(data-label);position:absolute;left:-12%;top:80%;translate:-50% -50%;rotate:-5deg;
+  font:700 4.6cqw/1 Arial,sans-serif;color:#fff7db;
+}
+.bit-key img{position:absolute;left:0;top:50%;translate:0 -50%}
+.bit-key[aria-pressed=true] img:first-child,.bit-key[aria-pressed=false] img:last-child{visibility:hidden}
+.bit-key:focus-visible{outline-color:#191124;box-shadow:0 0 0 4px white;outline-offset:4px}
+@media(prefers-reduced-motion:no-preference){
+  .bit-key img{transition:transform .13s}
+  @media(hover:hover){.bit-key:hover img{transform:translateY(-3%)}}
+  .bit-key:active img{transform:translateY(7%)}
+}
+.adder-screen{
+  position:absolute;left:77.12%;top:40.21%;width:18%;height:15.625%;pointer-events:none;
+  display:flex;justify-content:space-evenly;transform:translate(-50%,-50%) skewY(-4.87deg);
+}
+.adder-screen svg{height:100%;width:auto;fill:none;stroke:#ffbb5b;stroke-width:10}
+.adder-screen svg+svg{stroke:#87ffce}
+.adder-screen .middle,.adder-screen [data-bit="1"] .zero{opacity:.12}
+.adder-result{
+  position:relative;display:flex;align-items:center;justify-content:center;gap:1.2em;min-height:44px;
+  margin-top:.55em;font-size:clamp(14px,1.07vw,18px);color:var(--deep);
+}
+.adder-result b{font:600 1.22em/1.3 Consolas,monospace;white-space:nowrap}
+.adder-result span{display:inline-flex;align-items:center;gap:.48em}
+.adder-result strong{
+  display:grid;place-items:center;border-radius:50%;width:1.8em;height:1.8em;
+  background:#ffe6be;color:#794307;font-family:Consolas,monospace;
+}
+.adder-result span+span strong{background:#d2f3e6;color:#11594c}
 /* Exact bridge centres in the 1200 × 640 island model. */
 .lab-route svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .lab-route path{stroke:#ce411a;stroke-width:13;stroke-linecap:round;fill:none;stroke-dasharray:1 1}
@@ -146,6 +187,8 @@ body.theme-courses{
 .course-art{width:66%;height:auto;align-self:center;margin-bottom:1.32em}
 .course-copy header{display:flex;align-items:baseline;flex-wrap:wrap;gap:.28em .85em;container-type:inline-size}
 .course-copy h2{font:470 clamp(29px,8.3cqw,47px)/1.25 Reading,"Songti SC",serif;letter-spacing:.025em;-webkit-text-stroke:.023em}
+.course-book[data-course=logic-lab] header{column-gap:.6em}
+.course-book[data-course=logic-lab] h2{font-size:min(6.9cqw,40px)}
 .course-copy header span{
   color:var(--deep);font:italic clamp(19px,5.5cqw,31px)/1.25 Georgia,serif;
   background:url(assets/course-brush.png) center bottom/100% 55% no-repeat;
@@ -171,6 +214,7 @@ body.theme-courses{
 .course-copy .course-links a:first-child:focus-visible{outline-color:var(--deep)}
 @media(min-width:761px) and (max-width:1100px){
   .theme-courses .inner{width:91vw}
+  .course-tabs button{padding-inline:.95em}
   .course-spread{--margin:2.4vw}
   .course-copy h2{font-size:8.3cqw}
   .course-copy header span{font-size:5.6cqw}
@@ -184,16 +228,17 @@ body.theme-courses{
   .course-heading{display:grid;grid-template-columns:1fr 40%;padding:0;gap:0}
   .course-heading h1{font-size:clamp(30px,8.4vw,45px);margin:0 0 .56em}
   .course-heading img{width:100%;margin-bottom:.9em}
-  .course-tabs{grid-column:1/-1;justify-content:center;gap:.48em}
-  .course-tabs button{font-size:clamp(14px,3.68vw,17px);padding:.66em .88em .9em;min-height:46px}
+  .course-tabs{grid-column:1/-1;justify-content:center;gap:.34em}
+  .course-tabs button{font-size:clamp(13px,3.55vw,17px);gap:.34em;padding:.66em 1.8vw .9em;min-height:46px}
   .course-spread{--margin:5%;touch-action:manipulation}
   .course-spread::after{background:none}
   .course-book{grid-template-columns:1fr;grid-template-rows:auto 1fr}
   .course-lab{border-radius:12px 12px 0 0;padding-block:1.36em 1.12em}
   .course-lab h3{font-size:clamp(16px,4.6vw,21px)}
-  .lab-board,.lab-route{margin:1em auto .6em}
+  .lab-board,.lab-route,.lab-adder{margin:1em auto .6em}
   .lab-note{font-size:14px}
-  .lab-steps,.route-actions{margin:.23em 0 0}
+  .lab-steps,.route-actions,.adder-result{margin:.23em 0 0}
+  .adder-result{gap:.85em}
   .lab-steps{gap:.26em;font-size:13px}
   .lab-step{gap:.26em}
   .lab-step b{font-size:.93em}
@@ -207,4 +252,11 @@ body.theme-courses{
   .syllabus{margin-bottom:1.15em}
   .course-links{justify-content:center;gap:.32em .78em;font-size:14px}
   .course-links a:first-child{padding-inline:.96em;gap:.5em}
+}
+@media(max-width:359px){
+  .course-tabs .icon{display:none}
+  .course-tabs button{font-size:14px;padding-inline:.62em}
+  .adder-result{gap:.66em;font-size:13px}
+  .course-links{font-size:13px;column-gap:.68em}
+  .course-links a:first-child{padding-inline:.8em}
 }

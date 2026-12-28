@@ -1,13 +1,15 @@
 // Each subject has a left-hand experiment and a right-hand course index.
-// Both spreads share their grid tracks. Turning the page keeps the exercise
+// All spreads share their grid tracks. Turning the page keeps the exercise
 // state and does not change the height of the book.
 function renderCourses(root, courses, {esc, icon, external, id, onSelect}) {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const narrow=matchMedia('(max-width:760px)')
-  const experiments={'ics-lab':computerLab, 'graph-lab':bridgeLab}
-  const stamp = id => id==='ics-lab'
-    ? '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4M7 8l3 2.5L7 13m6 0h4"/>'
-    : '<circle cx="5" cy="15" r="3"/><circle cx="13" cy="5" r="3"/><circle cx="19" cy="18" r="3"/><path d="M7 12.5l4-5m3.5.3 3.2 7.4M8 16l8 1.4"/>'
+  const experiments={'ics-lab':computerLab, 'graph-lab':bridgeLab, 'logic-lab':adderLab}
+  const stamps={
+    'ics-lab':'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4M7 8l3 2.5L7 13m6 0h4"/>',
+    'graph-lab':'<circle cx="5" cy="15" r="3"/><circle cx="13" cy="5" r="3"/><circle cx="19" cy="18" r="3"/><path d="M7 12.5l4-5m3.5.3 3.2 7.4M8 16l8 1.4"/>',
+    'logic-lab':'<path d="M2 8h4m-4 8h4M6 5h6a7 7 0 0 1 0 14H6zM19 12h3"/>'
+  }
   let current=Math.max(0,courses.findIndex(course=>course.id===id)), turn
   root.innerHTML=`<div class="course-page">
     <header class="course-heading">
@@ -15,7 +17,7 @@ function renderCourses(root, courses, {esc, icon, external, id, onSelect}) {
       <img src="assets/paper-flight.svg" width="440" height="86" alt="">
       <div class="course-tabs" role="tablist" aria-label="选择课程">
         ${courses.map((c,i)=>`<button type="button" role="tab" id="tab-${esc(c.id)}" aria-controls="book-${esc(c.id)}" aria-selected="${i===current}" tabindex="${i===current ? 0 : -1}">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${stamp(c.id)}</svg>${esc(c.tab || c.title)}
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${stamps[c.id] || '<path d="M5 3h14v18l-7-5-7 5z"/>'}</svg>${esc(c.tab || c.title)}
         </button>`).join('')}
       </div>
     </header>
@@ -183,6 +185,55 @@ function computerLab(host,reduced) {
   }
   steps.forEach((button,i)=>{button.onclick=()=>show(i+1)})
   show(0)
+}
+
+function adderLab(host) {
+  // The right two segments stay lit for both 0 and 1.
+  const digit=`<svg viewBox="0 0 60 96" aria-hidden="true">
+    <path d="M53 12v29m0 14v29"/>
+    <path class="zero" d="M14 6h32M7 12v29m0 14v29m7 6h32"/>
+    <path class="middle" d="M14 48h32"/>
+  </svg>`
+  host.innerHTML=`<div class="lab-adder" role="group" aria-label="半加器输入">
+      <img src="assets/lab-adder.webp" width="1200" height="640" alt="半加器实验板，异或门计算和位，与门计算进位">
+      ${['A','B'].map(label=>`<button type="button" class="bit-key" aria-label="输入 ${label}" data-label="${label}">
+        <img src="assets/bit-zero.webp" width="244" height="230" alt="">
+        <img src="assets/bit-one.webp" width="244" height="230" alt="">
+      </button>`).join('')}
+      <div class="adder-screen" aria-hidden="true">${digit}${digit}</div>
+    </div>
+    <p class="lab-note">点按 A、B 切换数字，试着让两个键都显示 1。</p>
+    <div class="adder-result" role="status" aria-atomic="true">
+      <b></b><span>进位 <strong></strong></span><span>和位 <strong></strong></span>
+    </div>`
+  const keys=host.querySelectorAll('.bit-key')
+  const digits=host.querySelectorAll('.adder-screen svg')
+  const values=host.querySelectorAll('.adder-result strong')
+  const note=host.querySelector('.lab-note')
+  const equation=host.querySelector('.adder-result b')
+  const bits=[1,0]
+  function update(){
+    const [a,b]=bits, carry=a & b, sum=a ^ b
+    keys.forEach((key,i)=>key.setAttribute('aria-pressed',bits[i]===1))
+    digits.forEach((digit,i)=>{
+      const bit=i===0 ? carry : sum
+      digit.dataset.bit=bit
+      values[i].textContent=bit
+    })
+    equation.textContent=`${a} + ${b} = ${carry}${sum}₂`
+  }
+  keys.forEach((key,i)=>{
+    key.onclick=()=>{
+      bits[i]^=1
+      update()
+      note.textContent=[
+        '两个输入都是 0，和位与进位也都是 0。',
+        '只有一个输入是 1，异或门输出 1，不进位。',
+        '两个 1 相加，和位写 0，与门向左送出进位 1。'
+      ][bits[0]+bits[1]]
+    }
+  })
+  update()
 }
 
 function bridgeLab(host,reduced) {

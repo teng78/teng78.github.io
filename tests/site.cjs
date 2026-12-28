@@ -146,13 +146,14 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       await nav('courses')
       const courses = p.locator('.course-book')
       const tabs = p.locator('.course-tabs button[role="tab"]')
-      assert.equal(await courses.count(),2)
-      assert.equal(await tabs.count(),2)
+      assert.equal(await courses.count(),3)
+      assert.deepEqual(await tabs.allTextContents().then(names=>names.map(s=>s.trim())),['计算机系统','图论与算法','数字逻辑'])
       const selectedCourse = async index=>{
         await courses.nth(index).waitFor()
-        assert(await courses.nth(1-index).isHidden())
+        assert.equal(await p.locator('.course-book:visible').count(),1)
+        assert.equal(await p.locator('.course-tabs [aria-selected=true]').count(),1)
         assert.equal(await tabs.nth(index).getAttribute('aria-selected'),'true')
-        assert.equal(await tabs.nth(1-index).getAttribute('aria-selected'),'false')
+        assert.equal(await tabs.nth(index).getAttribute('aria-controls'),await courses.nth(index).getAttribute('id'))
         await fit()
       }
       const checkCourse = async (index,title,base,lab)=>{
@@ -178,7 +179,7 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
         }
       }
       await checkCourse(0,'计算机系统实验室','https://teng78.github.io/ics-lab/','https://teng78.github.io/ics-lab/#/unit/u-9-5-1')
-      const ics = courses.first(), graph = courses.last()
+      const ics = courses.first(), graph = courses.nth(1), logic = courses.nth(2)
       const board = ics.locator('.lab-board')
       assert.equal(await board.getAttribute('data-step'),'0')
       await ics.locator('.enter-key').click()
@@ -189,7 +190,7 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       assert.equal(await board.getAttribute('data-step'),'4')
       assert.match(await ics.locator('.lab-display').innerText(),/Hello\s+world!/)
 
-      await tabs.last().click()
+      await tabs.nth(1).click()
       assert.equal(new URL(p.url()).hash,'#courses/graph-lab')
       await checkCourse(1,'图论实验室','https://teng78.github.io/graph-lab/','https://teng78.github.io/graph-lab/#/sec-2-3#lab-2-3-bfs')
       const route = graph.locator('.lab-route')
@@ -199,8 +200,28 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
         await graph.locator('[data-node="'+path.at(-1)+'"]').click()
         assert.equal(await route.getAttribute('data-path'),path)
       }
-      // Keyboard navigation should retain both experiments in place.
-      await tabs.last().press('ArrowLeft')
+      // Exercise every input pair and compare the display to ordinary binary addition.
+      await tabs.nth(1).press('ArrowRight')
+      assert.equal(new URL(p.url()).hash,'#courses/logic-lab')
+      await checkCourse(2,'数字逻辑与计算机组成','https://teng78.github.io/logic-lab/','https://teng78.github.io/logic-lab/#/lesson/3.2/lab-3.2')
+      await logic.locator('.lab-adder img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())))
+      const inputs=logic.locator('.bit-key')
+      const checkSum=async (a,b)=>{
+        const result=(a+b).toString(2).padStart(2,'0')
+        assert.deepEqual(await inputs.evaluateAll(keys=>keys.map(k=>k.ariaPressed)),[String(!!a),String(!!b)])
+        assert.equal(await logic.locator('.adder-result b').textContent(),a+' + '+b+' = '+result+'₂')
+        assert.deepEqual(await logic.locator('.adder-result strong').allTextContents(),[...result])
+        assert.deepEqual(await logic.locator('.adder-screen svg').evaluateAll(els=>els.map(el=>el.dataset.bit)),[...result])
+      }
+      await checkSum(1,0)
+      await inputs.first().click()
+      await checkSum(0,0)
+      await inputs.last().press('Space')
+      await checkSum(0,1)
+      await inputs.first().press('Enter')
+      await checkSum(1,1)
+      // Keyboard navigation should retain all three experiments in place.
+      await tabs.last().press('Home')
       assert.equal(new URL(p.url()).hash,'#courses/ics-lab')
       await selectedCourse(0)
       assert.equal(await board.getAttribute('data-step'),'4')
@@ -211,6 +232,12 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       assert.equal(await route.getAttribute('data-path'),'S')
       await graph.locator('.route-solve').click()
       assert.match(await route.getAttribute('data-path'),/^S[A-F]{2}T$/)
+      await tabs.nth(1).press('End')
+      await selectedCourse(2)
+      await checkSum(1,1)
+      await p.reload()
+      await selectedCourse(2)
+      await checkSum(1,0)
       await nav('album')
       assert.equal(await p.locator('#album h1').innerText(),'摄影')
       assert.equal(await p.locator('footer .manage-link').getAttribute('href'),'manage/#album')
