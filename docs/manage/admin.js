@@ -1,6 +1,6 @@
 import {desktopLink, selectionFrom} from './entry.js?v=beb3283177'
 import {albumClient} from './album-api.js?v=a085106912'
-import {loadLibrary, publish, tokenRequest, writingFields} from './store.js?v=ac3e1837d0'
+import {loadLibrary, publish, tokenRequest, writingFields} from './store.js?v=8224bd21a2'
 import {checkPhoto, createDraftPanel, photoAccept, postCovers} from './import.js?v=c47a9cf21d'
 const $ = s => document.querySelector(s)
 const $$ = s => [...document.querySelectorAll(s)]

@@ -391,7 +391,7 @@ export function writingFields(library) {
   const fields = [
     ['bio','补充介绍',500], ['learning','在研究',100], ['finished','刚完成',100], ['reading','在读',100],
     ['graph','Python 图算法库',1200], ['submitready','CodeShift',1200], ['ics','ICS PA 2026',1200],
-    ['fpga','Marsh Station',1200]
+    ['fpga','Marsh Station',1200], ['repnote','练笺 RepNote',1200]
   ]
   const albums = new Set(library.gallery.map(albumKey))
   for (const key of albums) fields.push([key,key.replace('/', ' · '),500])

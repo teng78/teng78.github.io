@@ -6,7 +6,8 @@ const examples = {
   fpga: ['.fire-demo','lab_model.h','https://github.com/teng78/marsh-station/blob/main/docs/TOUR.md'],
   ics: ['.interrupt-trace','proc.c','#courses/ics-lab'],
   graph: ['.weighted-path','paths.py','#courses/graph-lab'],
-  submitready: ['.report-diff','style.ts','https://submitready.onrender.com/']
+  submitready: ['.report-diff','style.ts','https://submitready.onrender.com/'],
+  repnote: ['.training-demo','training.js','https://lianjian-repnote.netlify.app/']
 }
 
 ;(async()=>{
@@ -33,8 +34,9 @@ const examples = {
           rect.y<view.bottom && view.top<rect.bottom}
       }))
       assert.deepEqual(grid.map(c=>c.href),Object.keys(examples).map(id=>'#work/'+id))
-      const [a,b,c,d]=grid
+      const [a,b,c,d,repnote]=grid
       assert(a.x===c.x && b.x===d.x && a.y===b.y && c.y===d.y && a.x<b.x && a.y<c.y)
+      assert(repnote.x===a.x && repnote.y===c.y+c.height,'RepNote starts the next row')
       for(const card of grid){
         assert(Math.abs(card.width-a.width)<1 && Math.abs(card.height-a.height)<1)
         assert(!card.overlap,'model covers heading at '+width)
@@ -48,6 +50,13 @@ const examples = {
           .evaluateAll(links=>links.map(a=>a.getAttribute('href')))
         assert.equal(new Set(actions).size,actions.length)
         await fit()
+        if(id==='repnote'){
+          assert.deepEqual(actions,[destination,'https://github.com/teng78/lianjian'])
+          await page.mouse.wheel(0,1100)
+          await page.waitForFunction(()=>scrollY>0)
+          assert(await heading.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight))
+        }
+        const scroll=await page.evaluate(()=>scrollY)
         await heading.click()
         await detail.locator(diagram).waitFor()
         assert.equal(new URL(page.url()).hash,hash)
@@ -58,6 +67,18 @@ const examples = {
         assert(await detail.locator('a[href$="/'+file+'"]').isVisible())
         assert(await detail.locator('a[href="'+destination+'"]').isVisible())
         await detail.locator('.detail-intro img').evaluate(image=>image.decode())
+        if(id==='repnote'){
+          assert.equal(await page.evaluate(()=>scrollY),0)
+          const demo=detail.locator(diagram)
+          const rest=demo.getByRole('button')
+          assert.match(await demo.locator('output').innerText(),/2,295 kg/)
+          await rest.click()
+          assert.equal(await rest.getAttribute('aria-pressed'),'true')
+          assert.match(await demo.locator('output').innerText(),/^0 kg$/)
+          await rest.press('Space')
+          assert.equal(await rest.getAttribute('aria-pressed'),'false')
+          assert.match(await demo.locator('output').innerText(),/2,295 kg/)
+        }
         if(id==='fpga'){
           const fire=detail.locator('.fire-demo')
           const pixels=()=>fire.locator('canvas').evaluate(canvas=>canvas.toDataURL())
@@ -78,6 +99,9 @@ const examples = {
         }
         await detail.locator('.project-back').click()
         await heading.waitFor()
+        if(id==='repnote' && width!==390){
+          assert(Math.abs(await page.evaluate(()=>scrollY)-scroll)<=1,'return to the same project after reading')
+        }
       }
       if (width===390 && ['127.0.0.1','localhost','[::1]'].includes(new URL(base).hostname)) {
         // Only intercept local reads. No editor calls or writes to the real library.

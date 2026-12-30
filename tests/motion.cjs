@@ -238,7 +238,7 @@ async function checkMachine(p,width) {
     await p.locator('nav a[href="#works"]').evaluate(a=>a.click())
     await p.waitForFunction(()=>!document.activeViewTransition)
     const flat=p.locator('.project-model.flat')
-    assert.equal(await flat.count(),4)
+    assert.equal(await flat.count(),5)
     for(const button of await flat.all()){
       await button.tap()
       assert.equal(await button.locator('.alternate-on').count(),1)
@@ -282,7 +282,7 @@ async function checkMachine(p,width) {
   })
   await machine.click()
   assert.equal(await machine.locator('.monitor.terminal').count(),1)
-  for(const id of ['fpga','graph','submitready']){
+  for(const id of ['fpga','graph','submitready','repnote']){
     const button=p.locator('[data-model="'+id+'"]')
     await button.press('ArrowRight')
     await button.locator('canvas').waitFor()
@@ -290,7 +290,7 @@ async function checkMachine(p,width) {
     assert.equal(await button.locator('.alternate-on').count(),1)
     await button.press('Home')
   }
-  assert.equal(await p.locator('.project-model .alternate-on').count(),4)
+  assert.equal(await p.locator('.project-model .alternate-on').count(),5)
   assert.equal(await p.locator('.model-view img:visible').count(),0,'posters must disappear behind live models')
   await checkTransparentCorners(p.locator('.model-view canvas'))
   assert.equal(workers().length,1)

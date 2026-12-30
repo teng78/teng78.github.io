@@ -1,5 +1,5 @@
-// The four tabletop models share a camera, lighting and one WebGL context.
-importScripts('miniatures.js?v=063315ffc9')
+// The tabletop models share a camera, lighting and one WebGL context.
+importScripts('miniatures.js?v=3fc3316de2')
 
 // A cross section is [depth, width, height, corner radius, ambient light].
 function geometry() {
@@ -194,6 +194,12 @@ void main(){
     }else if(model==3){
       shade=.23*shadow(vec2(.16,-.05),vec2(2.21,1.59),.46)
            +.48*shadow(vec2(.02,.03),vec2(2.19,1.62),.19);
+    }else if(model==4){
+      shade=.15*shadow(vec2(.13,-.04),vec2(1.38,.2),.71)
+           +.34*shadow(vec2(-1.21,.0),vec2(.31,.05),.33)
+           +.34*shadow(vec2(1.29,.0),vec2(.33,.05),.33)
+           +.45*shadow(vec2(-1.13,.0),vec2(.17,.02),.105)
+           +.45*shadow(vec2(1.13,.0),vec2(.17,.02),.105);
     }else{
       shade=.21*shadow(vec2(.24,-.08),vec2(1.68,1.11),.84)
            +.52*shadow(vec2(.02,.06),vec2(1.81,1.38),.214)
@@ -209,7 +215,7 @@ void main(){
     gl_FragColor=vec4(0.,0.,0.,shade);
     return;
   }
-  if((model==2 || model==3) && tex.z>1.5){
+  if(model>=2 && tex.z>1.5){
     vec4 ink=texture2D(print,tex.xy);
     if(ink.a<.4) discard;
     gl_FragColor=vec4(ink.rgb,1.);
@@ -246,6 +252,11 @@ void main(){
   if (model==0 && p.y<1.02) ao*=1.-.28*shadow(vec2(0.),vec2(1.315,.97),.52)*smoothstep(.55,.84,p.y);
   if (model==0 && p.z>1.96 && p.y<.37) ao*=.77+.23*smoothstep(.21,.37,p.y);
   vec3 rgb=base*light+gloss;
+  // A narrow reflection runs across the dumbbell's ridged metal grip.
+  if(model==4 && abs(p.x)<.76){
+    float band=1.-smoothstep(.0,.29,abs(norm.y-.35));
+    rgb=base*(.64+.37*norm.y+.62*band)+gloss;
+  }
   rgb-=max(vec3(0.),rgb-.916)*.58;
   gl_FragColor=vec4(rgb*ao,1.);
 }`
@@ -393,7 +404,8 @@ const models={
   ics:{kind:0,shape:computer,print:labels,aspect:1.5,yaw:.51,elevation:.34,height:6.45,center:1.55,offset:[.34,.27]},
   graph:{kind:1,shape:network,aspect:10/9,yaw:.355,elevation:.42,height:4.15,center:1.13,offset:[.06,0]},
   submitready:{kind:2,shape:keycaps,print:keyLabels,aspect:10/9,yaw:.466,elevation:.697,height:3.9,center:.57,offset:[.06,0]},
-  fpga:{kind:3,shape:nexys,print:boardLabels,aspect:1.25,yaw:.45,elevation:.87,height:5.5,center:.37,offset:[.05,.02]}
+  fpga:{kind:3,shape:nexys,print:boardLabels,aspect:1.25,yaw:.45,elevation:.87,height:5.5,center:.37,offset:[.05,.02]},
+  repnote:{kind:4,shape:dumbbell,print:weightLabels,aspect:1.25,yaw:-.65,elevation:.56,height:4,center:.91,offset:[.06,0]}
 }
 
 // The main thread schedules a single frame at a time, even across models.

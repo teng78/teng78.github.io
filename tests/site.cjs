@@ -122,8 +122,21 @@ const url = process.argv[2] || 'http://127.0.0.1:55125/'
       assert.equal(await p.locator('.path-demo').count(),0)
       assert(!((await p.locator('body').innerText()).includes('照片配色')))
       await nav('works')
-      assert.equal(await p.locator('.repo-grid > article').count(),4)
-      assert.equal(await p.locator('.repo-grid .project-model').count(),4)
+      assert.equal(await p.locator('.repo-grid > article').count(),5)
+      assert.equal(await p.locator('.repo-grid .project-model').count(),5)
+      const repnote=p.locator('.repo-grid > article').filter({hasText:'练笺 RepNote'})
+      assert.equal(await repnote.locator('h2 a').getAttribute('href'),'#work/repnote')
+      assert.deepEqual(await repnote.locator('.actions a').evaluateAll(links=>links.map(a=>a.href)),[
+        'https://lianjian-repnote.netlify.app/','https://github.com/teng78/lianjian'
+      ])
+      const dumbbell=repnote.locator('[data-model=repnote]')
+      await dumbbell.locator('img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())))
+      await dumbbell.press('Enter')
+      assert.equal(await dumbbell.locator('.alternate-on').count(),1)
+      assert.match(await dumbbell.getAttribute('aria-label'),/15 kg/)
+      await dumbbell.press('Space')
+      assert.equal(await dumbbell.locator('.alternate-on').count(),0)
+      assert.match(await dumbbell.getAttribute('aria-label'),/10 kg/)
       const fpga=p.locator('.repo-grid > article').filter({hasText:'Marsh Station'})
       assert.equal(await fpga.locator('h2 a').getAttribute('href'),'#work/fpga')
       assert.deepEqual(await fpga.locator('.actions a').evaluateAll(links=>links.map(a=>a.href)),[

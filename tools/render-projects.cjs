@@ -17,7 +17,8 @@ const output=path.resolve(process.argv[2] || 'local/repo-qa/renders')
       const posters={}
       for(const [id,width,still,second] of [
         ['fpga',900,'nexys','nexys-off'], ['graph',600,'nodes','nodes-path'],
-        ['submitready',600,'keycaps','shift-down'], ['ics',1200,'workstation','terminal']
+        ['submitready',600,'keycaps','shift-down'], ['ics',1200,'workstation','terminal'],
+        ['repnote',900,'dumbbell','dumbbell-loaded']
       ]) {
         for(const active of [false,true]){
           const bitmap=await new Promise((resolve,reject)=>{
