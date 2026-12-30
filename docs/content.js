@@ -68,6 +68,21 @@ const site = {
       "source": "https://github.com/teng78/marsh-station",
       "url": "https://github.com/teng78/marsh-station/blob/main/docs/TOUR.md",
       "action": "实板演示"
+    },
+    {
+      "id": "repnote",
+      "screenshot": "",
+      "note": "",
+      "title": "练笺 RepNote",
+      "type": "健身工具",
+      "model": "assets/dumbbell.webp?v=4b69d115a7",
+      "alt": "练笺的蓝色哑铃，端盖上标着 10 kg",
+      "short": "训练日历与重量统计",
+      "summary": "用手机记下每组的重量和次数，日历用颜色标出练过的部位。记录能同步到电脑，方便按周、按月对比训练量。",
+      "description": "点开日历上的一天，记下动作、重量、组数和每组次数。练笺会算出当天的总重量，用颜色标出练过的部位。手机和电脑配对后，两边都能查看和修改同一份训练记录。",
+      "source": "https://github.com/teng78/lianjian",
+      "url": "https://lianjian-repnote.netlify.app/",
+      "action": "打开练笺"
     }
   ],
   "courses": [

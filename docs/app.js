@@ -192,7 +192,7 @@
   })
   document.addEventListener('click',e=>{ if (!e.target.closest('.mast')) toggleMenu(false) })
   document.addEventListener('focusin',e=>{ if (!e.target.closest('.mast')) toggleMenu(false) })
-  let activeSection, closeCourses, closeProjects
+  let activeSection, closeCourses, closeProjects, projectReturn
   function route(initial = false, replay = false) {
     const [path] = location.hash.slice(1).split('?')
     let [name,id=''] = path.split('/')
@@ -226,6 +226,9 @@
   }
   function render({name,id,section,art,article,initial}) {
     const wasOpen = viewer.open
+    // Remember the list before replacing it with a project's detail view.
+    if (section !== 'works') projectReturn = null
+    else if (name === 'work' && $('.repo-grid',page)) projectReturn = {id, top:scrollY}
     if (wasOpen && !art) {
       photoZoom.reset()
       viewer.close()
@@ -247,7 +250,7 @@
     closeCourses?.()
     closeCourses=null
     page.replaceChildren()
-    let top = 0
+    let top = 0, focus
     if (section === 'posts') {
       top = journal.show(site.posts, article, loading, site.loadError)
     } else if (section === 'courses') {
@@ -262,7 +265,14 @@
       if (work) {
         document.title=work.title+' · L'
         closeProjects=renderProjectDetail(page,site,work,{icon,esc,external,links})
-      } else closeProjects=renderProjects(page,site,{icon,esc,external,links})
+      } else {
+        closeProjects=renderProjects(page,site,{icon,esc,external,links})
+        if (projectReturn) {
+          top=projectReturn.top
+          focus=$('.repo-grid h2 a[href="#work/'+encodeURIComponent(projectReturn.id)+'"]',page)
+          projectReturn=null
+        }
+      }
     } else if (section === 'album') {
       if (!wasOpen || returnPoint?.hash !== location.hash) {
         items = album.show(name === 'album' ? id : '', loading, site.loadError, name === 'albums')
@@ -278,7 +288,12 @@
       window.scrollTo({top:returnPoint.top,behavior:'instant'})
     } else if (!wasOpen) {
       window.scrollTo({top,behavior:'instant'})
-      if (!initial) { const main = $('#main'); main.tabIndex=-1; main.focus({preventScroll:true}) }
+      if (!initial) {
+        const main = $('#main')
+        main.tabIndex=-1
+        const target = focus || main
+        target.focus({preventScroll:true})
+      }
     }
   }
   document.addEventListener('click', e => {

@@ -52,6 +52,53 @@ function keyLabels(){
   return stamp
 }
 
+// The axle runs along X. A full corner radius makes a round cross section.
+function dumbbell({shell,decal},loaded){
+  const blue=[.19,.37,.93], rim=[.33,.56,1], navy=[.07,.14,.36]
+  const steel=[.74,.79,.84], chrome=[.88,.92,.96], slate=[.23,.29,.39]
+  const axle=.91
+  function disc(x,length,r,color,bevel=.035){
+    const h=length/2, inner=r-bevel
+    shell([x,axle,0],[
+      [-h,inner*2,inner*2,inner],[-h+bevel,r*2,r*2,r],
+      [h-bevel,r*2,r*2,r],[h,inner*2,inner*2,inner]
+    ],color,'side',14)
+  }
+  disc(0,1.88,.145,slate)
+  for(let i=-7;i<=7;i++) disc(i*.081,.073,.162,steel,.01)
+  for(const side of [-1,1]){
+    disc(side*.695,.13,.183,chrome,.024)
+    disc(side*.798,.105,.268,slate,.022)
+    disc(side*.887,.11,.404,steel)
+    // A pair of extra plates slips between the blue plates and the end caps.
+    disc(side*1.133,.46,.9,blue,.07)
+    disc(side*1.037,.045,.908,rim,.009)
+    disc(side*1.352,.09,.738,navy,.018)
+    if(loaded) disc(side*1.532,.31,.83,[1,.46,.11],.051)
+    const end=1.554+(loaded?.32:0)
+    disc(side*end,.35,.706,blue,.057)
+    disc(side*(end+.153),.072,.589,rim,.017)
+    disc(side*(end+.192),.065,.526,navy,.018)
+    decal(side*(end+.228),axle,0,side*.992,.992,2,'side',[loaded?.5:0,0,.5,1])
+  }
+}
+
+function weightLabels(){
+  const canvas=new OffscreenCanvas(1024,512)
+  const ctx=canvas.getContext('2d')
+  ctx.textAlign='center'
+  ctx.fillStyle='#fffdf5'
+  for(const [x,weight] of [[256,'10'],[768,'15']]){
+    ctx.font='bold 260px Arial'
+    ctx.fillText(weight,x,292)
+    ctx.font='bold 99px Arial'
+    ctx.fillText('KG',x,405)
+    ctx.fillRect(x-151,362,55,13)
+    ctx.fillRect(x+96,362,55,13)
+  }
+  return canvas
+}
+
 // A miniature, not a pin diagram. X runs along the bank of 16 switches,
 // Y is height above the table and positive Z points towards the switches.
 function nexys({box,decal,shell},off){

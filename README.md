@@ -24,7 +24,7 @@ Windows 可选用 `Connect.cmd`，确认后仅为当前用户注册 `teng78-blog
 
 手记和个人文字也可以通过[站主在线登录](https://teng78.github.io/manage/#posts)管理。只为 `teng78.github.io` 仓库创建短期 GitHub 细粒度令牌，授予 Contents 读写权限。令牌只用于本页会话并直接发给 GitHub。请勿把密码或令牌保存到源码、截图或聊天里。
 
-- **个人文字**　登录后点「个人文字」，可以填补充介绍、在研究、刚完成、在读、四个项目的心得及已有相册的说明。空白项自动隐藏。点「核对改动」后确认发布。清空一项可从网页撤下，公开仓库历史仍可能保留。文字保存在 `docs/library.json` 的 `writing` 中，无需重传照片。整册改名时说明会随新名称移动，合并到已有相册时保留目标相册的说明。
+- **个人文字**　登录后点「个人文字」，可以填补充介绍、在研究、刚完成、在读、各项目的心得及已有相册的说明。空白项自动隐藏。点「核对改动」后确认发布。清空一项可从网页撤下，公开仓库历史仍可能保留。文字保存在 `docs/library.json` 的 `writing` 中，无需重传照片。整册改名时说明会随新名称移动，合并到已有相册时保留目标相册的说明。
 - **上传照片**　可批量选择 JPG、PNG、WebP 或 AVIF，选择已有相册或输入新名称。留空时归入「日常」。浏览器会生成展示图和缩略图。没有照片时，相册显示「暂无照片」。
 - **核对拍摄信息**　管理器会尝试从 JPG、PNG 和 WebP 文件开头的 1 MiB 中读取 EXIF 拍摄日期和相机型号。可逐张补填、修改或清空，也可用「批量填写拍摄信息」统一设置。照片会重新编码，地点只来自手动填写的内容。
 - **整理相册**　可按相册筛选，或搜索标题、日期、相机和地点。勾选照片后点「编辑信息」可批量调整日期、相机、地点和署名。单选时还可修改标题和图片说明。用「移至相册」将照片移到另一相册，或将整册移至新名称。空相册自动隐藏，单张照片的分享地址保持不变。
@@ -42,11 +42,14 @@ Windows 可选用 `Connect.cmd`，确认后仅为当前用户注册 `teng78-blog
 
 [精选作品](https://teng78.github.io/#featured-works)保留原网址，可直接访问。页面展示最近加入的三张照片，七节点插画支持点选起终点。蓝色路线由 [path-demo.js](docs/path-demo.js) 计算，绿色路线来自原画。仅打开精选作品时加载演示。
 
-[GitHub 项目](https://teng78.github.io/#works)按两列展示。第一行是 [Marsh Station](https://teng78.github.io/#work/fpga) 和 [ICS PA 2026](https://teng78.github.io/#work/ics)，第二行是 [Python 图算法库](https://teng78.github.io/#work/graph) 和 [CodeShift](https://teng78.github.io/#work/submitready)。点项目标题进入详情。Marsh Station 的详情页可以调节风向，观察热量怎样在 96 × 48 的网格中传播。网页演示做了简化，实板画面见[演示目录](https://github.com/teng78/marsh-station/blob/main/docs/TOUR.md)。
+[GitHub 项目](https://teng78.github.io/#works)按两列向下排列。第一行是 [Marsh Station](https://teng78.github.io/#work/fpga) 和 [ICS PA 2026](https://teng78.github.io/#work/ics)，第二行是 [Python 图算法库](https://teng78.github.io/#work/graph) 和 [CodeShift](https://teng78.github.io/#work/submitready)，第三行从[练笺 RepNote](https://teng78.github.io/#work/repnote) 开始。点项目标题进入详情，返回时会回到原来的滚动位置。
+
+- Marsh Station 的详情页可以调节风向，观察热量怎样在 96 × 48 的网格中传播。网页演示做了简化，实板画面见[演示目录](https://github.com/teng78/marsh-station/blob/main/docs/TOUR.md)。
+- 练笺的详情页用卧推和飞鸟演示当天的总重量。点击「休息日」可暂停和恢复计重。示例只在博客页面里运行，不会读写训练簿。点「打开练笺」进入[训练日历](https://lianjian-repnote.netlify.app/)。
 
 在 [docs/content.js](docs/content.js) 编辑项目。`projects` 的前三项出现在精选作品页，优先显示 `cover` 插画，没有时使用 `model` 模型图。项目页由 [sections.js](docs/sections.js) 将 `fpga` 和 `ics` 排在前面，其余按清单顺序展示。CodeShift 沿用 `submitready` 标识。
 
-- `description` 是详情介绍。`teaser` 和 `summary` 分别是可选的精选作品页、项目页短文，未填时展示详情介绍。`short` 用在窄屏四宫格。
+- `description` 是详情介绍。`teaser` 和 `summary` 分别是可选的精选作品页、项目页短文，未填时展示详情介绍。`short` 用在窄屏项目列表。向 `projects` 末尾追加项目会自动接着排，若要在管理器里编辑项目心得，也请在 [writingFields](docs/manage/store.js) 加入对应的 ID 和标题。
 - `source` 是仓库链接，`url` 是可选的站点或资料入口，`action` 为链接文字。
 - 管理器里的项目心得优先于 `note`。在 `screenshot` 填站内截图相对地址，留空即隐藏。
 
@@ -75,7 +78,7 @@ Windows 可选用 `Connect.cmd`，确认后仅为当前用户注册 `teng78-blog
 ## 动效与交互
 
 - 栏目切换时，`docs/motion.js` 把目标栏目写入 `data-destination`，`docs/style.css` 只对旧页快照做动画。首页潮浪、项目开屏、课程侧翻、相册淡入、手记上移淡入、关于淡入夜色。中途可继续点击，连续选择时优先显示最后一项。没有 View Transitions 的浏览器使用各栏目的短入场动画。系统开启「减少动态效果」后直接切换。
-- 项目页的四个模型可以左右拖动，也可以聚焦后用方向键旋转、Home 复位。点击、回车或空格可以开关开发板指示灯、切换电脑屏幕、高亮图中的路径、按下或松开 Shift。首屏使用同机位的静态渲染图，鼠标停留或开始旋转时才启动 WebGL。四个模型共用一个独立线程，每次只请求一帧，转动停止后不再绘制。离开时空闲线程最多保留 15 秒。不支持 WebGL 时仍可点击切换画面。
+- 项目页的模型可以左右拖动，也可以聚焦后用方向键旋转、Home 复位。点击、回车或空格可以开关开发板指示灯、切换电脑屏幕、高亮图中的路径、按下或松开 Shift，或给哑铃装卸配重片。首屏使用同机位的静态渲染图，鼠标停留或开始旋转时才启动 WebGL。所有模型共用一个独立线程，每次只请求一帧，转动停止后不再绘制。离开时空闲线程最多保留 15 秒。不支持 WebGL 时仍可点击切换画面。
 - 点左上角的头像可返回首页并重播 AI Agents 流光。从精选作品页打开照片，关闭后回到原来的缩略图。查看大图时，新照片解码完成后才替换上一张。
 - 课程书本的阴影、页边和书脊由 [原书页样式](https://github.com/teng78/teng78.github.io/blob/4e1d038/docs/sections.css) 渲染成三张 PNG。边角保持原尺寸，中间部分随课程简介的长度伸缩。
 - 手记可点封面或「阅读全文」打开。宽屏下侧栏显示相邻手记和阅读工具，小屏下工具移至底部。
@@ -103,8 +106,8 @@ npm run test:browser
 
 ## 作品与素材
 
-- [Marsh Station](https://github.com/teng78/marsh-station)、[PA-ICS2026](https://github.com/teng78/PA-ICS2026)、[oop-graph-algorithms](https://github.com/teng78/oop-graph-algorithms)、[CodeShift](https://github.com/teng78/SubmitReady) 为展出的项目。[PA 复盘](https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md)可从 GitHub 项目页进入。
-- 开发板、复古电脑、七节点图和键帽由 [workstation.js](docs/workstation.js) 与 [miniatures.js](docs/miniatures.js) 建模渲染。启动本地预览后运行 `node tools/render-projects.cjs`，在 `local/repo-qa/renders` 检查两种状态的 WebP，再把需要更新的文件复制到 `docs/assets`。电脑屏幕里的 `cape-pixels.png` 是为本站绘制的 192 × 144 像素画，取景呼应首页灯塔。调整电脑机位时要同步更新终端的裁切位置与 `.monitor .alternate`。
+- [Marsh Station](https://github.com/teng78/marsh-station)、[PA-ICS2026](https://github.com/teng78/PA-ICS2026)、[oop-graph-algorithms](https://github.com/teng78/oop-graph-algorithms)、[CodeShift](https://github.com/teng78/SubmitReady)、[练笺 RepNote](https://github.com/teng78/lianjian) 为展出的项目。[PA 复盘](https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md)可从 GitHub 项目页进入。
+- 开发板、复古电脑、七节点图、键帽和哑铃由 [workstation.js](docs/workstation.js) 与 [miniatures.js](docs/miniatures.js) 建模渲染。启动本地预览后运行 `node tools/render-projects.cjs`，在 `local/repo-qa/renders` 检查两种状态的 WebP，再把需要更新的文件复制到 `docs/assets`。电脑屏幕里的 `cape-pixels.png` 是为本站绘制的 192 × 144 像素画，取景呼应首页灯塔。调整电脑机位时要同步更新终端的裁切位置与 `.monitor .alternate`。
 - [《语言的诅咒》](https://teng78.github.io/#post/language-curse) 是 L 的第一篇随笔。个人头像由站主提供。
 - 旧版首页海景、标题笔迹、海鸥、图算法与工具插画、三门课程的海岸水彩插画、查理大桥插图使用 OpenAI 图像生成制作。关于页的星轨、灯塔和海面由 `docs/night-sky.js` 在浏览器内绘制。
 - Noto Sans SC 与 Noto Serif SC 的许可见 [OFL-sans.txt](docs/assets/OFL-sans.txt) 和 [OFL.txt](docs/assets/OFL.txt)。

@@ -3,7 +3,8 @@ const projectModels={
   fpga:{part:'开发板',actions:['关闭指示灯','点亮指示灯'],second:'assets/nexys-off.webp?v=8b8acad22b',size:[900,720]},
   ics:{part:'复古电脑',actions:['切换到终端','切换到海岸'],second:'assets/terminal.webp?v=08f6376c4b',size:[1200,800]},
   graph:{part:'七节点图',actions:['高亮路径','还原节点'],second:'assets/nodes-path.webp?v=4732998d96',size:[600,540]},
-  submitready:{part:'键帽',actions:['按下 Shift','松开 Shift'],second:'assets/shift-down.webp?v=a252071b37',size:[600,540]}
+  submitready:{part:'键帽',actions:['按下 Shift','松开 Shift'],second:'assets/shift-down.webp?v=a252071b37',size:[600,540]},
+  repnote:{part:'哑铃',actions:['10 kg，加装配重片','15 kg，卸下配重片'],second:'assets/dumbbell-loaded.webp?v=aa093bbecd',size:[900,720]}
 }
 
 function renderProjects(root, site, {icon, esc, external, links}) {
@@ -17,7 +18,7 @@ function renderProjects(root, site, {icon, esc, external, links}) {
     const [width,height]=model.size
     return `<button class="project-model${p.id==='ics'?' machine':''}" type="button" data-model="${p.id}"
       aria-label="${model.part}，${model.actions[0]}" aria-describedby="model-help">
-      <span class="model-view${p.id==='ics'?' monitor':''}" style="aspect-ratio:${width}/${height}">
+      <span class="model-view${p.id==='ics'?' monitor':''}" style="--ratio:${width}/${height}">
         <img src="${esc(p.model)}" width="${width}" height="${height}" alt="">
         <img class="alternate" src="${model.second}" alt="" fetchpriority="low">
       </span>
@@ -126,6 +127,26 @@ function projectExample(id) {
       ],
       files:[['改写对照截图','docs/images/codeshift-lab-review.png'],['报告规则源码','frontend/src/lab/style.ts']]
     }
+    case 'repnote': return {
+      question:'今天的训练总重量怎么算？',
+      figure:`<div class="training-demo">
+        <dl>
+          <div><dt>卧推</dt><dd>60 kg × 4 组 × 8 次</dd><dd>1,920 kg</dd></div>
+          <div><dt>飞鸟</dt><dd>12.5 kg × 3 组 × 10 次</dd><dd>375 kg</dd></div>
+        </dl>
+        <div class="training-total">
+          <div>当日总重量<output aria-label="当日总重量">2,295 kg</output></div>
+          <button type="button" aria-pressed="false">休息日</button>
+        </div>
+      </div>`,
+      caption:'当天练了两个动作，计为 1 个训练日',
+      steps:[
+        '每个动作的重量乘以组数和每组次数，再把各行相加。要是最后一组换了重量，就把那一组单独记一行。',
+        '点一下「休息日」，这一天就不计入训练天数和总重量。便签里的动作还在，再点一次就能恢复。',
+        '打开统计页，看看最近四周练了几天、举了多重。切换到「月对比」，就能把最近四个月的记录放在一起看。'
+      ],
+      files:[['计重源码','src/training.js'],['统计源码','src/stats.js']]
+    }
   }
 }
 
@@ -168,6 +189,18 @@ function renderProjectDetail(root, site, project, {icon, esc, external, links}) 
     </section>` : ''}
   </article>`
   if(project.id==='fpga') return connectFire(root.querySelector('.fire-demo'))
+  if(project.id==='repnote'){
+    const rest=root.querySelector('.training-demo button')
+    const weight=root.querySelector('.training-total output')
+    const caption=root.querySelector('figcaption')
+    const total=weight.value, training=caption.textContent
+    rest.onclick=()=>{
+      const paused=rest.getAttribute('aria-pressed')!=='true'
+      rest.setAttribute('aria-pressed',String(paused))
+      weight.value=paused ? '0 kg' : total
+      caption.textContent=paused ? '休息日保留动作记录，不计入训练天数' : training
+    }
+  }
 }
 
 // A browser illustration of the grid update, not footage from the board.
@@ -252,7 +285,7 @@ function connectModels(root) {
       frame=0
       if(!available) return
       try{
-        if(!studio) studio=new Worker('workstation.js?v=c546304c47')
+        if(!studio) studio=new Worker('workstation.js?v=8581d15880')
         clearTimeout(disposeTimer)
         const model=queue.values().next().value
         queue.delete(model)
