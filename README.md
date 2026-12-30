@@ -1,12 +1,53 @@
-[![L 的个人作品集与博客 · 海岸、帆船和灯塔，点击访问网站](.github/overview.jpg)](https://teng78.github.io/)
+# [L 的个人作品集与博客](https://teng78.github.io/)
 
-**[L 的个人作品集与博客](https://teng78.github.io/)** 里有一册可以动手玩的[课程手册](https://teng78.github.io/#courses)。按回车键运行 `hello`，穿过群岛找去灯塔的最短路，或在半加器上试试二进制的 1 + 1。
+我把计算机课上遇到的问题做成了能动手试的[课程手册](https://teng78.github.io/#courses)。复习时可以在群岛间找最短路，也可以按下回车，看 `hello` 怎样从一行命令变成屏幕上的文字。
 
-[首页](https://teng78.github.io/) · [GitHub项目](https://teng78.github.io/#works) · [课程网站](https://teng78.github.io/#courses) · [摄影](https://teng78.github.io/#album) · [相册](https://teng78.github.io/#albums) · [手记](https://teng78.github.io/#posts) · [关于](https://teng78.github.io/#about)
+[项目](https://teng78.github.io/#works) · [课程网站](https://teng78.github.io/#courses) · [摄影](https://teng78.github.io/#album) · [相册](https://teng78.github.io/#albums) · [手记](https://teng78.github.io/#posts) · [关于](https://teng78.github.io/#about)
+
+## 到灯塔最少过几座桥？
+
+[![图论课程手册截图。左页用红线标出从 S 经 B、C、E、F 到灯塔 T 的路线，右页可打开广度优先搜索动画。](.github/islands.jpg)](https://teng78.github.io/#courses/graph-lab)
+
+1. 打开[群岛地图](https://teng78.github.io/#courses/graph-lab)，从 S 出发，依次点 **B → C → E → F → T**，就能走出图中的路线。
+2. 点「重走」，这次先到 **A**。每座桥都只算一步，试试能不能省下两步。
+3. 点「看最短路」核对答案。想知道为什么没法再少一步，可以跟着[广度优先搜索动画](https://teng78.github.io/graph-lab/#/sec-2-3#lab-2-3-bfs)看搜索怎样一层层展开。
+
+翻到[计算机系统](https://teng78.github.io/#courses/ics-lab)，连按四次橙色回车键就能跑完 `hello`。翻到[数字逻辑](https://teng78.github.io/#courses/logic-lab)，初始输入是 A = 1、B = 0，点一下 B，看数码管怎样从 `01` 变成 `10`。
+
+## 作品、影像与手记
+
+[![深色模式下的项目页。开发板、复古电脑、七节点图、键帽和哑铃分别对应 Marsh Station、ICS PA 2026、Python 图算法库、CodeShift 和练笺 RepNote。](.github/projects.jpg)](https://teng78.github.io/#works)
+
+- [给火焰换个风向](https://teng78.github.io/#work/fpga)　点「向右吹」，看热量怎样向右上方传播。网页展示的是简化模型，[实板演示](https://github.com/teng78/marsh-station/blob/main/docs/TOUR.md)里可以看开发板的实际输出。
+- [在练笺里试算训练量](https://teng78.github.io/#work/repnote)　点「休息日」，看看卧推和飞鸟的记录还在不在，再点一次恢复计重。这个示例不会改动训练簿。
+- [翻看天坛相册](https://teng78.github.io/#album/天坛)　打开《檐下的祈年殿》，放大看飞檐和蓝瓦之间的金顶。
+- [读《语言的诅咒》](https://teng78.github.io/posts/language-curse/)　从布拉格一家旧酒馆里的翻译家读起。下次在同一浏览器打开，可以接着上次的位置读。
+
+## 网站源码与维护
 
 网站用原生 HTML、CSS 和 JavaScript 编写。GitHub Pages 直接发布 `main` 分支的 [docs](docs/) 目录，部署进度见 [Actions](https://github.com/teng78/teng78.github.io/actions)。
 
-[本机预览](#本机预览和测试) · [网站管理](#站主怎样管理网站) · [维护项目和课程](#维护项目和课程) · [动效实现](#动效与交互)
+[本机预览与测试](#本机预览和测试) · [网站管理](#站主怎样管理网站) · [维护项目和课程](#维护项目和课程) · [动效实现](#动效与交互) · [作品与素材](#作品与素材)
+
+## 本机预览和测试
+
+修改代码前先用 `git status` 确认工作区，再执行 `git pull --ff-only` 同步管理页提交的内容。以下命令在仓库根目录运行。
+
+```sh
+python -m http.server 55125 --bind 127.0.0.1 --directory docs
+```
+
+打开[本机预览](http://127.0.0.1:55125/)。在另一个终端可运行以下测试。浏览器测试需要本机安装 Chrome，发布测试使用模拟仓库。
+
+```sh
+npm ci
+npm test
+npm run test:browser
+```
+
+浏览器测试包含首页流光与导航、精选作品选点、项目独立页面、相册筛选与两种排版、大图浏览、阅读进度、字号与字体、常规动效、快速切换、减少动态和本机模拟管理器。单独验证动效可运行 `node tests/motion.cjs`。该测试会检查转场中途能否点击下一个栏目、慢清单加载、关闭大图后的滚动位置及快速翻页后的状态，不按机器帧率设通过门槛。
+
+公开网站本身无需构建。修改脚本或样式后运行 `npm run refresh` 更新资源链接，避免浏览器混用新旧文件。检查差异后提交更改，合入 `main` 即可触发发布。网页内的本地字体已提供，缺字会回退到系统中文字体。可选工具 `tools/fonts.py` 配合 FontTools、Brotli 及自行下载到 `local/fonts` 的 Noto Sans SC 和 Noto Serif SC 可变字体（分别命名为 `sans.ttf` 和 `noto.ttf`）重新制作子集。
 
 ## 站主怎样管理网站
 
@@ -84,30 +125,10 @@ Windows 可选用 `Connect.cmd`，确认后仅为当前用户注册 `teng78-blog
 - 手记可点封面或「阅读全文」打开。宽屏下侧栏显示相邻手记和阅读工具，小屏下工具移至底部。
 - 关于页的星空由 `docs/night-layers.js` 在后台分层绘制，`docs/night-sky.js` 负责合成和播放。画布离开视口时暂停播放，离开栏目后保留图层 12 秒供回访复用。
 
-## 本机预览和测试
-
-修改代码前先用 `git status` 确认工作区，再执行 `git pull --ff-only` 同步管理页提交的内容。以下命令在仓库根目录运行。
-
-```sh
-python -m http.server 55125 --bind 127.0.0.1 --directory docs
-```
-
-打开[本机预览](http://127.0.0.1:55125/)。在另一个终端可运行以下测试。浏览器测试需要本机安装 Chrome，发布测试使用模拟仓库。
-
-```sh
-npm ci
-npm test
-npm run test:browser
-```
-
-浏览器测试包含首页流光与导航、精选作品选点、项目独立页面、相册筛选与两种排版、大图浏览、阅读进度、字号与字体、常规动效、快速切换、减少动态和本机模拟管理器。单独验证动效可运行 `node tests/motion.cjs`。该测试会检查转场中途能否点击下一个栏目、慢清单加载、关闭大图后的滚动位置及快速翻页后的状态，不按机器帧率设通过门槛。
-
-公开网站本身无需构建。修改脚本或样式后运行 `npm run refresh` 更新资源链接，避免浏览器混用新旧文件。检查差异、提交并推送到 `main` 即可触发发布。网页内的本地字体已提供，缺字会回退到系统中文字体。可选工具 `tools/fonts.py` 配合 FontTools、Brotli 及自行下载到 `local/fonts` 的 Noto Sans SC 和 Noto Serif SC 可变字体（分别命名为 `sans.ttf` 和 `noto.ttf`）重新制作子集。
-
 ## 作品与素材
 
 - [Marsh Station](https://github.com/teng78/marsh-station)、[PA-ICS2026](https://github.com/teng78/PA-ICS2026)、[oop-graph-algorithms](https://github.com/teng78/oop-graph-algorithms)、[CodeShift](https://github.com/teng78/SubmitReady)、[练笺 RepNote](https://github.com/teng78/lianjian) 为展出的项目。[PA 复盘](https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md)可从 GitHub 项目页进入。
 - 开发板、复古电脑、七节点图、键帽和哑铃由 [workstation.js](docs/workstation.js) 与 [miniatures.js](docs/miniatures.js) 建模渲染。启动本地预览后运行 `node tools/render-projects.cjs`，在 `local/repo-qa/renders` 检查两种状态的 WebP，再把需要更新的文件复制到 `docs/assets`。电脑屏幕里的 `cape-pixels.png` 是为本站绘制的 192 × 144 像素画，取景呼应首页灯塔。调整电脑机位时要同步更新终端的裁切位置与 `.monitor .alternate`。
 - [《语言的诅咒》](https://teng78.github.io/#post/language-curse) 是 L 的第一篇随笔。个人头像由站主提供。
-- 旧版首页海景、标题笔迹、海鸥、图算法与工具插画、三门课程的海岸水彩插画、查理大桥插图使用 OpenAI 图像生成制作。关于页的星轨、灯塔和海面由 `docs/night-sky.js` 在浏览器内绘制。
+- [旧版首页海景](.github/overview.jpg)、标题笔迹、海鸥、图算法与工具插画、三门课程的海岸水彩插画、查理大桥插图使用 OpenAI 图像生成制作。关于页的星轨、灯塔和海面由 `docs/night-sky.js` 在浏览器内绘制。
 - Noto Sans SC 与 Noto Serif SC 的许可见 [OFL-sans.txt](docs/assets/OFL-sans.txt) 和 [OFL.txt](docs/assets/OFL.txt)。
