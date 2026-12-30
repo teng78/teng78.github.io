@@ -2,6 +2,7 @@
 function createAlbum(root, {openViewer, albumName, esc, url}) {
   const $ = selector => root.querySelector(selector)
   const grid = $('.frame-grid'), status = $('.frame-status'), note = $('.album-note')
+  const retry = $('.frame-retry')
   const camera = $('#frame-camera'), years = $('.frame-years')
   const directory = $('.album-directory'), albums = new Map()
   const sort = $('.frame-sort')
@@ -45,6 +46,7 @@ function createAlbum(root, {openViewer, albumName, esc, url}) {
   }
 
   function showStatus(empty, loading, error, isDirectory = false) {
+    retry.hidden = true
     status.hidden = !empty
     if (!empty) return
     $('.frame-status p').textContent = loading ? '正在载入相册…' : error ? '相册载入失败'
@@ -67,7 +69,7 @@ function createAlbum(root, {openViewer, albumName, esc, url}) {
     directory.innerHTML = [...albums].map(([name, list]) => {
       const shots = list.slice(0,3).map(g => {
         const ratio = g.width > 0 && g.height > 0 ? g.width / g.height : 1
-        return `<img style="flex:${ratio}" src="${url(g.thumb || g.src)}" alt="" loading="lazy" decoding="async">`
+        return `<img style="flex:${ratio}" src="${url(g.thumb || g.src)}" data-full="${url(g.src)}" alt="" loading="lazy" decoding="async">`
       }).join('')
       const date = list[0].taken
       const when = date && list.every(g => g.taken === date)
@@ -98,7 +100,7 @@ function createAlbum(root, {openViewer, albumName, esc, url}) {
     grid.innerHTML = visible.map((g,i) => {
       const size = g.width > 0 && g.height > 0 ? `width="${Number(g.width)}" height="${Number(g.height)}"` : ''
       return `<a href="#photo/${encodeURIComponent(g.id)}" aria-label="查看大图，${esc(g.title)}">
-        <img src="${url(g.thumb || g.src)}" alt="${esc(g.alt || g.title)}" ${size} loading="${i < 6 ? 'eager' : 'lazy'}" decoding="async">
+        <img src="${url(g.thumb || g.src)}" data-full="${url(g.src)}" alt="${esc(g.alt || g.title)}" ${size} loading="${i < 6 ? 'eager' : 'lazy'}" decoding="async">
       </a>`
     }).join('')
     arrange()
@@ -212,10 +214,47 @@ function createAlbum(root, {openViewer, albumName, esc, url}) {
     if (e.target.tagName !== 'IMG' || pending || e.target.hasAttribute('width')) return
     pending = requestAnimationFrame(() => { pending = 0; arrange() })
   }, true)
-  grid.addEventListener('error', e => {
-    const img = e.target, g = visible[[...grid.children].indexOf(img.parentElement)]
-    if (g?.thumb && img.getAttribute('src') !== g.src) img.src = g.src
+  // A connection failure can affect an entire row. Retry the small files first,
+  // and only fall back to a full-size photo for an isolated missing thumbnail.
+  const failures = new WeakMap()
+  const delays = [650, 2200]
+  function reloadPreview(img, state) {
+    clearTimeout(state.timer)
+    if (root.hidden || !root.contains(img) || !failures.has(img)) return
+    img.dataset.preview = 'loading'
+    const isolated = state.attempt === 1 && root.querySelectorAll('img[data-preview]').length === 1
+    const src = new URL(isolated ? img.dataset.full : state.src, document.baseURI)
+    if (src.href === state.src) src.searchParams.set('retry', Date.now())
+    state.attempt++
+    img.src = src.href
+  }
+  root.addEventListener('error', ({target:img}) => {
+    if (!img.matches('img[data-full]')) return
+    const state = failures.get(img) || {src:img.src, attempt:0}
+    failures.set(img,state)
+    if (!navigator.onLine || state.attempt >= delays.length) {
+      img.dataset.preview = 'failed'
+      retry.hidden = false
+    } else {
+      img.dataset.preview = 'waiting'
+      state.timer = setTimeout(() => reloadPreview(img,state), delays[state.attempt])
+    }
   }, true)
+  root.addEventListener('load', ({target:img}) => {
+    if (!failures.delete(img)) return
+    delete img.dataset.preview
+  }, true)
+  function retryMissing() {
+    if (root.hidden) return
+    retry.hidden = true
+    for (const img of root.querySelectorAll('img[data-preview="failed"],img[data-preview="waiting"]')) {
+      const state = failures.get(img)
+      state.attempt = 0
+      reloadPreview(img,state)
+    }
+  }
+  retry.onclick = retryMissing
+  window.addEventListener('online',retryMissing)
   setPhotos([])
   return {setPhotos, show}
 }

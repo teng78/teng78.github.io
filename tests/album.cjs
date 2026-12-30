@@ -160,8 +160,71 @@ async function check(browser, width) {
   console.log('PASS album',width)
 }
 
+async function checkRecovery(browser) {
+  const p=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'})
+  p.setDefaultTimeout(8000)
+  const requests=[], blocked=new Set(), errors=[]
+  const sample=gallery.slice(0,6)
+  const urls=sample.map(g=>'/'+g.thumb)
+  p.on('pageerror',e=>errors.push(e.message))
+  await p.route('**/library.json',r=>r.fulfill({json:{gallery:sample,posts:[]}}))
+  await p.route('**/media/*',r=>{
+    const url=new URL(r.request().url()).pathname
+    requests.push(url)
+    if(blocked.has(url))return r.abort('connectionreset')
+    return r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="30" height="40"/>'})
+  })
+  const retry=p.locator('.frame-retry')
+  const ready=selector=>p.waitForFunction(selector=>{
+    const imgs=[...document.querySelectorAll(selector)]
+    return imgs.length>0 && imgs.every(i=>i.complete && i.naturalWidth>0 && getComputedStyle(i).visibility==='visible')
+  },selector)
+  // A brief outage must not replace every thumbnail with a large download.
+  for(const url of urls)blocked.add(url)
+  await p.goto(base+'#album',{waitUntil:'domcontentloaded'})
+  await p.waitForFunction(()=>document.querySelectorAll('.frame-grid img').length===6 &&
+    [...document.querySelectorAll('.frame-grid img')].every(i=>i.complete))
+  blocked.clear()
+  await ready('.frame-grid img')
+  assert(requests.every(path=>path.endsWith('-sm.webp')))
+  assert(await retry.isHidden())
+  // Only failed images should be retried on reconnection.
+  blocked.add(urls[0])
+  blocked.add(urls[1])
+  await p.context().setOffline(true)
+  await p.locator('.frame-sort').click()
+  await retry.waitFor()
+  blocked.clear()
+  await p.context().setOffline(false)
+  await ready('.frame-grid img')
+  assert(await retry.isHidden())
+  // Directory covers use the same recovery path. Keep the good image cached.
+  blocked.add(urls[0])
+  blocked.add(urls[1])
+  await p.locator('.album-link[href="#albums"]').click()
+  await retry.waitFor()
+  const start=requests.length
+  blocked.clear()
+  await retry.click()
+  await ready('.album-cover img')
+  assert(await retry.isHidden())
+  assert.deepEqual([...new Set(requests.slice(start))].sort(),urls.slice(0,2))
+  // An individual missing thumbnail still falls back to its own original.
+  blocked.add(urls[0])
+  await p.locator('.album-directory a').first().click()
+  await ready('.frame-grid img')
+  assert.deepEqual(requests.filter(path=>!path.endsWith('-sm.webp')),['/'+sample[0].src])
+  assert(await retry.isHidden())
+  assert.deepEqual(errors,[])
+  await p.close()
+  console.log('PASS thumbnail recovery')
+}
+
 ;(async()=>{
   const browser=await chromium.launch({channel:'chrome'})
-  try { for (const width of [320,390,936,1440]) await check(browser,width) }
+  try {
+    await checkRecovery(browser)
+    for (const width of [320,390,936,1440]) await check(browser,width)
+  }
   finally { await browser.close() }
 })().catch(error=>{console.error(error);process.exitCode=1})
