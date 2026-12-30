@@ -2,9 +2,9 @@
 
 我把计算机课上遇到的问题做成了能动手试的[课程手册](https://teng78.github.io/#courses)。复习时可以在群岛间找最短路，也可以按下回车，看 `hello` 怎样从一行命令变成屏幕上的文字。
 
-[首页](https://teng78.github.io/) · [GitHub 项目](https://teng78.github.io/#works) · [课程网站](https://teng78.github.io/#courses) · [摄影](https://teng78.github.io/#album) · [相册](https://teng78.github.io/#albums) · [手记](https://teng78.github.io/#posts) · [关于](https://teng78.github.io/#about)
+[项目](https://teng78.github.io/#works) · [课程网站](https://teng78.github.io/#courses) · [摄影](https://teng78.github.io/#album) · [相册](https://teng78.github.io/#albums) · [手记](https://teng78.github.io/#posts) · [关于](https://teng78.github.io/#about)
 
-## 从左岸到灯塔，能少过几座桥？
+## 到灯塔最少过几座桥？
 
 [![图论课程手册截图。左页用红线标出从 S 经 B、C、E、F 到灯塔 T 的路线，右页可打开广度优先搜索动画。](.github/islands.jpg)](https://teng78.github.io/#courses/graph-lab)
 
@@ -16,9 +16,10 @@
 
 ## 作品、影像与手记
 
-[![深色模式下的项目页。开发板、复古电脑、七节点图和键帽分别对应 Marsh Station、ICS PA 2026、Python 图算法库和 CodeShift。](.github/projects.jpg)](https://teng78.github.io/#works)
+[![深色模式下的项目页。开发板、复古电脑、七节点图、键帽和哑铃分别对应 Marsh Station、ICS PA 2026、Python 图算法库、CodeShift 和练笺 RepNote。](.github/projects.jpg)](https://teng78.github.io/#works)
 
 - [给火焰换个风向](https://teng78.github.io/#work/fpga)　点「向右吹」，看热量怎样向右上方传播。网页展示的是简化模型，[实板演示](https://github.com/teng78/marsh-station/blob/main/docs/TOUR.md)里可以看开发板的实际输出。
+- [在练笺里试算训练量](https://teng78.github.io/#work/repnote)　点「休息日」，看看卧推和飞鸟的记录还在不在，再点一次恢复计重。这个示例不会改动训练簿。
 - [翻看天坛相册](https://teng78.github.io/#album/天坛)　打开《檐下的祈年殿》，放大看飞檐和蓝瓦之间的金顶。
 - [读《语言的诅咒》](https://teng78.github.io/posts/language-curse/)　从布拉格一家旧酒馆里的翻译家读起。下次在同一浏览器打开，可以接着上次的位置读。
 
