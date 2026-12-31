@@ -52,7 +52,9 @@ const site = {
       "teaser": "一个程序被打断后，怎么从原来的地方继续运行？在 NEMU 上实现系统调用、分页和进程调度，让多个程序轮流运行。",
       "description": "从执行第一条 RISC-V 指令开始，我在 NEMU 上一步步实现了系统调用、分页和进程调度，让多个程序轮流运行。",
       "source": "https://github.com/teng78/PA-ICS2026",
-      "review": "https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md"
+      "review": "https://github.com/teng78/PA-ICS2026/blob/main/docs/PA_REVIEW.md",
+      "url": "https://nju-projectn.github.io/ics-pa-gitbook/ics2026/",
+      "action": "原教材"
     },
     {
       "id": "fpga",

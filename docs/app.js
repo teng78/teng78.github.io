@@ -74,11 +74,13 @@
   }
   const links = p => {
     const demo = p.id === 'graph'
+    const action = esc(p.action || '打开网站')
     const primary = demo ? '<a class="button" href="#courses/graph-lab">试走最短路 '+icon('arrow')+'</a>'
-      : p.review ? external(p.review,'读项目复盘 '+icon('out'),'button')
-      : p.url ? external(p.url,esc(p.action || '打开网站')+' '+icon('out'),'button') : ''
+      : p.review ? external(p.review,'项目复盘 '+icon('out'),'button review')
+      : p.url ? external(p.url,action+' '+icon('out'),'button') : ''
     const code = p.source ? external(p.source,icon('github')+' <span>GitHub</span>',primary ? 'button secondary' : 'button') : ''
-    return primary + code + (demo && p.url ? external(p.url,esc(p.action),'text-link algorithm-index') : '')
+    const resource = (demo || p.review) && p.url ? external(p.url,action,demo ? 'text-link algorithm-index' : 'text-link') : ''
+    return primary + code + resource
   }
 
   function project(p, featured = false) {

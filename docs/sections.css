@@ -145,6 +145,7 @@ body.theme-works footer{margin-top:clamp(16px,2vw,36px)}
   .repo-grid .summary{display:none}
   .repo-grid .short{display:inline}
   .repo-grid .actions{column-gap:.9em}
+  .repo-grid .review .icon{display:none}
   .repo-grid .algorithm-index{display:none}
   .repo-grid p{margin:0}
   .repo-grid .actions .secondary{width:44px}

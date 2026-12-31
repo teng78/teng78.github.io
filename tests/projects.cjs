@@ -24,6 +24,7 @@ const examples = {
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),page.url()+' overflows at '+width)
       }
       await page.goto(base+'#works')
+      await page.locator('.repo-grid').waitFor()
       await fit()
       const grid=await page.locator('.repo-grid > article').evaluateAll(cards=>cards.map(card=>{
         const {x,y,width,height}=card.getBoundingClientRect()
@@ -49,6 +50,11 @@ const examples = {
         const actions = await page.locator('.repository article').filter({has:heading}).locator('.actions a')
           .evaluateAll(links=>links.map(a=>a.getAttribute('href')))
         assert.equal(new Set(actions).size,actions.length)
+        if(id==='ics'){
+          const book = page.locator('.repo-grid article').filter({has:heading}).getByRole('link',{name:'原教材'})
+          assert(await book.isVisible())
+          assert.equal(await book.getAttribute('href'),'https://nju-projectn.github.io/ics-pa-gitbook/ics2026/')
+        }
         await fit()
         if(id==='repnote'){
           assert.deepEqual(actions,[destination,'https://github.com/teng78/lianjian'])
